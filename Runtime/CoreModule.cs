@@ -124,10 +124,10 @@ namespace RPGFramework.Core
             IDIContainer sceneContainer = diContainer;
             IDIResolver  sceneResolver  = diContainer;
 
+            sceneContainer.SetFallback(m_GlobalContainer);
             sceneContainer.BindSingletonFromInstance<IModuleScene>(new ModuleScene(scene));
             FindSceneInstaller(scene).InstallBindings(sceneContainer);
             FindModuleBindings(scene).Bind(sceneContainer);
-            sceneContainer.SetFallback(m_GlobalContainer);
             sceneContainer.BuildNonLazy();
 
             IModule       module  = (IModule)sceneResolver.Resolve(moduleType);
