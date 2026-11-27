@@ -204,7 +204,7 @@ namespace RPGFramework.Core.Memory
         /// Where a record's field starts within each record, the field named as scripts name it, for code that reads a field
         /// the map's validation guarantees.
         /// </summary>
-        internal int GetFieldOffset(string fieldName)
+        public int GetFieldOffset(string fieldName)
         {
             int fieldOffset = 0;
 
@@ -348,7 +348,7 @@ namespace RPGFramework.Core.Memory
         }
 
 #if UNITY_EDITOR
-        internal VariableRecordField(string name, VariableWidth width, int count, ulong defaultValue)
+        public VariableRecordField(string name, VariableWidth width, int count, ulong defaultValue)
         {
             m_Name         = name;
             m_Width        = width;

@@ -56,7 +56,7 @@ namespace RPGFramework.Core.Memory
         /// <paramref name="count" /> records of <paramref name="fields" />, each field's default zero, read by field name. A
         /// game may add fields of its own, and, when <paramref name="countIsTheGames" />, have any number of records.
         /// </summary>
-        internal RequiredVariable(string name, MemoryBank bank, VariableRecordField[] fields, int count, bool countIsTheGames, string description)
+        public RequiredVariable(string name, MemoryBank bank, VariableRecordField[] fields, int count, bool countIsTheGames, string description)
         {
             Name            = name;
             Bank            = bank;

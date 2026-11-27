@@ -161,7 +161,9 @@ namespace RPGFramework.Core.Memory
 #if UNITY_EDITOR
         private const int INPUT_BINDING_COUNT = 32;
         private const int ROSTER_COUNT        = 8;
-        private const int PARTY_COUNT         = 3;
+
+        /// <summary>The party's size in a new map, which a game's map sets for itself; a package's record a slot is made at it.</summary>
+        public const int PARTY_COUNT = 3;
 
         private static readonly RequiredVariable[] m_Variables =
         {
