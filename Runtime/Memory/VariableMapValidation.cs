@@ -123,7 +123,9 @@ namespace RPGFramework.Core.Memory
 
                 if (field.Count < 1)
                 {
-                    problems.Add($"'{variable.Name}.{field.Name}' has a count of {field.Count}, and a field holds at least one value");
+                    string path = VariablePath.Field(variable.Name, field.Name);
+
+                    problems.Add($"'{path}' has a count of {field.Count}, and a field holds at least one value");
                 }
             }
         }
@@ -136,9 +138,14 @@ namespace RPGFramework.Core.Memory
             {
                 VariableElementDefault elementDefault = variable.ElementDefaults[i];
 
-                string where = variable.IsRecord
-                                   ? $"[{elementDefault.Index}].{elementDefault.Field}[{elementDefault.FieldIndex}]"
-                                   : $"[{elementDefault.Index}]";
+                string where = VariablePath.Element(variable.Name, elementDefault.Index);
+
+                if (variable.IsRecord)
+                {
+                    string field = VariablePath.Field(where, elementDefault.Field);
+
+                    where = VariablePath.Element(field, elementDefault.FieldIndex);
+                }
 
                 if (elementDefault.Index < 0 || elementDefault.Index >= variable.Count)
                 {

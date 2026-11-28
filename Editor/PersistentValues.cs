@@ -72,14 +72,15 @@ namespace RPGFramework.Core.Editor
                 }
             }
 
-            PersistentValue[] values = new PersistentValue[count];
-            int               next   = 0;
+            PersistentValue[]    values = new PersistentValue[count];
+            IListedVariablePaths listed = new ListedVariablePaths();
+            int                  next   = 0;
 
             for (int i = 0; i < variables.Count; i++)
             {
                 if (variables[i].Bank == MemoryBank.Persistent)
                 {
-                    next = LayOut(variables[i], values, next);
+                    next = LayOut(variables[i], listed, values, next);
                 }
             }
 
@@ -104,11 +105,11 @@ namespace RPGFramework.Core.Editor
         }
 
         // Fills the variable's values from next, returning the index after its last.
-        private static int LayOut(VariableDefinition variable, PersistentValue[] values, int next)
+        private static int LayOut(VariableDefinition variable, IListedVariablePaths listed, PersistentValue[] values, int next)
         {
             for (int index = 0; index < variable.Count; index++)
             {
-                string element = variable.Count == 1 ? variable.Name : $"{variable.Name}[{index}]";
+                string element = listed.Of(variable, index);
                 int    offset  = variable.GetElementOffset(index);
 
                 if (!variable.IsRecord)
@@ -126,7 +127,7 @@ namespace RPGFramework.Core.Editor
 
                     for (int fieldIndex = 0; fieldIndex < field.Count; fieldIndex++)
                     {
-                        string label = field.Count == 1 ? $"{element}.{field.Name}" : $"{element}.{field.Name}[{fieldIndex}]";
+                        string label = listed.Of(variable, index, field, fieldIndex);
 
                         values[next++] = new PersistentValue(variable, label, index, field, fieldIndex, offset + fieldIndex * size, variable.GetDefault(index, field, fieldIndex));
                     }

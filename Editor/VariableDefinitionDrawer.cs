@@ -454,6 +454,8 @@ namespace RPGFramework.Core.Editor
 
             box.Add(header);
 
+            IListedVariablePaths listed = new ListedVariablePaths();
+
             for (int i = 0; i < fields.arraySize; i++)
             {
                 SerializedProperty field      = fields.GetArrayElementAtIndex(i);
@@ -465,11 +467,11 @@ namespace RPGFramework.Core.Editor
                 for (int fieldIndex = 0; fieldIndex < fieldCount; fieldIndex++)
                 {
                     int                element = fieldIndex;
-                    string             label   = fieldCount > 1 ? $"{fieldName}[{fieldIndex}]" : fieldName;
+                    string             label   = listed.Of(fieldName, fieldCount, fieldIndex);
                     SerializedProperty entry   = FindElementDefault(elementDefaults, record, fieldName, fieldIndex);
 
                     // A package's picker for a record's field is found by the path scripts write, Roster.Character.
-                    string        picker = $"{variableName}.{fieldName}";
+                    string        picker = VariablePath.Field(variableName, fieldName);
                     VisualElement value  = entry != null
                                                ? CreateTyped(entry.FindPropertyRelative(ELEMENT_VALUE), fieldWidth, label, picker, context)
                                                : new VariableValueField(label, fieldWidth, fallback, bits => SetElementDefault(elementDefaults, record, fieldName, element, bits), picker, context);
