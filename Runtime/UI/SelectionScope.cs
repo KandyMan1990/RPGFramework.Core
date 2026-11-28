@@ -200,16 +200,23 @@ namespace RPGFramework.Core.UI
             m_Root.focusController.IgnoreEvent(evt);
         }
 
+        // A linked element that cannot take focus now is passed over, so the pointer and a click leave it alone, as a
+        // menu's party members are outside a choice of one.
         private VisualElement FindSelectable(VisualElement element, out Selectable selectable)
         {
-            selectable = null;
-
-            while (element != null && element != m_Root && !m_Selectables.TryGetValue(element, out selectable))
+            while (element != null && element != m_Root)
             {
+                if (element.focusable && m_Selectables.TryGetValue(element, out selectable))
+                {
+                    return element;
+                }
+
                 element = element.parent;
             }
 
-            return element == m_Root ? null : element;
+            selectable = null;
+
+            return null;
         }
 
         private static VisualElement Neighbour(Selectable selectable, NavigationMoveEvent.Direction direction)
