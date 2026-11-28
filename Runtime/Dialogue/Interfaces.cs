@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -32,6 +32,9 @@ namespace RPGFramework.Core.Dialogue
     {
         /// <summary>The player moved the cursor to another choice.</summary>
         event Action OnCursorMoved;
+
+        /// <summary>Whether a press finishes the typing early, as <see cref="SetMessageSkip" /> last said.</summary>
+        bool PressFinishesTyping { get; }
 
         /// <summary>Shrinks the window shut and clears its text and choices.</summary>
         Task AnimateWindowClosedAsync();
@@ -92,6 +95,12 @@ namespace RPGFramework.Core.Dialogue
         /// </summary>
         void SetCharactersPerSecond(float charactersPerSecond);
 
+        /// <summary>
+        /// Whether a press finishes the typing early, up to its next wait: <see cref="MessageSkip.GamesChoice" />, the
+        /// game's policy, until it is called. It applies at once, to text already typing.
+        /// </summary>
+        void SetMessageSkip(MessageSkip skip);
+
         /// <summary>Where the window sits on screen, and how big it is when open.</summary>
         void SetRect(RectInt rect);
 
@@ -107,7 +116,13 @@ namespace RPGFramework.Core.Dialogue
         /// <summary>Shows a page, its speaker's name on the first line, ready to type.</summary>
         void SetText(DialoguePage dialoguePage);
 
-        /// <summary>Finishes typing at once, as a press during it asks.</summary>
+        /// <summary>
+        /// Finishes the typing up to its next wait, which then counts down, or to the end where no wait is left, as a
+        /// press asks. A press while a wait counts down does nothing.
+        /// </summary>
+        void SkipToNextWait();
+
+        /// <summary>Finishes the typing at once, every wait left skipped, as a script closing the window asks.</summary>
         void SkipToAnimationEnd();
     }
 }

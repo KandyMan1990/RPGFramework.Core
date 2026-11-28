@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -52,7 +52,7 @@ namespace RPGFramework.Core.Dialogue
         {
             Task closedTask = WhenClosed(close);
 
-            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask))
+            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, true))
             {
                 return;
             }
@@ -63,15 +63,16 @@ namespace RPGFramework.Core.Dialogue
         }
 
         /// <summary>
-        /// A page of a background window, turned with a press while the window has the focus. The last stays up until a
-        /// script closes it, or a press does once a script waits for it.
+        /// A page of a background window, typed at its speed whatever a press does, as the press is the field's, then
+        /// turned with a press while the window has the focus. The last stays up until a script closes it, or a press
+        /// does once a script waits for it.
         /// </summary>
         /// <returns>False once the window is closed.</returns>
         internal static async Task<bool> RunBackgroundPageAsync(IDialogueWindow window, DialoguePage dialoguePage, DialogueInputContext inputContext, CancellationToken close, bool isLast)
         {
             Task closedTask = WhenClosed(close);
 
-            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask))
+            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, false))
             {
                 return false;
             }
@@ -90,7 +91,7 @@ namespace RPGFramework.Core.Dialogue
         {
             Task closedTask = WhenClosed(close);
 
-            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask))
+            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, true))
             {
                 return false;
             }
@@ -118,25 +119,38 @@ namespace RPGFramework.Core.Dialogue
             }
         }
 
-        // A press while the page types finishes the typing rather than moving on. True if the window was closed.
-        private static async Task<bool> TypePageAsync(IDialogueWindow window, DialoguePage dialoguePage, DialogueInputContext inputContext, Task closedTask)
+        // Where a press may finish the page and the window says so, each press while it types finishes it up to its next
+        // wait, rather than moving on; a close finishes it at once. True if the window was closed.
+        private static async Task<bool> TypePageAsync(IDialogueWindow window, DialoguePage dialoguePage, DialogueInputContext inputContext, Task closedTask, bool pressFinishes)
         {
             window.SetText(dialoguePage);
 
             Task animationTask = window.RunAsync();
-            Task confirmTask   = inputContext.WaitForFocusedPressAsync(window);
 
-            Task completed = await Task.WhenAny(animationTask, confirmTask, closedTask);
-
-            if (completed != animationTask)
+            while (true)
             {
-                window.SkipToAnimationEnd();
-                await animationTask;
+                Task completed = pressFinishes
+                                     ? await Task.WhenAny(animationTask, inputContext.WaitForFocusedPressAsync(window), closedTask)
+                                     : await Task.WhenAny(animationTask, closedTask);
+
+                if (completed == animationTask)
+                {
+                    return false;
+                }
+
+                if (completed == closedTask)
+                {
+                    window.SkipToAnimationEnd();
+                    await animationTask;
+
+                    return true;
+                }
+
+                if (window.PressFinishesTyping)
+                {
+                    window.SkipToNextWait();
+                }
             }
-
-            bool closed = completed == closedTask;
-
-            return closed;
         }
 
         private static Task WhenClosed(CancellationToken close)

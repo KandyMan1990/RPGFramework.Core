@@ -42,6 +42,8 @@ namespace RPGFramework.Core.Dialogue
         private string                      m_FitMessage;
         private string[]                    m_FitAnswers;
         private bool                        m_SkipRequested;
+        private bool                        m_SkipToWaitRequested;
+        private MessageSkip                 m_Skip;
         private Label                       m_Text;
         private DialogueTextView            m_TextView;
         private VisualElement               m_UIInstance;
@@ -68,7 +70,10 @@ namespace RPGFramework.Core.Dialogue
             m_FitAnswers               = Array.Empty<string>();
             m_Chosen                   = NewChosen();
             m_CharactersPerSecond      = messageSpeedStore.GetCharactersPerSecond(MIDDLE_MESSAGE_SPEED);
+            m_Skip                     = MessageSkip.GamesChoice;
         }
+
+        bool IDialogueWindow.PressFinishesTyping => m_Skip == MessageSkip.GamesChoice ? m_MessageSpeedStore.PressFinishesTyping : m_Skip == MessageSkip.OnPress;
 
         async Task IDialogueWindow.AnimateWindowClosedAsync()
         {
@@ -257,6 +262,11 @@ namespace RPGFramework.Core.Dialogue
             m_CharactersPerSecond = charactersPerSecond;
         }
 
+        void IDialogueWindow.SetMessageSkip(MessageSkip skip)
+        {
+            m_Skip = skip;
+        }
+
         void IDialogueWindow.SetRect(RectInt rect)
         {
             m_Rect = rect;
@@ -284,7 +294,13 @@ namespace RPGFramework.Core.Dialogue
             string speaker = SpeakerLine(dialoguePage);
 
             m_TextView.Show(speaker, Parse(dialoguePage.Text));
-            m_SkipRequested = false;
+            m_SkipRequested       = false;
+            m_SkipToWaitRequested = false;
+        }
+
+        void IDialogueWindow.SkipToNextWait()
+        {
+            m_SkipToWaitRequested = true;
         }
 
         void IDialogueWindow.SkipToAnimationEnd()
@@ -498,6 +514,15 @@ namespace RPGFramework.Core.Dialogue
                 {
                     view.SkipToEnd();
                     break;
+                }
+
+                if (m_SkipToWaitRequested)
+                {
+                    view.SkipToNextWait();
+
+                    // Spent where a wait stopped it; otherwise it finishes the answers after the text too.
+                    m_SkipToWaitRequested = !view.IsTyping;
+                    continue;
                 }
 
                 await Awaitable.NextFrameAsync();

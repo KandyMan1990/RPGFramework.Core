@@ -57,7 +57,8 @@ namespace RPGFramework.Core.Tests.Settings
         {
             TestVariableMap map = TestSettings.Map().Add(CoreVariables.LOADED_FROM_SAVE,      MemoryBank.Session, VariableWidth.Bool,  0, 0)
                                                     .Add(CoreVariables.MESSAGE_SPEED_SLOWEST, MemoryBank.Session, VariableWidth.Float, 4, VariableDefaults.FromFloat(slowest))
-                                                    .Add(CoreVariables.MESSAGE_SPEED_FASTEST, MemoryBank.Session, VariableWidth.Float, 8, VariableDefaults.FromFloat(fastest));
+                                                    .Add(CoreVariables.MESSAGE_SPEED_FASTEST, MemoryBank.Session, VariableWidth.Float, 8, VariableDefaults.FromFloat(fastest))
+                                                    .Add(CoreVariables.PRESS_FINISHES_TYPING, MemoryBank.Session, VariableWidth.Bool,  12, 0);
 
             return map;
         }

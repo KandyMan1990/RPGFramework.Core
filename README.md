@@ -150,6 +150,7 @@ Core requires these:
 | `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, and `Joined`, whether they are with the party now; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.43 and 52.34 as added, the slowest above zero and no faster than the fastest |
+| `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
 | `Language` | Settings | the language the player chose, as its name's hash; leave its default at zero, which asks on a first launch |
 | `MusicVolume` | Settings | the player's music volume, 0 to 1, under which every song plays at its `SongVolume` |
 | `SfxVolume` | Settings | the player's sound effects' volume, 0 to 1 |
@@ -265,7 +266,7 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Name}…{/Name}` | a style from your **Dialogue Text Styles** asset: a colour, and whether it flashes |
 | `{Colour c}…{/Colour}` | a colour directly, `#RRGGBB` or a name such as `yellow` |
 | `{Blink}…{/Blink}` | flashing text |
-| `{Wait s}` | a pause of s seconds |
+| `{Wait s}` | a pause of s seconds, which a press never skips; one at the end of a page holds it before it can be closed |
 | `{Var n}` | message variable n, 0 to 7, set by the module showing the window |
 | `{NewPage}` | a new page; `[Name]` at the start of a page names the speaker |
 | `{{` | a literal brace |
@@ -274,6 +275,10 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
   every location is then one edit.
 - **Windows have styles**, spoken, thought or transparent, and type at the player's message speed, within the range
   your variable map sets (`MessageSpeedSlowest`, `MessageSpeedFastest`).
+- **A press finishes the typing only where your game says**, `PressFinishesTyping`, and then only up to the next
+  `{Wait}`, which counts down whatever is pressed. A module can say otherwise for a window with
+  `IDialogueWindow.SetMessageSkip` — `GamesChoice`, `OnPress` or `Never` — as the field does for a channel. A window the
+  player does not answer, one left up while they carry on, always types at its speed: the press is what is under it.
 - **A window can be sized to its text** at a point (`IDialogueWindow.FitToText`): one size for every page, lines breaking
   where the author breaks them, kept on the screen.
 - **A question's answers are chosen like a menu's**, by key, pad or pointer: hovering one selects it, and a confirm

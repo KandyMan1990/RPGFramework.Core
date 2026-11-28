@@ -34,7 +34,8 @@ namespace RPGFramework.Core.Dialogue.UI
             m_Label.enableRichText = false;
         }
 
-        internal bool IsTyping => m_Text != null && m_Revealed < m_Length;
+        // A pause at the end of the text is still typing, so a page counts as typed only once it has run.
+        internal bool IsTyping => m_Text != null && (m_Revealed < m_Length || m_PauseRemaining > 0f || m_NextPause < m_Text.Pauses.Count);
 
         /// <summary>
         /// Show a page, typed from the start. <paramref name="prefix" /> is shown in full and unstyled before it,
@@ -105,6 +106,33 @@ namespace RPGFramework.Core.Dialogue.UI
             m_Revealed       = m_Length;
             m_NextPause      = m_Text.Pauses.Count;
             m_PauseRemaining = 0f;
+
+            m_Label.MarkDirtyRepaint();
+        }
+
+        /// <summary>
+        /// Show the text up to the next pause and start it, or the rest where no pause is left. Nothing while a pause
+        /// runs.
+        /// </summary>
+        public void SkipToNextWait()
+        {
+            if (m_Text == null || m_PauseRemaining > 0f)
+            {
+                return;
+            }
+
+            if (m_NextPause < m_Text.Pauses.Count)
+            {
+                DialoguePause pause = m_Text.Pauses[m_NextPause];
+
+                m_Revealed       = m_Offset + pause.Index;
+                m_PauseRemaining = pause.Seconds;
+                m_NextPause++;
+            }
+            else
+            {
+                m_Revealed = m_Length;
+            }
 
             m_Label.MarkDirtyRepaint();
         }
