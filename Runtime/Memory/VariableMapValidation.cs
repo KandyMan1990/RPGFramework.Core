@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 
 namespace RPGFramework.Core.Memory
@@ -15,8 +16,9 @@ namespace RPGFramework.Core.Memory
         /// below one or element default outside its array, for a name scripts cannot use, for a record field that is
         /// misnamed, repeated or empty, for an id that is missing, shared or above <paramref name="lastVariableId" />, for
         /// a required variable the map lacks or declares differently, for a start module default none of
-        /// <paramref name="startModules" /> answers to, and for a message speed range whose slowest is not above zero
-        /// or is faster than its fastest. An empty list means the map is well formed.
+        /// <paramref name="startModules" /> answers to, for a message speed range whose slowest is not above zero or is
+        /// faster than its fastest, and for a new game's inventory holding an item in two slots. An empty list means the
+        /// map is well formed.
         /// </summary>
         internal static string[] Validate(IReadOnlyList<VariableDefinition> variables, uint lastVariableId, RequiredVariable[] requiredVariables, IStartModule[] startModules)
         {
@@ -246,6 +248,7 @@ namespace RPGFramework.Core.Memory
 
             ValidateStartModule(variables, startModules, problems);
             ValidateMessageSpeedRange(variables, problems);
+            ValidateInventory(variables, problems);
         }
 
         private static void ValidateStartModule(IReadOnlyList<VariableDefinition> variables, IStartModule[] startModules, List<string> problems)
@@ -292,6 +295,46 @@ namespace RPGFramework.Core.Memory
             {
                 problems.Add($"'{CoreVariables.MESSAGE_SPEED_SLOWEST}' defaults to {slowest} characters a second, faster than the {fastest} of '{CoreVariables.MESSAGE_SPEED_FASTEST}'");
             }
+        }
+
+        // The inventory store keeps an item to one slot, adding onto it, so a new game must start with it in one.
+        private static void ValidateInventory(IReadOnlyList<VariableDefinition> variables, List<string> problems)
+        {
+            if (!TryFind(variables, CoreVariables.INVENTORY, out VariableDefinition inventory) || !TryFindField(inventory, CoreVariables.INVENTORY_ITEM, out VariableRecordField itemField))
+            {
+                return;
+            }
+
+            ulong[] items = new ulong[inventory.Count];
+
+            for (int slot = 0; slot < items.Length; slot++)
+            {
+                items[slot] = inventory.GetDefault(slot, itemField, 0);
+
+                int first = items[slot] == 0 ? -1 : Array.IndexOf(items, items[slot], 0, slot);
+
+                if (first >= 0)
+                {
+                    problems.Add($"'{CoreVariables.INVENTORY}' starts a new game with one item in slots {first} and {slot}, where an item has one slot: give it one, with the count of both");
+                }
+            }
+        }
+
+        private static bool TryFindField(VariableDefinition record, string name, out VariableRecordField found)
+        {
+            IReadOnlyList<VariableRecordField> fields = record.Fields;
+
+            for (int i = 0; i < fields.Count; i++)
+            {
+                if (fields[i].Name == name)
+                {
+                    found = fields[i];
+                    return true;
+                }
+            }
+
+            found = null;
+            return false;
         }
 
         /// <summary>

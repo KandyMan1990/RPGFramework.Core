@@ -2,13 +2,13 @@
 using System.Threading.Tasks;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
-using RPGFramework.Core.Dialogue.UI;
 using RPGFramework.Core.Input;
 using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.SaveData;
 using RPGFramework.Core.Settings;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Core.Store;
+using RPGFramework.Core.StreamingAssets;
 using RPGFramework.Core.Transitions;
 using RPGFramework.DI;
 using UnityEngine;
@@ -228,6 +228,8 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<ISongVolumeStore, SongVolumeStore>();
             container.BindSingletonIfNotRegistered<IMoneyStore, MoneyStore>();
             container.BindSingletonIfNotRegistered<IPartyStore, PartyStore>();
+            container.BindSingletonIfNotRegistered<IInventoryStore, InventoryStore>();
+            container.BindSingletonIfNotRegistered<IItemSortOrder, ItemSortOrder>();
             container.BindSingletonIfNotRegistered<IMessageSpeedStore, MessageSpeedStore>();
             container.BindSingletonIfNotRegistered<IPausedMusicStore, PausedMusicStore>();
             container.BindSingletonIfNotRegistered<IFrameClock, UnityFrameClock>();
@@ -236,6 +238,17 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IGamepadMotors, InputSystemGamepadMotors>();
             container.BindSingletonIfNotRegistered<IVibrationService, VibrationService>();
             container.BindSingletonIfNotRegistered<ISettingsStore, SettingsStore>();
+
+            container.BindSingletonFromInstanceIfNotRegistered<IItemDatabaseLoader>(new ItemDatabaseLoader(PlatformStreamingAssets(), ItemFile.Location));
+        }
+
+        private static IStreamingAssetLoader PlatformStreamingAssets()
+        {
+#if (UNITY_ANDROID || UNITY_WEBGL) && !UNITY_EDITOR
+            return new WebStreamingAssetLoader();
+#else
+            return new FileStreamingAssetLoader();
+#endif
         }
     }
 }

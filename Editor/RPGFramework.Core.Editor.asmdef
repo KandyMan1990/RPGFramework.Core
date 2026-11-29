@@ -6,6 +6,7 @@
         "RPGFramework.Core",
         "RPGFramework.Core.SharedTypes",
         "RPGFramework.Hashing",
+        "RPGFramework.Localisation",
         "Unity.InputSystem"
     ],
     "includePlatforms": [

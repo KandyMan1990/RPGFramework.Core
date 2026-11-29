@@ -88,6 +88,8 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `ISongVolumeStore` | the volume the songs play at, as the scripts last set it, under the player's music volume; saved |
 | `IMoneyStore` | changes the party's money, holding it between none and the game's maximum |
 | `IPartyStore` | who is in the party, in order, and each roster record's character and whether they have joined; adds to, removes from and sets the party, and has a character join or leave |
+| `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them |
+| `IItemSortOrder` | the order the inventory's sort puts the items in: by kind, then the item database's order, unless your game binds its own |
 | `IPausedMusicStore` | the music a battle paused, for the module it returns to to resume |
 | `IPlayTimeStore` | how long the playthrough has been played, in seconds, counted from leaving the title until back at it |
 | `ICountdownStore` | the countdown's seconds left, counted down beside the play time whenever above zero, and whether it is shown; saved |
@@ -147,6 +149,8 @@ Core requires these:
 | `SongVolume` | Persistent | the volume the scripts last set the songs to, 0 to 1, under the player's; its default is a new game's |
 | `Money` | Persistent | the party's money; its default is what a new game starts with, and what it is called is your game's text |
 | `MoneyMaximum` | Session | the most money the party can hold; only its default is used, zero for no limit |
+| `Inventory` | Persistent | the party's items, a record a slot in the player's order: `Item`, its name's hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's items |
+| `ItemCountMaximum` | Session | the most of one item a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
 | `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, and `Joined`, whether they are with the party now; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.43 and 52.34 as added, the slowest above zero and no faster than the fastest |
@@ -169,6 +173,49 @@ party; a character who leaves keeps their record, and leaves the party too. Code
 
 Read and write Persistent, Session and Settings variables through **`IMemoryService`**, by bank and address. Temp
 memory belongs to whatever runs a script, so each script has its own.
+
+---
+
+## Items
+
+Your game's items are an **Item Database** (Create > RPG Framework > Core > Item Database), one in the project. It is
+an editor asset, never part of a build: its inspector's **Export** writes it to
+`Assets/StreamingAssets/Items.bin`, which a player reads. So a changed item or icon is a redeployed file, not a
+new build. `Tools/unity/editor.sh export-items` exports from the command line.
+
+- **Kinds** come first, in order: each a name its items pick — `Recovery`, `Key`, `Ammunition`, whatever your game has —
+  and the icon those items show. The framework knows no kind: a key item is an item of the kind you call `Key`.
+- **Items**, in order: each a name, which scripts and the variable map write and a save holds as its hash; the keys of
+  its name and its description as the player reads them (`Sheet/Key`); its kind, from a dropdown of the kinds; and
+  whether the menu and a battle can use it.
+- The inspector shows what stops the export — an item or kind without a name or sharing one, an item of a kind the
+  database does not declare, a key not written `Sheet/Key` — and whether the file holds the database as it is. **A
+  player build refuses a file that does not**, an edited icon included, so export after every change.
+- **Icons are stored as their textures are imported**, read back so a texture need be neither readable nor
+  uncompressed. Import them uncompressed to keep their pixels exact, and with Point filtering for pixel art, which the
+  file keeps.
+
+At run time, **`IItemDatabaseLoader`**, which Core binds, reads the file afresh for each caller: a menu or a battle
+loads it as it opens and disposes of it as it closes, so nothing of it stays in memory between them. The
+**`IItemDatabase`** it gives finds an item's **`ItemDefinition`** by its name's hash — its keys' and its kind's hashes,
+where it can be used, and its place and its kind's in the database's order — names the sheets its keys are in, and
+makes a kind's icon the first time it is asked for. What else your game knows of an item — a price, a weight, a model —
+is a database of your own, keyed by the same hash.
+
+**The party's items** are the `Inventory` variable, a slot each in the player's order, and the Variable Map offers the
+item database's names for each slot's `Item` in a new game's defaults. Code reads and changes it through
+**`IInventoryStore`**:
+
+- **An item has one slot.** Adding puts the items onto the slot already holding that item, else into the first empty
+  slot, up to `ItemCountMaximum`; with no slot empty, nothing is added. The Variable Map refuses a new game that starts
+  with an item in two slots. **Taking away**, a negative count, empties the slot when
+  none are left. A key item is an item like any other, counted in ones, and takes a slot too, so a game with many has
+  more slots.
+- **Swapping** two slots moves each with your own fields beside it, an empty slot too.
+- **Sorting** puts the items the database has first, in **`IItemSortOrder`**'s order — the kinds as the database
+  lists them, and within a kind the items as it lists them — then items it does not have, as a removed content pack
+  leaves them, then the empty slots. Bind your own `IItemSortOrder` in your global installer to sort by name, by count
+  or however your game does, or pass one of your own to `Sort` for a sort of your own.
 
 ---
 

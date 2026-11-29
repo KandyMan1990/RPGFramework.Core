@@ -109,6 +109,24 @@ namespace RPGFramework.Core.Memory
         public const byte EMPTY_PARTY_SLOT = 255;
 
         /// <summary>
+        /// The party's items, a slot each in the player's order: the item (<see cref="INVENTORY_ITEM" />), how many
+        /// (<see cref="INVENTORY_COUNT" />), and the game's own fields beside them. Its count is the game's.
+        /// </summary>
+        public const string INVENTORY = "Inventory";
+
+        /// <summary>An <see cref="INVENTORY" /> slot's item, as its name's hash; zero for an empty slot.</summary>
+        public const string INVENTORY_ITEM = "Item";
+
+        /// <summary>How many of its item an <see cref="INVENTORY" /> slot holds.</summary>
+        public const string INVENTORY_COUNT = "Count";
+
+        /// <summary>
+        /// The most of one item an <see cref="INVENTORY" /> slot holds, the game's own limit, zero for none but the
+        /// count's width. Only its default is used.
+        /// </summary>
+        public const string ITEM_COUNT_MAXIMUM = "ItemCountMaximum";
+
+        /// <summary>
         /// The language the player chose, as its name's hash; zero until they choose one, which a first launch asks for.
         /// </summary>
         public const string LANGUAGE = "Language";
@@ -167,6 +185,8 @@ namespace RPGFramework.Core.Memory
 #if UNITY_EDITOR
         private const int INPUT_BINDING_COUNT = 32;
         private const int ROSTER_COUNT        = 8;
+        private const int INVENTORY_SLOTS     = 100;
+        private const int ITEMS_IN_A_SLOT     = 100;
 
         /// <summary>The party's size in a new map, which a game's map sets for itself; a package's record a slot is made at it.</summary>
         public const int PARTY_COUNT = 3;
@@ -195,6 +215,15 @@ namespace RPGFramework.Core.Memory
                                  ROSTER_COUNT,
                                  true,
                                  "Every playable character, a record each: who it is, whether they have joined, and the game's own fields beside them. Its count is the game's, and its defaults a new game's"),
+            new RequiredVariable(INVENTORY, MemoryBank.Persistent, new[]
+                                                                   {
+                                                                       new VariableRecordField(INVENTORY_ITEM,  VariableWidth.ULong,  1, 0),
+                                                                       new VariableRecordField(INVENTORY_COUNT, VariableWidth.UShort, 1, 0)
+                                                                   },
+                                 INVENTORY_SLOTS,
+                                 true,
+                                 "The party's items, a slot each in the player's order: the item, as its name's hash, zero for an empty slot, and how many. Its count is the game's, and its defaults a new game's items"),
+            new RequiredVariable(ITEM_COUNT_MAXIMUM,    MemoryBank.Session,    VariableWidth.UShort, "The most of one item an inventory slot holds. Only its default is used: the game's own limit, zero for none", ITEMS_IN_A_SLOT),
             new RequiredVariable(MESSAGE_SPEED_SLOWEST, MemoryBank.Session,    VariableWidth.Float, "The characters a second dialogue types at with the player's message speed at its slowest. Only its default is used: the game's own, above zero",                 VariableDefaults.FromFloat(22.5f)),
             new RequiredVariable(MESSAGE_SPEED_FASTEST, MemoryBank.Session,    VariableWidth.Float, "The characters a second dialogue types at with the player's message speed at its fastest. Only its default is used: the game's own, no slower than the slowest", VariableDefaults.FromFloat(52.5f)),
             new RequiredVariable(PRESS_FINISHES_TYPING, MemoryBank.Session,    VariableWidth.Bool,  "Whether a press finishes a message's typing early, up to its next wait, where a script has not said otherwise. Only its default is used: the game's policy, false to leave the typing to its speed"),
