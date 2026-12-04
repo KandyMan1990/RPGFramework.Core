@@ -22,5 +22,11 @@ namespace RPGFramework.Core.Databases
         /// database does not declare.
         /// </summary>
         Sprite GetKindIcon(ulong kind);
+
+        /// <summary>
+        /// The name hash of the sound an effect plays as it takes effect; 0 for one that plays none of its own, or one the
+        /// database does not declare.
+        /// </summary>
+        ulong GetEffectSound(ulong effect);
     }
 }

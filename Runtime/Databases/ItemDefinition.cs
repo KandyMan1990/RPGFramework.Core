@@ -2,28 +2,38 @@ namespace RPGFramework.Core.Databases
 {
     /// <summary>
     /// One of the game's items as its database's file holds it: the hashes of its name, of the keys of its name and its
-    /// description as the player reads them, and of its kind; where it can be used; and where it and its kind come in
-    /// the database's order.
+    /// description as the player reads them, and of its kind; where it can be used; the effect using it has, whom it is
+    /// used on and the two arguments the effect reads; and where it and its kind come in the database's order.
     /// </summary>
     public sealed class ItemDefinition
     {
-        private readonly ulong m_Item;
-        private readonly ulong m_NameKey;
-        private readonly ulong m_DescriptionKey;
-        private readonly ulong m_Kind;
-        private readonly bool  m_UsableInMenu;
-        private readonly bool  m_UsableInBattle;
-        private readonly int   m_Order;
-        private readonly int   m_KindOrder;
+        private readonly ulong      m_Item;
+        private readonly ulong      m_NameKey;
+        private readonly ulong      m_DescriptionKey;
+        private readonly ulong      m_Kind;
+        private readonly bool       m_UsableInMenu;
+        private readonly bool       m_UsableInBattle;
+        private readonly ulong      m_Effect;
+        private readonly ItemTarget m_Target;
+        private readonly bool       m_FindsTarget;
+        private readonly long       m_FirstArgument;
+        private readonly long       m_SecondArgument;
+        private readonly int        m_Order;
+        private readonly int        m_KindOrder;
 
-        internal ItemDefinition(ulong item,
-                                ulong nameKey,
-                                ulong descriptionKey,
-                                ulong kind,
-                                bool  usableInMenu,
-                                bool  usableInBattle,
-                                int   order,
-                                int   kindOrder)
+        internal ItemDefinition(ulong      item,
+                                ulong      nameKey,
+                                ulong      descriptionKey,
+                                ulong      kind,
+                                bool       usableInMenu,
+                                bool       usableInBattle,
+                                ulong      effect,
+                                ItemTarget target,
+                                bool       findsTarget,
+                                long       firstArgument,
+                                long       secondArgument,
+                                int        order,
+                                int        kindOrder)
         {
             m_Item           = item;
             m_NameKey        = nameKey;
@@ -31,6 +41,11 @@ namespace RPGFramework.Core.Databases
             m_Kind           = kind;
             m_UsableInMenu   = usableInMenu;
             m_UsableInBattle = usableInBattle;
+            m_Effect         = effect;
+            m_Target         = target;
+            m_FindsTarget    = findsTarget;
+            m_FirstArgument  = firstArgument;
+            m_SecondArgument = secondArgument;
             m_Order          = order;
             m_KindOrder      = kindOrder;
         }
@@ -52,6 +67,24 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>Whether a battle can use the item.</summary>
         public bool UsableInBattle => m_UsableInBattle;
+
+        /// <summary>
+        /// The hash of the name of what using the item does, one of the effects its database declares, which the game's
+        /// <see cref="Items.IItemEffectDatabase" /> holds the code of; 0 for an item with none.
+        /// </summary>
+        public ulong Effect => m_Effect;
+
+        /// <summary>Whom the item is used on.</summary>
+        public ItemTarget Target => m_Target;
+
+        /// <summary>Whether choosing whom starts on the first member the item would change, as a revive starts on the KO'd.</summary>
+        public bool FindsTarget => m_FindsTarget;
+
+        /// <summary>The effect's first argument: a number, or a name's hash as its bits, as the effect declares it.</summary>
+        public long FirstArgument => m_FirstArgument;
+
+        /// <summary>The effect's second argument: a number, or a name's hash as its bits, as the effect declares it.</summary>
+        public long SecondArgument => m_SecondArgument;
 
         /// <summary>Where the database lists the item among its items, from 0.</summary>
         public int Order => m_Order;

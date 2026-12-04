@@ -35,6 +35,8 @@ namespace RPGFramework.Core.Tests.Store
 
         Sprite IItemDatabase.GetKindIcon(ulong kind) => null;
 
+        ulong IItemDatabase.GetEffectSound(ulong effect) => 0UL;
+
         void IDisposable.Dispose()
         {
         }

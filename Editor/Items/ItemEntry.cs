@@ -1,4 +1,5 @@
 using System;
+using RPGFramework.Core.Databases;
 using RPGFramework.Localisation;
 using UnityEngine;
 
@@ -6,7 +7,8 @@ namespace RPGFramework.Core.Editor
 {
     /// <summary>
     /// One of the game's items as an author writes it: the name scripts and the variable map name it by, its name and
-    /// its description as the player reads them, its kind, and where it can be used.
+    /// its description as the player reads them, its kind, where it can be used, and what using it does — its effect,
+    /// whom it is used on, and the two arguments the effect reads.
     /// </summary>
     [Serializable]
     internal sealed class ItemEntry
@@ -17,6 +19,11 @@ namespace RPGFramework.Core.Editor
         internal const string KIND             = nameof(m_Kind);
         internal const string USABLE_IN_MENU   = nameof(m_UsableInMenu);
         internal const string USABLE_IN_BATTLE = nameof(m_UsableInBattle);
+        internal const string EFFECT           = nameof(m_Effect);
+        internal const string TARGET           = nameof(m_Target);
+        internal const string FINDS_TARGET     = nameof(m_FindsTarget);
+        internal const string FIRST_ARGUMENT   = nameof(m_FirstArgument);
+        internal const string SECOND_ARGUMENT  = nameof(m_SecondArgument);
 
         [SerializeField, Tooltip("What scripts and the variable map name the item by; its hash is what an inventory slot holds")]
         private string m_Name;
@@ -36,6 +43,21 @@ namespace RPGFramework.Core.Editor
         [SerializeField, Tooltip("Whether a battle can use the item")]
         private bool m_UsableInBattle;
 
+        [SerializeField, ItemEffectName, Tooltip("What using the item does, one of the database's effects; none for an item that is never used")]
+        private string m_Effect;
+
+        [SerializeField, Tooltip("Whom the item is used on: no one, as one that starts a battle; one member; or all of them at once")]
+        private ItemTarget m_Target;
+
+        [SerializeField, Tooltip("Whether choosing whom starts on the first member the item would change, as a revive starts on the KO'd")]
+        private bool m_FindsTarget;
+
+        [SerializeField, ItemArgument(0), Tooltip("The first thing the effect reads, as the effect declares it")]
+        private ItemArgument m_FirstArgument = new ItemArgument();
+
+        [SerializeField, ItemArgument(1), Tooltip("The second thing the effect reads, as the effect declares it")]
+        private ItemArgument m_SecondArgument = new ItemArgument();
+
         internal string Name => m_Name;
 
         internal string NameKey => m_NameKey;
@@ -47,5 +69,15 @@ namespace RPGFramework.Core.Editor
         internal bool UsableInMenu => m_UsableInMenu;
 
         internal bool UsableInBattle => m_UsableInBattle;
+
+        internal string Effect => m_Effect;
+
+        internal ItemTarget Target => m_Target;
+
+        internal bool FindsTarget => m_FindsTarget;
+
+        internal ItemArgument FirstArgument => m_FirstArgument;
+
+        internal ItemArgument SecondArgument => m_SecondArgument;
     }
 }

@@ -1,0 +1,119 @@
+using System.Collections.Generic;
+using RPGFramework.Core.Databases;
+using RPGFramework.Core.Store;
+#if UNITY_EDITOR
+using UnityEngine;
+#endif
+
+namespace RPGFramework.Core.Items
+{
+    /// <summary>
+    /// The rules of using an item, whatever uses it: whether the menu can use it now, whether it would change a member,
+    /// and using it, which takes one away when it changed anything. What it changes is its effect's, the game's code in
+    /// its <see cref="IItemEffectDatabase" />. Core binds it.
+    /// </summary>
+    public interface IItemUseService
+    {
+        /// <summary>Whether the menu can use the item now: it is usable in the menu, the game has its effect, and the effect allows it.</summary>
+        bool CanUseInMenu(ItemDefinition item);
+
+        /// <summary>Whether using the item on the member in this roster record would change anything; false where the game has no code for its effect.</summary>
+        bool Changes(ItemDefinition item, int record);
+
+        /// <summary>
+        /// Uses the item on each of these roster records it would change, or once on no one for an item whose target is
+        /// <see cref="ItemTarget.None" />, and takes one away if it was used. Whether it can be used now is for the caller
+        /// to have asked first; an item whose effect the game has no code for is not used. The outcome is the first an
+        /// effect answered.
+        /// </summary>
+        ItemUseResult Use(ItemDefinition item, int[] records);
+    }
+
+    internal sealed class ItemUseService : IItemUseService
+    {
+        private readonly IItemEffectDatabase m_EffectDatabase;
+        private readonly IInventoryStore     m_InventoryStore;
+
+#if UNITY_EDITOR
+        // Authoring only: each effect an item names that the game has no code for, logged the first time it is asked.
+        private readonly HashSet<ulong> m_Unbound;
+#endif
+
+        internal ItemUseService(IItemEffectDatabase effectDatabase, IInventoryStore inventoryStore)
+        {
+            m_EffectDatabase = effectDatabase;
+            m_InventoryStore = inventoryStore;
+#if UNITY_EDITOR
+            m_Unbound = new HashSet<ulong>();
+#endif
+        }
+
+        bool IItemUseService.CanUseInMenu(ItemDefinition item)
+        {
+            return item.UsableInMenu && TryGetEffect(item, out IItemEffect effect) && effect.CanUse(item);
+        }
+
+        bool IItemUseService.Changes(ItemDefinition item, int record)
+        {
+            return TryGetEffect(item, out IItemEffect effect) && effect.Changes(item, record);
+        }
+
+        ItemUseResult IItemUseService.Use(ItemDefinition item, int[] records)
+        {
+            if (!TryGetEffect(item, out IItemEffect effect))
+            {
+                return new ItemUseResult(false, 0);
+            }
+
+            bool used    = false;
+            byte outcome = 0;
+
+            if (item.Target == ItemTarget.None)
+            {
+                outcome = effect.Use(item, -1);
+                used    = true;
+            }
+            else
+            {
+                for (int i = 0; i < records.Length; i++)
+                {
+                    if (!effect.Changes(item, records[i]))
+                    {
+                        continue;
+                    }
+
+                    byte answered = effect.Use(item, records[i]);
+
+                    if (outcome == 0)
+                    {
+                        outcome = answered;
+                    }
+
+                    used = true;
+                }
+            }
+
+            if (used)
+            {
+                m_InventoryStore.AddItem(item.Item, -1);
+            }
+
+            return new ItemUseResult(used, outcome);
+        }
+
+        private bool TryGetEffect(ItemDefinition item, out IItemEffect effect)
+        {
+            IReadOnlyDictionary<ulong, IItemEffect> effects = m_EffectDatabase.Effects;
+            bool                                    bound   = effects.TryGetValue(item.Effect, out effect);
+
+#if UNITY_EDITOR
+            if (!bound && item.Effect != 0 && m_Unbound.Add(item.Effect))
+            {
+                Debug.LogWarning($"An item's effect, 0x{item.Effect:X16}, has no code in the game's {nameof(IItemEffectDatabase)}, so every item naming it is refused: bind an {nameof(IItemEffect)} under its name");
+            }
+#endif
+
+            return bound;
+        }
+    }
+}

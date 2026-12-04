@@ -111,6 +111,8 @@ replaces Core's. **Your global installer binds**:
 - a **System Sound Config** (Create > RPG Framework > Audio), as `ISystemSoundConfig`: the sound for the cursor, a
   confirm, a cancel and an error, and for a new game, a load and a save, each picked by name or none;
 - an **`ISfxPlayer`** (RPGFramework.Audio), which transitions and the system sounds play through;
+- your **item effects**, as `IItemEffectDatabase`: the code behind each effect your item database names (*Items*);
+  with none bound, no item can be used;
 - whatever your modules need globally.
 
 ---
@@ -185,12 +187,19 @@ new build. `Tools/unity/editor.sh export-items` exports from the command line.
 
 - **Kinds** come first, in order: each a name its items pick — `Recovery`, `Key`, `Ammunition`, whatever your game has —
   and the icon those items show. The framework knows no kind: a key item is an item of the kind you call `Key`.
+- **Effects**: each a name your code answers to — `Heal`, `Camp`, whatever your items do — the sound played when it
+  changes something, picked by name or none, and what it reads from an item's two arguments: for each, a label and
+  whether it is a number, a name or nothing.
 - **Items**, in order: each a name, which scripts and the variable map write and a save holds as its hash; the keys of
-  its name and its description as the player reads them (`Sheet/Key`); its kind, from a dropdown of the kinds; and
-  whether the menu and a battle can use it.
-- The inspector shows what stops the export — an item or kind without a name or sharing one, an item of a kind the
-  database does not declare, a key not written `Sheet/Key` — and whether the file holds the database as it is. **A
-  player build refuses a file that does not**, an edited icon included, so export after every change.
+  its name and its description as the player reads them (`Sheet/Key`); its kind, from a dropdown of the kinds;
+  whether the menu and a battle can use it; its effect, from a dropdown of the effects, or none; whom it is used on —
+  `None`, `One` member or `All` of them — and, for one, whether choosing whom starts on a member it would change; and
+  its two arguments, shown as its effect declares them, such as a heal's amount. A name is stored as its hash.
+- The inspector shows what stops the export — an item, kind or effect without a name or sharing one, an item of a
+  kind or with an effect the database does not declare, an item the menu can use with no effect, a name argument
+  left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key` — and whether
+  the file holds the database as it is. **A player build refuses a file that does not**, an edited icon included, so
+  export after every change.
 - **Icons are stored as their textures are imported**, read back so a texture need be neither readable nor
   uncompressed. Import them uncompressed to keep their pixels exact, and with Point filtering for pixel art, which the
   file keeps.
@@ -198,9 +207,49 @@ new build. `Tools/unity/editor.sh export-items` exports from the command line.
 At run time, **`IItemDatabaseLoader`**, which Core binds, reads the file afresh for each caller: a menu or a battle
 loads it as it opens and disposes of it as it closes, so nothing of it stays in memory between them. The
 **`IItemDatabase`** it gives finds an item's **`ItemDefinition`** by its name's hash — its keys' and its kind's hashes,
-where it can be used, and its place and its kind's in the database's order — names the sheets its keys are in, and
-makes a kind's icon the first time it is asked for. What else your game knows of an item — a price, a weight, a model —
-is a database of your own, keyed by the same hash.
+where it can be used, its effect's hash, its target and its two arguments, and its place and its kind's in the
+database's order — names the sheets its keys are in, gives an effect's sound, and makes a kind's icon the first time
+it is asked for. What else your game knows of an item — a price, a weight, a model — is a database of your own, keyed
+by the same hash.
+
+**Using an item** runs your code. For each effect, write an **`IItemEffect`** (`RPGFramework.Core.Items`) — here a
+camp, over Core's `ISaveEnabledStore` and a store of your own for your roster's HP:
+
+```csharp
+internal sealed class CampEffect : IItemEffect
+{
+    private readonly ISaveEnabledStore m_SaveEnabledStore;
+    private readonly IHitPointStore    m_HitPoints;
+
+    internal CampEffect(ISaveEnabledStore saveEnabledStore, IHitPointStore hitPoints)
+    {
+        m_SaveEnabledStore = saveEnabledStore;
+        m_HitPoints        = hitPoints;
+    }
+
+    // Whether it can be used now, beyond the database's UsableInMenu.
+    bool IItemEffect.CanUse(ItemDefinition item) => m_SaveEnabledStore.IsSaveEnabled;
+
+    // Whether using it on this roster record would change anything.
+    bool IItemEffect.Changes(ItemDefinition item, int record) => m_HitPoints.GetHp(record) < m_HitPoints.GetMaxHp(record);
+
+    // 0, or an outcome for the module using it to act on.
+    byte IItemEffect.Use(ItemDefinition item, int record)
+    {
+        m_HitPoints.SetHp(record, m_HitPoints.GetMaxHp(record));
+
+        return 0;
+    }
+}
+```
+
+A heal reads its amount from `item.FirstArgument`. Bind an **`IItemEffectDatabase`** in your global installer, whose
+`Effects` holds each effect under its name's hash (`Fnv1a64.Hash("Camp")`). **`IItemUseService`**, which Core binds, holds the rules every module shares:
+`CanUseInMenu` (usable in the menu, an effect bound for it, and its `CanUse`), `Changes`, and `Use(item, records)`,
+which uses an item with no target once, on record -1, and otherwise on each record it would change, and **takes one
+away only when it was used**, so nothing is spent on a member it would not help. Its `ItemUseResult` says whether it
+was used and the first outcome an effect answered. An item whose effect your game binds no code for is refused, and in
+the editor the first time it is asked a warning names the effect's hash. Menu's Item menu uses items through it.
 
 **The party's items** are the `Inventory` variable, a slot each in the player's order, and the Variable Map offers the
 item database's names for each slot's `Item` in a new game's defaults. Code reads and changes it through

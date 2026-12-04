@@ -73,10 +73,10 @@ namespace RPGFramework.Core.Tests.Store
         {
             ItemDefinition[] items =
             {
-                new ItemDefinition(POTION, 0, 0, RECOVERY_KIND, true, true, 0, 0),
-                new ItemDefinition(KEY, 0, 0, KEY_KIND, false, false, 1, 1),
-                new ItemDefinition(ETHER, 0, 0, RECOVERY_KIND, true, true, 2, 0),
-                new ItemDefinition(TENT, 0, 0, RECOVERY_KIND, true, false, 3, 0)
+                new ItemDefinition(POTION, 0, 0, RECOVERY_KIND, true, true, 0, ItemTarget.None, false, 0, 0, 0, 0),
+                new ItemDefinition(KEY, 0, 0, KEY_KIND, false, false, 0, ItemTarget.None, false, 0, 0, 1, 1),
+                new ItemDefinition(ETHER, 0, 0, RECOVERY_KIND, true, true, 0, ItemTarget.None, false, 0, 0, 2, 0),
+                new ItemDefinition(TENT, 0, 0, RECOVERY_KIND, true, false, 0, ItemTarget.None, false, 0, 0, 3, 0)
             };
 
             return new FakeItemDatabase(items);

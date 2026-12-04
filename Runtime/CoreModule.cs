@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Input;
+using RPGFramework.Core.Items;
 using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.SaveData;
 using RPGFramework.Core.Settings;
@@ -240,6 +241,8 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<ISettingsStore, SettingsStore>();
 
             container.BindSingletonFromInstanceIfNotRegistered<IItemDatabaseLoader>(new ItemDatabaseLoader(PlatformStreamingAssets(), ItemFile.Location));
+            container.BindSingletonIfNotRegistered<IItemEffectDatabase, NullItemEffectDatabase>();
+            container.BindSingletonIfNotRegistered<IItemUseService, ItemUseService>();
         }
 
         private static IStreamingAssetLoader PlatformStreamingAssets()

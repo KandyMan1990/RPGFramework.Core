@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
@@ -33,19 +32,7 @@ namespace RPGFramework.Core.Editor
 
         private static void Offer(DropdownField field, SerializedProperty kinds, string chosen)
         {
-            List<string> names = new List<string>(kinds.arraySize);
-
-            for (int i = 0; i < kinds.arraySize; i++)
-            {
-                string name = kinds.GetArrayElementAtIndex(i).FindPropertyRelative(ItemKindEntry.NAME).stringValue;
-
-                if (!string.IsNullOrEmpty(name) && !names.Contains(name))
-                {
-                    names.Add(name);
-                }
-            }
-
-            field.choices = names;
+            field.choices = DeclaredItemNames.Of(kinds, ItemKindEntry.NAME);
             field.SetValueWithoutNotify(chosen);
         }
     }

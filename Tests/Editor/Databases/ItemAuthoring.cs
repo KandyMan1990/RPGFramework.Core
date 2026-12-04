@@ -1,3 +1,4 @@
+using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -6,8 +7,9 @@ namespace RPGFramework.Core.Tests.Databases
 {
     /// <summary>
     /// Item databases written as an author writes them, through the asset's serialized properties. The usual one has two
-    /// kinds, Recovery with an icon and Key without, and three items: a Potion and a Tent of Recovery, their names in two
-    /// sheets, and a Key with no description.
+    /// kinds, Recovery with an icon and Key without; two effects, Heal, with its sound and an Amount, and Camp, with
+    /// neither; and three items: a Potion that heals one member 50 and a Tent that camps all of them, both Recovery, their
+    /// names in two sheets, and a Key with no description and no effect.
     /// </summary>
     internal static class ItemAuthoring
     {
@@ -24,6 +26,13 @@ namespace RPGFramework.Core.Tests.Databases
         internal const string TENT_DESCRIPTION   = "Camp/TentHelp";
         internal const string KEY_NAME           = "Items/Key";
 
+        internal const string HEAL   = "Heal";
+        internal const string CAMP   = "Camp";
+        internal const string AMOUNT = "Amount";
+
+        internal const ulong HEAL_SOUND  = 0x5EA1;
+        internal const long  HEAL_AMOUNT = 50;
+
         internal static ItemDatabaseAsset Usual(Sprite icon)
         {
             ItemDatabaseAsset database = ScriptableObject.CreateInstance<ItemDatabaseAsset>();
@@ -31,11 +40,76 @@ namespace RPGFramework.Core.Tests.Databases
             AddKind(database, RECOVERY, icon);
             AddKind(database, KEY_KIND, null);
 
+            AddEffect(database, HEAL, HEAL_SOUND, AMOUNT, ItemArgumentKind.Number, string.Empty, ItemArgumentKind.None);
+            AddEffect(database, CAMP, 0, string.Empty, ItemArgumentKind.None, string.Empty, ItemArgumentKind.None);
+
             AddItem(database, POTION, POTION_NAME, POTION_DESCRIPTION, RECOVERY, true, true);
             AddItem(database, TENT, TENT_NAME, TENT_DESCRIPTION, RECOVERY, true, false);
             AddItem(database, KEY, KEY_NAME, string.Empty, KEY_KIND, false, false);
 
+            SetItemEffect(database, 0, HEAL, ItemTarget.One, false);
+            SetItemNumber(database, 0, ItemEntry.FIRST_ARGUMENT, HEAL_AMOUNT);
+            SetItemEffect(database, 1, CAMP, ItemTarget.All, false);
+
             return database;
+        }
+
+        internal static void AddEffect(ItemDatabaseAsset database, string name, ulong sound, string firstLabel, ItemArgumentKind first, string secondLabel, ItemArgumentKind second)
+        {
+            SerializedObject   asset   = new SerializedObject(database);
+            SerializedProperty effects = asset.FindProperty(ItemDatabaseAsset.EFFECTS);
+
+            effects.InsertArrayElementAtIndex(effects.arraySize);
+
+            SerializedProperty effect = effects.GetArrayElementAtIndex(effects.arraySize - 1);
+
+            effect.FindPropertyRelative(ItemEffectEntry.NAME).stringValue = name;
+            effect.FindPropertyRelative(ItemEffectEntry.SOUND).ulongValue = sound;
+            Declare(effect.FindPropertyRelative(ItemEffectEntry.FIRST), firstLabel, first);
+            Declare(effect.FindPropertyRelative(ItemEffectEntry.SECOND), secondLabel, second);
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Sets an item's effect, whom it is used on, and whether choosing whom finds a member it would change.</summary>
+        internal static void SetItemEffect(ItemDatabaseAsset database, int index, string effect, ItemTarget target, bool findsTarget)
+        {
+            SerializedObject   asset = new SerializedObject(database);
+            SerializedProperty item  = asset.FindProperty(ItemDatabaseAsset.ITEMS).GetArrayElementAtIndex(index);
+
+            item.FindPropertyRelative(ItemEntry.EFFECT).stringValue     = effect;
+            item.FindPropertyRelative(ItemEntry.TARGET).intValue        = (int)target;
+            item.FindPropertyRelative(ItemEntry.FINDS_TARGET).boolValue = findsTarget;
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Writes a number into one of an item's arguments, by the argument's serialized name.</summary>
+        internal static void SetItemNumber(ItemDatabaseAsset database, int index, string argument, long number)
+        {
+            SerializedObject   asset = new SerializedObject(database);
+            SerializedProperty item  = asset.FindProperty(ItemDatabaseAsset.ITEMS).GetArrayElementAtIndex(index);
+
+            item.FindPropertyRelative(argument).FindPropertyRelative(ItemArgument.NUMBER).longValue = number;
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Writes a name into one of an item's arguments, by the argument's serialized name.</summary>
+        internal static void SetItemName(ItemDatabaseAsset database, int index, string argument, string name)
+        {
+            SerializedObject   asset = new SerializedObject(database);
+            SerializedProperty item  = asset.FindProperty(ItemDatabaseAsset.ITEMS).GetArrayElementAtIndex(index);
+
+            item.FindPropertyRelative(argument).FindPropertyRelative(ItemArgument.NAME).stringValue = name;
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Declare(SerializedProperty declaration, string label, ItemArgumentKind kind)
+        {
+            declaration.FindPropertyRelative(ItemArgumentDeclaration.LABEL).stringValue = label;
+            declaration.FindPropertyRelative(ItemArgumentDeclaration.KIND).intValue     = (int)kind;
         }
 
         internal static void AddKind(ItemDatabaseAsset database, string name, Sprite icon)

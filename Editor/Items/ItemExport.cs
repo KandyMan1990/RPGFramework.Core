@@ -39,8 +39,9 @@ namespace RPGFramework.Core.Editor
         {
             List<string> problems = new List<string>();
 
-            IReadOnlyList<ItemKindEntry> kinds = database.Kinds;
-            IReadOnlyList<ItemEntry>     items = database.Items;
+            IReadOnlyList<ItemKindEntry>   kinds   = database.Kinds;
+            IReadOnlyList<ItemEffectEntry> effects = database.Effects;
+            IReadOnlyList<ItemEntry>       items   = database.Items;
 
             for (int i = 0; i < kinds.Count; i++)
             {
@@ -54,6 +55,21 @@ namespace RPGFramework.Core.Editor
                 else if (first != i)
                 {
                     problems.Add($"Kinds {first} and {i} are both named {name}");
+                }
+            }
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                string name  = effects[i].Name;
+                int    first = IndexOfEffect(effects, name);
+
+                if (string.IsNullOrEmpty(name))
+                {
+                    problems.Add($"Effect {i} has no name");
+                }
+                else if (first != i)
+                {
+                    problems.Add($"Effects {first} and {i} are both named {name}");
                 }
             }
 
@@ -93,20 +109,24 @@ namespace RPGFramework.Core.Editor
                 {
                     problems.Add($"{name}'s description key '{item.DescriptionKey}' is not written Sheet/Key");
                 }
+
+                AddEffectProblems(problems, item, effects);
             }
 
             return problems.ToArray();
         }
 
         /// <summary>
-        /// Everything the file holds but the icons' pixels: the sheets, the kinds with where each icon came from, and the
-        /// items. Two files with the same description were written from the same database and icons.
+        /// Everything the file holds but the icons' pixels: the sheets, the kinds with where each icon came from, the
+        /// effects with their sounds, and the items. Two files with the same description were written from the same
+        /// database and icons.
         /// </summary>
         internal static byte[] Describe(ItemDatabaseAsset database, IItemIconEncoder icons)
         {
-            IReadOnlyList<ItemKindEntry> kinds = database.Kinds;
-            IReadOnlyList<ItemEntry>     items = database.Items;
-            string[]                     sheets = SheetNames(items);
+            IReadOnlyList<ItemKindEntry>   kinds   = database.Kinds;
+            IReadOnlyList<ItemEffectEntry> effects = database.Effects;
+            IReadOnlyList<ItemEntry>       items   = database.Items;
+            string[]                       sheets  = SheetNames(items);
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
@@ -130,17 +150,29 @@ namespace RPGFramework.Core.Editor
                 writer.Write(icon == null ? (byte)FilterMode.Point : (byte)icon.texture.filterMode);
             }
 
+            writer.Write((ushort)effects.Count);
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                writer.Write(HashOrNone(effects[i].Name));
+                writer.Write(effects[i].Sound);
+            }
+
             writer.Write(items.Count);
 
             for (int i = 0; i < items.Count; i++)
             {
-                ItemEntry item = items[i];
+                ItemEntry       item   = items[i];
+                ItemEffectEntry effect = FindEffect(effects, item.Effect);
 
                 writer.Write(Fnv1a64.Hash(item.Name));
-                writer.Write(KeyHash(item.NameKey));
-                writer.Write(KeyHash(item.DescriptionKey));
+                writer.Write(HashOrNone(item.NameKey));
+                writer.Write(HashOrNone(item.DescriptionKey));
                 writer.Write(Fnv1a64.Hash(item.Kind));
-                writer.Write(Usable(item));
+                writer.Write(HashOrNone(item.Effect));
+                writer.Write(Flags(item));
+                writer.Write(Argument(item.FirstArgument, effect == null ? null : effect.First));
+                writer.Write(Argument(item.SecondArgument, effect == null ? null : effect.Second));
             }
 
             writer.Flush();
@@ -278,16 +310,101 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        private static ulong KeyHash(string key)
+        private static void AddEffectProblems(List<string> problems, ItemEntry item, IReadOnlyList<ItemEffectEntry> effects)
         {
-            return string.IsNullOrEmpty(key) ? 0UL : Fnv1a64.Hash(key);
+            string name = item.Name;
+
+            if (string.IsNullOrEmpty(item.Effect))
+            {
+                if (item.UsableInMenu)
+                {
+                    problems.Add($"{name} can be used in the menu but has no effect");
+                }
+            }
+            else
+            {
+                ItemEffectEntry effect = FindEffect(effects, item.Effect);
+
+                if (effect == null)
+                {
+                    problems.Add($"{name}'s effect '{item.Effect}' is not one the database declares");
+                }
+                else
+                {
+                    AddArgumentProblem(problems, name, item.FirstArgument, effect.First, "first argument");
+                    AddArgumentProblem(problems, name, item.SecondArgument, effect.Second, "second argument");
+                }
+            }
+
+            if (item.FindsTarget && item.Target != ItemTarget.One)
+            {
+                problems.Add($"{name} starts on a member it would change, but is not used on one member");
+            }
         }
 
-        private static byte Usable(ItemEntry item)
+        private static void AddArgumentProblem(List<string> problems, string item, ItemArgument argument, ItemArgumentDeclaration declaration, string place)
+        {
+            if (declaration.Kind != ItemArgumentKind.Name || !string.IsNullOrEmpty(argument.Name))
+            {
+                return;
+            }
+
+            string label = string.IsNullOrEmpty(declaration.Label) ? place : declaration.Label;
+
+            problems.Add($"{item}'s {label} names nothing");
+        }
+
+        private static ulong HashOrNone(string name)
+        {
+            return string.IsNullOrEmpty(name) ? 0UL : Fnv1a64.Hash(name);
+        }
+
+        private static byte Flags(ItemEntry item)
         {
             int usable = (item.UsableInMenu ? ItemFile.USABLE_IN_MENU : 0) | (item.UsableInBattle ? ItemFile.USABLE_IN_BATTLE : 0);
+            int target = (item.FindsTarget ? ItemFile.FINDS_TARGET : 0) | ((int)item.Target << ItemFile.TARGET_SHIFT);
 
-            return (byte)usable;
+            return (byte)(usable | target);
+        }
+
+        // What the effect declares the argument to hold, written as the file holds it; nothing for an argument it reads
+        // nothing from, whatever the item still holds there.
+        private static long Argument(ItemArgument argument, ItemArgumentDeclaration declaration)
+        {
+            if (declaration == null)
+            {
+                return 0L;
+            }
+
+            switch (declaration.Kind)
+            {
+                case ItemArgumentKind.Number:
+                    return argument.Number;
+                case ItemArgumentKind.Name:
+                    return unchecked((long)HashOrNone(argument.Name));
+                default:
+                    return 0L;
+            }
+        }
+
+        private static ItemEffectEntry FindEffect(IReadOnlyList<ItemEffectEntry> effects, string name)
+        {
+            int index = string.IsNullOrEmpty(name) ? -1 : IndexOfEffect(effects, name);
+
+            return index < 0 ? null : effects[index];
+        }
+
+        private static int IndexOfEffect(IReadOnlyList<ItemEffectEntry> effects, string name)
+        {
+            for (int i = 0; i < effects.Count; i++)
+            {
+                if (effects[i].Name == name)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         private static bool IsKeyOrEmpty(string key)

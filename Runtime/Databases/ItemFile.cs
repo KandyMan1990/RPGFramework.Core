@@ -7,8 +7,8 @@ namespace RPGFramework.Core.Databases
     /// <summary>
     /// How the Item Database's export writes the game's items to StreamingAssets, and how a player reads them back.
     /// Little endian throughout: a version, then the description's length and the description — the sheets, the kinds
-    /// with where each icon came from, and the items — from which the build check tells a stale file; then each kind's
-    /// icon's length, and the icons' PNGs one after another.
+    /// with where each icon came from, the effects with their sounds, and the items — from which the build check tells a
+    /// stale file; then each kind's icon's length, and the icons' PNGs one after another.
     /// </summary>
     internal static class ItemFile
     {
@@ -20,6 +20,10 @@ namespace RPGFramework.Core.Databases
 
         internal const byte USABLE_IN_MENU   = 1;
         internal const byte USABLE_IN_BATTLE = 2;
+        internal const byte FINDS_TARGET     = 4;
+
+        // The item's target, an ItemTarget, in the flags' top four bits.
+        internal const int TARGET_SHIFT = 4;
 
         /// <summary>Where a player reads the file: a path, or on Android and WebGL a URL.</summary>
         internal static string Location => Path.Combine(Application.streamingAssetsPath, FILE_NAME);
@@ -65,6 +69,16 @@ namespace RPGFramework.Core.Databases
                 filterModes[i]   = (FilterMode)reader.ReadByte();
             }
 
+            int     effectCount  = reader.ReadUInt16();
+            ulong[] effects      = new ulong[effectCount];
+            ulong[] effectSounds = new ulong[effectCount];
+
+            for (int i = 0; i < effectCount; i++)
+            {
+                effects[i]      = reader.ReadUInt64();
+                effectSounds[i] = reader.ReadUInt64();
+            }
+
             ItemDefinition[] items = new ItemDefinition[reader.ReadInt32()];
 
             for (int i = 0; i < items.Length; i++)
@@ -73,13 +87,18 @@ namespace RPGFramework.Core.Databases
                 ulong nameKey        = reader.ReadUInt64();
                 ulong descriptionKey = reader.ReadUInt64();
                 ulong kind           = reader.ReadUInt64();
-                byte  usable         = reader.ReadByte();
+                ulong effect         = reader.ReadUInt64();
+                byte  flags          = reader.ReadByte();
+                long  firstArgument  = reader.ReadInt64();
+                long  secondArgument = reader.ReadInt64();
 
-                bool usableInMenu   = (usable & USABLE_IN_MENU)   != 0;
-                bool usableInBattle = (usable & USABLE_IN_BATTLE) != 0;
-                int  kindOrder      = Array.IndexOf(kinds, kind);
+                bool       usableInMenu   = (flags & USABLE_IN_MENU)   != 0;
+                bool       usableInBattle = (flags & USABLE_IN_BATTLE) != 0;
+                bool       findsTarget    = (flags & FINDS_TARGET)     != 0;
+                ItemTarget target         = (ItemTarget)(flags >> TARGET_SHIFT);
+                int        kindOrder      = Array.IndexOf(kinds, kind);
 
-                items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, usableInMenu, usableInBattle, i, kindOrder);
+                items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i, kindOrder);
             }
 
             int[] imageLengths = new int[kindCount];
@@ -98,7 +117,7 @@ namespace RPGFramework.Core.Databases
                 itemKinds[i] = new ItemKind(kinds[i], image, pixelsPerUnit[i], filterModes[i]);
             }
 
-            return new ItemDatabase(sheetNames, items, itemKinds);
+            return new ItemDatabase(sheetNames, items, itemKinds, effects, effectSounds);
         }
     }
 }
