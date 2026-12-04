@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// One of an item's arguments, drawn as its effect declares it: a number, or a name, labelled with what the effect
-    /// calls it; hidden where the item has no effect or its effect reads nothing there. Drawn again as the item's effect,
+    /// One of an item's arguments, drawn as its effect declares it: a number, a name, or a yes or no, labelled with what
+    /// the effect calls it; hidden where the item has no effect or its effect reads nothing there. Drawn again as the item's effect,
     /// or the database's effects, change.
     /// </summary>
     [CustomPropertyDrawer(typeof(ItemArgumentAttribute))]
@@ -95,6 +95,26 @@ namespace RPGFramework.Core.Editor
                     name.BindProperty(m_Argument.FindPropertyRelative(ItemArgument.NAME));
                     m_Root.Add(name);
                 }
+                else if (kind == ItemArgumentKind.Toggle)
+                {
+                    m_Root.Add(YesOrNo(label, m_Argument.FindPropertyRelative(ItemArgument.NUMBER)));
+                }
+            }
+
+            // A toggle cannot bind to a long, so it writes the number itself, 1 or 0.
+            private static Toggle YesOrNo(string label, SerializedProperty number)
+            {
+                Toggle toggle = new Toggle(label) { tooltip = "A yes or no the effect reads", value = number.longValue != 0 };
+
+                toggle.AddToClassList(BaseField<bool>.alignedFieldUssClassName);
+                toggle.RegisterValueChangedCallback(changed =>
+                {
+                    number.longValue = changed.newValue ? 1L : 0L;
+                    number.serializedObject.ApplyModifiedProperties();
+                });
+                toggle.TrackPropertyValue(number, changed => toggle.SetValueWithoutNotify(changed.longValue != 0));
+
+                return toggle;
             }
 
             private SerializedProperty FindDeclaration()

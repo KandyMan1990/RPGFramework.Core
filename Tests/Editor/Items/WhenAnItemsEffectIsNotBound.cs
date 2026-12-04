@@ -23,7 +23,7 @@ namespace RPGFramework.Core.Tests.Items
             IMemoryService memory = ItemUses.Memory(ItemUses.POTIONS);
 
             m_Inventory = Inventories.Store(memory);
-            m_Service   = new ItemUseService(new NullItemEffectDatabase(), m_Inventory);
+            m_Service   = ItemUses.Service(new NullItemEffectDatabase(), m_Inventory);
             m_Potion    = ItemUses.Potion(ItemTarget.One, true);
         }
 

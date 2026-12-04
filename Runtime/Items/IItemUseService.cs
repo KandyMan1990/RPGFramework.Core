@@ -9,8 +9,9 @@ namespace RPGFramework.Core.Items
 {
     /// <summary>
     /// The rules of using an item, whatever uses it: whether the menu can use it now, whether it would change a member,
-    /// and using it, which takes one away when it changed anything. What it changes is its effect's, the game's code in
-    /// its <see cref="IItemEffectDatabase" />. Core binds it.
+    /// and using it, which takes one away when it changed anything. What it changes is its effect's: Core's own
+    /// <c>Heal</c>, <c>Revive</c> and <c>Camp</c>, over the <see cref="IHitPointStore" />, or the game's code in its
+    /// <see cref="IItemEffectDatabase" />. Core binds it.
     /// </summary>
     public interface IItemUseService
     {
@@ -31,20 +32,25 @@ namespace RPGFramework.Core.Items
 
     internal sealed class ItemUseService : IItemUseService
     {
-        private readonly IItemEffectDatabase m_EffectDatabase;
-        private readonly IInventoryStore     m_InventoryStore;
+        private readonly IItemEffectDatabase                     m_EffectDatabase;
+        private readonly IReadOnlyDictionary<ulong, IItemEffect> m_CoreEffects;
+        private readonly IInventoryStore                         m_InventoryStore;
 
 #if UNITY_EDITOR
         // Authoring only: each effect an item names that the game has no code for, logged the first time it is asked.
         private readonly HashSet<ulong> m_Unbound;
 #endif
 
-        internal ItemUseService(IItemEffectDatabase effectDatabase, IInventoryStore inventoryStore)
+        internal ItemUseService(IItemEffectDatabase effectDatabase, IInventoryStore inventoryStore, IHitPointStore hitPoints, ISaveEnabledStore saveEnabled)
         {
+            CoreItemEffects coreEffects = new CoreItemEffects(hitPoints, saveEnabled);
+
             m_EffectDatabase = effectDatabase;
+            m_CoreEffects    = coreEffects.Effects;
             m_InventoryStore = inventoryStore;
 #if UNITY_EDITOR
             m_Unbound = new HashSet<ulong>();
+            WarnOfCoresNames();
 #endif
         }
 
@@ -103,6 +109,11 @@ namespace RPGFramework.Core.Items
 
         private bool TryGetEffect(ItemDefinition item, out IItemEffect effect)
         {
+            if (m_CoreEffects.TryGetValue(item.Effect, out effect))
+            {
+                return true;
+            }
+
             IReadOnlyDictionary<ulong, IItemEffect> effects = m_EffectDatabase.Effects;
             bool                                    bound   = effects.TryGetValue(item.Effect, out effect);
 
@@ -115,5 +126,20 @@ namespace RPGFramework.Core.Items
 
             return bound;
         }
+
+#if UNITY_EDITOR
+        private void WarnOfCoresNames()
+        {
+            IReadOnlyDictionary<ulong, IItemEffect> effects = m_EffectDatabase.Effects;
+
+            foreach (ulong name in m_CoreEffects.Keys)
+            {
+                if (effects.ContainsKey(name))
+                {
+                    Debug.LogWarning($"The game's {nameof(IItemEffectDatabase)} holds code for one of Core's effects, 0x{name:X16}, which Core's own answers: give the game's effect a name of its own");
+                }
+            }
+        }
+#endif
     }
 }

@@ -1,5 +1,6 @@
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Items;
 using UnityEditor;
 using UnityEngine;
 
@@ -7,9 +8,9 @@ namespace RPGFramework.Core.Tests.Databases
 {
     /// <summary>
     /// Item databases written as an author writes them, through the asset's serialized properties. The usual one has two
-    /// kinds, Recovery with an icon and Key without; two effects, Heal, with its sound and an Amount, and Camp, with
-    /// neither; and three items: a Potion that heals one member 50 and a Tent that camps all of them, both Recovery, their
-    /// names in two sheets, and a Key with no description and no effect.
+    /// kinds, Recovery with an icon and Key without; Core's Heal, with its sound, an Amount and a Percent, and Core's
+    /// Camp, with no sound and Anywhere; and three items: a Potion that heals one member 50 and a Tent that camps all of
+    /// them, both Recovery, their names in two sheets, and a Key with no description and no effect.
     /// </summary>
     internal static class ItemAuthoring
     {
@@ -26,9 +27,11 @@ namespace RPGFramework.Core.Tests.Databases
         internal const string TENT_DESCRIPTION   = "Camp/TentHelp";
         internal const string KEY_NAME           = "Items/Key";
 
-        internal const string HEAL   = "Heal";
-        internal const string CAMP   = "Camp";
-        internal const string AMOUNT = "Amount";
+        internal const string HEAL     = CoreItemEffects.HEAL;
+        internal const string CAMP     = CoreItemEffects.CAMP;
+        internal const string AMOUNT   = CoreItemEffectDeclarations.AMOUNT;
+        internal const string PERCENT  = CoreItemEffectDeclarations.PERCENT;
+        internal const string ANYWHERE = CoreItemEffectDeclarations.ANYWHERE;
 
         internal const ulong HEAL_SOUND  = 0x5EA1;
         internal const long  HEAL_AMOUNT = 50;
@@ -40,8 +43,8 @@ namespace RPGFramework.Core.Tests.Databases
             AddKind(database, RECOVERY, icon);
             AddKind(database, KEY_KIND, null);
 
-            AddEffect(database, HEAL, HEAL_SOUND, AMOUNT, ItemArgumentKind.Number, string.Empty, ItemArgumentKind.None);
-            AddEffect(database, CAMP, 0, string.Empty, ItemArgumentKind.None, string.Empty, ItemArgumentKind.None);
+            AddEffect(database, HEAL, HEAL_SOUND, AMOUNT, ItemArgumentKind.Number, PERCENT, ItemArgumentKind.Number);
+            AddEffect(database, CAMP, 0, ANYWHERE, ItemArgumentKind.Toggle, string.Empty, ItemArgumentKind.None);
 
             AddItem(database, POTION, POTION_NAME, POTION_DESCRIPTION, RECOVERY, true, true);
             AddItem(database, TENT, TENT_NAME, TENT_DESCRIPTION, RECOVERY, true, false);

@@ -8,8 +8,9 @@ namespace RPGFramework.Core.Tests.Databases
 {
     /// <summary>
     /// The usual database with a third effect, Battle, reading an Encounter's name and a Count, and a Horn using it on no
-    /// one; the Potion starting on a member it would change, and a number left in its second argument, which Heal reads
-    /// nothing from. Exported and read back as a player reads it.
+    /// one; the Potion starting on a member it would change; and the Tent usable anywhere, written 5 where a yes is kept,
+    /// and a number left in its second argument, which Camp reads nothing from. Exported and read back as a player reads
+    /// it.
     /// </summary>
     internal sealed class WhenAnItemFileHoldsEffects
     {
@@ -18,6 +19,7 @@ namespace RPGFramework.Core.Tests.Databases
         private const string ENCOUNTER = "Ambush";
         private const long   COUNT     = 3;
         private const int    HORN_ITEM = 3;
+        private const int    TENT_ITEM = 1;
 
         private ItemDatabaseAsset m_Asset;
         private IItemDatabase     m_Database;
@@ -34,7 +36,8 @@ namespace RPGFramework.Core.Tests.Databases
             ItemAuthoring.SetItemNumber(m_Asset, HORN_ITEM, ItemEntry.SECOND_ARGUMENT, COUNT);
 
             ItemAuthoring.SetItemEffect(m_Asset, 0, ItemAuthoring.HEAL, ItemTarget.One, true);
-            ItemAuthoring.SetItemNumber(m_Asset, 0, ItemEntry.SECOND_ARGUMENT, 9);
+            ItemAuthoring.SetItemNumber(m_Asset, TENT_ITEM, ItemEntry.FIRST_ARGUMENT, 5);
+            ItemAuthoring.SetItemNumber(m_Asset, TENT_ITEM, ItemEntry.SECOND_ARGUMENT, 9);
 
             byte[] file = ItemExport.Write(m_Asset, new FakeItemIconEncoder(1));
 
@@ -97,7 +100,13 @@ namespace RPGFramework.Core.Tests.Databases
         [Test]
         public void ThenAnArgumentTheEffectReadsNothingFromIsZero()
         {
-            Assert.That(Definition(ItemAuthoring.POTION).SecondArgument, Is.Zero);
+            Assert.That(Definition(ItemAuthoring.TENT).SecondArgument, Is.Zero);
+        }
+
+        [Test]
+        public void ThenAYesIsOne()
+        {
+            Assert.That(Definition(ItemAuthoring.TENT).FirstArgument, Is.EqualTo(1));
         }
 
         [Test]

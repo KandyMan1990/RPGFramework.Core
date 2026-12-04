@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Items;
 using RPGFramework.Hashing;
 using UnityEditor;
 using UnityEngine;
@@ -70,6 +71,15 @@ namespace RPGFramework.Core.Editor
                 else if (first != i)
                 {
                     problems.Add($"Effects {first} and {i} are both named {name}");
+                }
+
+                CoreItemEffectDeclaration core = CoreItemEffectDeclarations.Find(name);
+
+                if (core != null && !CoreItemEffectDeclarations.Matches(effects[i], core))
+                {
+                    string reads = CoreItemEffectDeclarations.Describe(core);
+
+                    problems.Add($"{name} is Core's effect, which reads {reads}: Add Core's Effects declares it so");
                 }
             }
 
@@ -333,6 +343,7 @@ namespace RPGFramework.Core.Editor
                 {
                     AddArgumentProblem(problems, name, item.FirstArgument, effect.First, "first argument");
                     AddArgumentProblem(problems, name, item.SecondArgument, effect.Second, "second argument");
+                    AddCoreEffectProblem(problems, item);
                 }
             }
 
@@ -352,6 +363,40 @@ namespace RPGFramework.Core.Editor
             string label = string.IsNullOrEmpty(declaration.Label) ? place : declaration.Label;
 
             problems.Add($"{item}'s {label} names nothing");
+        }
+
+        // Core's effects read their numbers as they are, so a number that would heal backwards, or share out of nothing,
+        // is refused here rather than checked as the item is used.
+        private static void AddCoreEffectProblem(List<string> problems, ItemEntry item)
+        {
+            long first  = item.FirstArgument.Number;
+            long second = item.SecondArgument.Number;
+
+            switch (item.Effect)
+            {
+                case CoreItemEffects.HEAL:
+                    if (first < 0 || second < 0)
+                    {
+                        problems.Add($"{item.Name}'s {CoreItemEffectDeclarations.AMOUNT} and {CoreItemEffectDeclarations.PERCENT} cannot be below 0");
+                    }
+                    else if (first == 0 && second == 0)
+                    {
+                        problems.Add($"{item.Name} heals nothing: give it an {CoreItemEffectDeclarations.AMOUNT}, a {CoreItemEffectDeclarations.PERCENT} or both");
+                    }
+
+                    break;
+                case CoreItemEffects.REVIVE:
+                    if (second <= 0)
+                    {
+                        problems.Add($"{item.Name}'s {CoreItemEffectDeclarations.OF} must be above 0: 8 for a {CoreItemEffectDeclarations.SHARE} of 1 to revive with an eighth");
+                    }
+                    else if (first < 0)
+                    {
+                        problems.Add($"{item.Name}'s {CoreItemEffectDeclarations.SHARE} cannot be below 0");
+                    }
+
+                    break;
+            }
         }
 
         private static ulong HashOrNone(string name)
@@ -382,6 +427,8 @@ namespace RPGFramework.Core.Editor
                     return argument.Number;
                 case ItemArgumentKind.Name:
                     return unchecked((long)HashOrNone(argument.Name));
+                case ItemArgumentKind.Toggle:
+                    return argument.Number != 0 ? 1L : 0L;
                 default:
                     return 0L;
             }

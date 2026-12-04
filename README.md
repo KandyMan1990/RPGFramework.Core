@@ -88,6 +88,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `ISongVolumeStore` | the volume the songs play at, as the scripts last set it, under the player's music volume; saved |
 | `IMoneyStore` | changes the party's money, holding it between none and the game's maximum |
 | `IPartyStore` | who is in the party, in order, and each roster record's character and whether they have joined; adds to, removes from and sets the party, and has a character join or leave |
+| `IHitPointStore` | each roster record's HP and its maximum, a member at 0 knocked out; Core's item effects read and write it, and a game whose maximum is worked out as it is asked binds its own |
 | `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them |
 | `IItemSortOrder` | the order the inventory's sort puts the items in: by kind, then the item database's order, unless your game binds its own |
 | `IPausedMusicStore` | the music a battle paused, for the module it returns to to resume |
@@ -111,8 +112,8 @@ replaces Core's. **Your global installer binds**:
 - a **System Sound Config** (Create > RPG Framework > Audio), as `ISystemSoundConfig`: the sound for the cursor, a
   confirm, a cancel and an error, and for a new game, a load and a save, each picked by name or none;
 - an **`ISfxPlayer`** (RPGFramework.Audio), which transitions and the system sounds play through;
-- your **item effects**, as `IItemEffectDatabase`: the code behind each effect your item database names (*Items*);
-  with none bound, no item can be used;
+- your **item effects**, as `IItemEffectDatabase`: the code behind each effect your item database names beyond Core's
+  own `Heal`, `Revive` and `Camp` (*Items*); with none bound, only items with Core's effects can be used;
 - whatever your modules need globally.
 
 ---
@@ -153,7 +154,7 @@ Core requires these:
 | `MoneyMaximum` | Session | the most money the party can hold; only its default is used, zero for no limit |
 | `Inventory` | Persistent | the party's items, a record a slot in the player's order: `Item`, its name's hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's items |
 | `ItemCountMaximum` | Session | the most of one item a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
-| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, and `Joined`, whether they are with the party now; your own fields beside them, and as many records as your game has |
+| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, and `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.43 and 52.34 as added, the slowest above zero and no faster than the fastest |
 | `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
@@ -163,9 +164,12 @@ Core requires these:
 | `BattleMessageSpeed` | Settings | how fast battle messages appear, 0 the slowest to 1 the fastest |
 | `FieldMessageSpeed` | Settings | how fast the field's dialogue types, 0 to 1 across the range `MessageSpeedSlowest` to `MessageSpeedFastest` |
 
-**The party** is those two variables. A record holds everything your game keeps of a character — a level, HP,
-experience, whatever its menus and battles show — as fields you add beside `Character` and `Joined`, so a save keeps
-them and a save slot can show them by name (`Roster[0].Level`). A character is named by its name's hash: list your
+**The party** is those two variables. A record holds everything your game keeps of a character — a level, MP,
+experience, whatever its menus and battles show — as fields you add beside `Character`, `Joined`, `Hp` and `MaxHp`, so
+a save keeps them and a save slot can show them by name (`Roster[0].Level`). HP is Core's, as every game has it and
+Core's item effects change it, read through **`IHitPointStore`**: a member at 0 is knocked out. Core's store keeps the
+maximum in `MaxHp`; a game that works it out from a level and equipment as it is asked binds its own store, and leaves
+`MaxHp` unused. A character is named by its name's hash: list your
 characters in a **Character Database** (Create > RPG Framework > Core > Character Database), each with the key of the
 name a player reads and a portrait, and the Variable Map offers their names for each record's `Character`. Author a
 record for every playable character in the map's defaults, mark who has joined, and set `Party` to a new game's
@@ -187,9 +191,14 @@ new build. `Tools/unity/editor.sh export-items` exports from the command line.
 
 - **Kinds** come first, in order: each a name its items pick — `Recovery`, `Key`, `Ammunition`, whatever your game has —
   and the icon those items show. The framework knows no kind: a key item is an item of the kind you call `Key`.
-- **Effects**: each a name your code answers to — `Heal`, `Camp`, whatever your items do — the sound played when it
-  changes something, picked by name or none, and what it reads from an item's two arguments: for each, a label and
-  whether it is a number, a name or nothing.
+- **Effects**: each a name the code answers to, the sound played when it changes something, picked by name or none,
+  and what it reads from an item's two arguments: for each, a label and whether it is a number, a name, a yes or no,
+  or nothing. **Core has three of its own**, which **Add Core's Effects** declares, or corrects, keeping their sounds:
+  `Heal` (an `Amount` and a `Percent` of the maximum HP, added together, up to it: 50 and 0 a fixed heal, 0 and 100 a
+  full one; a knocked-out member is not changed), `Revive` (a knocked-out member up with a `Share` of their maximum
+  `Of` the whole: 1 of 8, at least 1 HP) and `Camp` (every member it is used on to their maximum, the knocked out too;
+  only where saving is allowed, unless `Anywhere` is ticked). Your own effects take other names — `Battle`, a status
+  cure, whatever your items do.
 - **Items**, in order: each a name, which scripts and the variable map write and a save holds as its hash; the keys of
   its name and its description as the player reads them (`Sheet/Key`); its kind, from a dropdown of the kinds;
   whether the menu and a battle can use it; its effect, from a dropdown of the effects, or none; whom it is used on —
@@ -197,7 +206,9 @@ new build. `Tools/unity/editor.sh export-items` exports from the command line.
   its two arguments, shown as its effect declares them, such as a heal's amount. A name is stored as its hash.
 - The inspector shows what stops the export — an item, kind or effect without a name or sharing one, an item of a
   kind or with an effect the database does not declare, an item the menu can use with no effect, a name argument
-  left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key` — and whether
+  left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key`, one of Core's
+  effects declared otherwise than Core reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0 —
+  and whether
   the file holds the database as it is. **A player build refuses a file that does not**, an edited icon included, so
   export after every change.
 - **Icons are stored as their textures are imported**, read back so a texture need be neither readable nor
@@ -212,43 +223,48 @@ database's order — names the sheets its keys are in, gives an effect's sound, 
 it is asked for. What else your game knows of an item — a price, a weight, a model — is a database of your own, keyed
 by the same hash.
 
-**Using an item** runs your code. For each effect, write an **`IItemEffect`** (`RPGFramework.Core.Items`) — here a
-camp, over Core's `ISaveEnabledStore` and a store of your own for your roster's HP:
+**Using an item** runs Core's code for its three effects, and yours for the rest. For each of your own, write an
+**`IItemEffect`** (`RPGFramework.Core.Items`) — here restoring MP, over a store of your own for your roster's MP, and
+refused where the countdown is shown, through Core's `ICountdownStore`:
 
 ```csharp
-internal sealed class CampEffect : IItemEffect
+internal sealed class EtherEffect : IItemEffect
 {
-    private readonly ISaveEnabledStore m_SaveEnabledStore;
-    private readonly IHitPointStore    m_HitPoints;
+    private readonly IMagicPointStore m_MagicPoints;
+    private readonly ICountdownStore  m_Countdown;
 
-    internal CampEffect(ISaveEnabledStore saveEnabledStore, IHitPointStore hitPoints)
+    internal EtherEffect(IMagicPointStore magicPoints, ICountdownStore countdown)
     {
-        m_SaveEnabledStore = saveEnabledStore;
-        m_HitPoints        = hitPoints;
+        m_MagicPoints = magicPoints;
+        m_Countdown   = countdown;
     }
 
     // Whether it can be used now, beyond the database's UsableInMenu.
-    bool IItemEffect.CanUse(ItemDefinition item) => m_SaveEnabledStore.IsSaveEnabled;
+    bool IItemEffect.CanUse(ItemDefinition item) => !m_Countdown.IsShown;
 
     // Whether using it on this roster record would change anything.
-    bool IItemEffect.Changes(ItemDefinition item, int record) => m_HitPoints.GetHp(record) < m_HitPoints.GetMaxHp(record);
+    bool IItemEffect.Changes(ItemDefinition item, int record) => m_MagicPoints.GetMp(record) < m_MagicPoints.GetMaxMp(record);
 
     // 0, or an outcome for the module using it to act on.
     byte IItemEffect.Use(ItemDefinition item, int record)
     {
-        m_HitPoints.SetHp(record, m_HitPoints.GetMaxHp(record));
+        long restored = m_MagicPoints.GetMp(record) + item.FirstArgument;
+        long mp       = math.min(restored, m_MagicPoints.GetMaxMp(record));
+
+        m_MagicPoints.SetMp(record, (int)mp);
 
         return 0;
     }
 }
 ```
 
-A heal reads its amount from `item.FirstArgument`. Bind an **`IItemEffectDatabase`** in your global installer, whose
-`Effects` holds each effect under its name's hash (`Fnv1a64.Hash("Camp")`). **`IItemUseService`**, which Core binds, holds the rules every module shares:
+It reads its amount from `item.FirstArgument`, as its effect declares it. Bind an **`IItemEffectDatabase`** in your
+global installer, whose `Effects` holds each effect under its name's hash (`Fnv1a64.Hash("Ether")`); Core's are
+answered first, and in the editor a warning names one of Core's held there too. **`IItemUseService`**, which Core binds, holds the rules every module shares:
 `CanUseInMenu` (usable in the menu, an effect bound for it, and its `CanUse`), `Changes`, and `Use(item, records)`,
 which uses an item with no target once, on record -1, and otherwise on each record it would change, and **takes one
 away only when it was used**, so nothing is spent on a member it would not help. Its `ItemUseResult` says whether it
-was used and the first outcome an effect answered. An item whose effect your game binds no code for is refused, and in
+was used and the first outcome an effect answered. An item whose effect neither Core nor your game has code for is refused, and in
 the editor the first time it is asked a warning names the effect's hash. Menu's Item menu uses items through it.
 
 **The party's items** are the `Inventory` variable, a slot each in the player's order, and the Variable Map offers the

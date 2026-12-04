@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Items;
 using RPGFramework.Core.Tests.Databases;
 using UnityEngine;
 
@@ -104,11 +105,61 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTwoEffectsOfOneNameAreAProblem()
         {
-            ItemAuthoring.AddEffect(m_Asset, ItemAuthoring.HEAL, 0, string.Empty, ItemArgumentKind.None, string.Empty, ItemArgumentKind.None);
+            ItemAuthoring.AddEffect(m_Asset, ItemAuthoring.HEAL, 0, ItemAuthoring.AMOUNT, ItemArgumentKind.Number, ItemAuthoring.PERCENT, ItemArgumentKind.Number);
 
             string[] problems = ItemExport.Problems(m_Asset);
 
             Assert.That(problems, Is.EqualTo(new[] { "Effects 0 and 2 are both named Heal" }));
+        }
+
+        [Test]
+        public void ThenOneOfCoresEffectsDeclaredOtherwiseIsAProblem()
+        {
+            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, "Amount", ItemArgumentKind.Number, string.Empty, ItemArgumentKind.None);
+
+            string[] problems = ItemExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.EqualTo(new[] { "Revive is Core's effect, which reads Share, a number, and Of, a number: Add Core's Effects declares it so" }));
+        }
+
+        [Test]
+        public void ThenAHealOfNothingIsAProblem()
+        {
+            ItemAuthoring.SetItemNumber(m_Asset, 0, ItemEntry.FIRST_ARGUMENT, 0);
+
+            string[] problems = ItemExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.EqualTo(new[] { "Potion heals nothing: give it an Amount, a Percent or both" }));
+        }
+
+        [Test]
+        public void ThenAHealBelowZeroIsAProblem()
+        {
+            ItemAuthoring.SetItemNumber(m_Asset, 0, ItemEntry.SECOND_ARGUMENT, -10);
+
+            string[] problems = ItemExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.EqualTo(new[] { "Potion's Amount and Percent cannot be below 0" }));
+        }
+
+        [Test]
+        public void ThenAReviveOfNothingIsAProblem()
+        {
+            AddRevive(1, 0);
+
+            string[] problems = ItemExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.EqualTo(new[] { "Key's Of must be above 0: 8 for a Share of 1 to revive with an eighth" }));
+        }
+
+        [Test]
+        public void ThenAShareBelowZeroIsAProblem()
+        {
+            AddRevive(-1, 8);
+
+            string[] problems = ItemExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.EqualTo(new[] { "Key's Share cannot be below 0" }));
         }
 
         [Test]
@@ -150,6 +201,15 @@ namespace RPGFramework.Core.Tests.Tooling
             string[] problems = ItemExport.Problems(m_Asset);
 
             Assert.That(problems, Is.EqualTo(new[] { "Tent starts on a member it would change, but is not used on one member" }));
+        }
+
+        // Core's Revive, declared as Core reads it, on the Key.
+        private void AddRevive(long share, long of)
+        {
+            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, CoreItemEffectDeclarations.SHARE, ItemArgumentKind.Number, CoreItemEffectDeclarations.OF, ItemArgumentKind.Number);
+            ItemAuthoring.SetItemEffect(m_Asset, 2, CoreItemEffects.REVIVE, ItemTarget.One, false);
+            ItemAuthoring.SetItemNumber(m_Asset, 2, ItemEntry.FIRST_ARGUMENT, share);
+            ItemAuthoring.SetItemNumber(m_Asset, 2, ItemEntry.SECOND_ARGUMENT, of);
         }
     }
 }

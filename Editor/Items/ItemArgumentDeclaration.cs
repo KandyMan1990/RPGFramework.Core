@@ -13,7 +13,7 @@ namespace RPGFramework.Core.Editor
         [SerializeField, Tooltip("What the argument is called on an item with this effect: Amount, Statuses, Encounter")]
         private string m_Label;
 
-        [SerializeField, Tooltip("What the argument holds: nothing, hidden on the item; a number; or a name, written as its hash")]
+        [SerializeField, Tooltip("What the argument holds: nothing, hidden on the item; a number; a name, written as its hash; or a yes or no, written as 1 or 0")]
         private ItemArgumentKind m_Kind;
 
         internal string Label => m_Label;

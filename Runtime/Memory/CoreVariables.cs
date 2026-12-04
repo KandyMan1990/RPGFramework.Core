@@ -88,8 +88,9 @@ namespace RPGFramework.Core.Memory
 
         /// <summary>
         /// Every playable character the game has, a record each from a new game on: who the record is
-        /// (<see cref="ROSTER_CHARACTER" />), whether they have joined (<see cref="ROSTER_JOINED" />), and the game's own
-        /// fields beside them — a level, HP, whatever its menus and battles show. Its count is the game's.
+        /// (<see cref="ROSTER_CHARACTER" />), whether they have joined (<see cref="ROSTER_JOINED" />), their HP
+        /// (<see cref="ROSTER_HP" />) and its maximum (<see cref="ROSTER_MAX_HP" />), and the game's own fields beside them
+        /// — a level, MP, whatever its menus and battles show. Its count is the game's.
         /// </summary>
         public const string ROSTER = "Roster";
 
@@ -98,6 +99,15 @@ namespace RPGFramework.Core.Memory
 
         /// <summary>Whether a <see cref="ROSTER" /> record's character is with the party now, and so may be put in it.</summary>
         public const string ROSTER_JOINED = "Joined";
+
+        /// <summary>A <see cref="ROSTER" /> record's HP now; at 0 they are knocked out.</summary>
+        public const string ROSTER_HP = "Hp";
+
+        /// <summary>
+        /// The most HP a <see cref="ROSTER" /> record's character can have, kept current by the game whether it is saved
+        /// as it is or worked out from a level, equipment or anything else.
+        /// </summary>
+        public const string ROSTER_MAX_HP = "MaxHp";
 
         /// <summary>
         /// Who is in the party, in order: each element a <see cref="ROSTER" /> record's index, 255 for an empty slot, and
@@ -210,11 +220,13 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(ROSTER, MemoryBank.Persistent, new[]
                                                                 {
                                                                     new VariableRecordField(ROSTER_CHARACTER, VariableWidth.ULong, 1, 0),
-                                                                    new VariableRecordField(ROSTER_JOINED,    VariableWidth.Bool,  1, 0)
+                                                                    new VariableRecordField(ROSTER_JOINED,    VariableWidth.Bool,  1, 0),
+                                                                    new VariableRecordField(ROSTER_HP,        VariableWidth.UInt,  1, 0),
+                                                                    new VariableRecordField(ROSTER_MAX_HP,    VariableWidth.UInt,  1, 0)
                                                                 },
                                  ROSTER_COUNT,
                                  true,
-                                 "Every playable character, a record each: who it is, whether they have joined, and the game's own fields beside them. Its count is the game's, and its defaults a new game's"),
+                                 "Every playable character, a record each: who it is, whether they have joined, their HP, 0 when knocked out, and its maximum, which the game keeps current, and the game's own fields beside them. Its count is the game's, and its defaults a new game's"),
             new RequiredVariable(INVENTORY, MemoryBank.Persistent, new[]
                                                                    {
                                                                        new VariableRecordField(INVENTORY_ITEM,  VariableWidth.ULong,  1, 0),
