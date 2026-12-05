@@ -20,14 +20,14 @@ namespace RPGFramework.Core.Editor
         private ItemKindEntry[] m_Kinds = Array.Empty<ItemKindEntry>();
 
         [SerializeField, Tooltip("What items can do when used, each a name the game's code answers to, with its sound and what it reads from an item")]
-        private ItemEffectEntry[] m_Effects = Array.Empty<ItemEffectEntry>();
+        private EffectEntry[] m_Effects = Array.Empty<EffectEntry>();
 
         [SerializeField, Tooltip("The game's items, in the order sorting puts them within their kind")]
         private ItemEntry[] m_Items = Array.Empty<ItemEntry>();
 
         internal IReadOnlyList<ItemKindEntry> Kinds => m_Kinds;
 
-        internal IReadOnlyList<ItemEffectEntry> Effects => m_Effects;
+        internal IReadOnlyList<EffectEntry> Effects => m_Effects;
 
         internal IReadOnlyList<ItemEntry> Items => m_Items;
     }

@@ -11,7 +11,7 @@ namespace RPGFramework.Core.Editor
     /// whom it is used on, and the two arguments the effect reads.
     /// </summary>
     [Serializable]
-    internal sealed class ItemEntry
+    internal sealed class ItemEntry : IUsableEntry
     {
         internal const string NAME             = nameof(m_Name);
         internal const string NAME_KEY         = nameof(m_NameKey);
@@ -43,7 +43,7 @@ namespace RPGFramework.Core.Editor
         [SerializeField, Tooltip("Whether a battle can use the item")]
         private bool m_UsableInBattle;
 
-        [SerializeField, ItemEffectName, Tooltip("What using the item does, one of the database's effects; none for an item that is never used")]
+        [SerializeField, EffectName(ItemDatabaseAsset.EFFECTS), Tooltip("What using the item does, one of the database's effects; none for an item that is never used")]
         private string m_Effect;
 
         [SerializeField, Tooltip("Whom the item is used on: no one, as one that starts a battle; one member; or all of them at once")]
@@ -52,32 +52,40 @@ namespace RPGFramework.Core.Editor
         [SerializeField, Tooltip("Whether choosing whom starts on the first member the item would change, as a revive starts on the KO'd")]
         private bool m_FindsTarget;
 
-        [SerializeField, ItemArgument(0), Tooltip("The first thing the effect reads, as the effect declares it")]
-        private ItemArgument m_FirstArgument = new ItemArgument();
+        [SerializeField, EffectArgument(ItemDatabaseAsset.EFFECTS, EFFECT, 0), Tooltip("The first thing the effect reads, as the effect declares it")]
+        private EffectArgument m_FirstArgument = new EffectArgument();
 
-        [SerializeField, ItemArgument(1), Tooltip("The second thing the effect reads, as the effect declares it")]
-        private ItemArgument m_SecondArgument = new ItemArgument();
+        [SerializeField, EffectArgument(ItemDatabaseAsset.EFFECTS, EFFECT, 1), Tooltip("The second thing the effect reads, as the effect declares it")]
+        private EffectArgument m_SecondArgument = new EffectArgument();
 
         internal string Name => m_Name;
 
-        internal string NameKey => m_NameKey;
-
-        internal string DescriptionKey => m_DescriptionKey;
-
         internal string Kind => m_Kind;
-
-        internal bool UsableInMenu => m_UsableInMenu;
-
-        internal bool UsableInBattle => m_UsableInBattle;
 
         internal string Effect => m_Effect;
 
-        internal ItemTarget Target => m_Target;
+        internal EffectArgument FirstArgument => m_FirstArgument;
 
-        internal bool FindsTarget => m_FindsTarget;
+        internal EffectArgument SecondArgument => m_SecondArgument;
 
-        internal ItemArgument FirstArgument => m_FirstArgument;
+        string IUsableEntry.Name => m_Name;
 
-        internal ItemArgument SecondArgument => m_SecondArgument;
+        string IUsableEntry.NameKey => m_NameKey;
+
+        string IUsableEntry.DescriptionKey => m_DescriptionKey;
+
+        bool IUsableEntry.UsableInMenu => m_UsableInMenu;
+
+        bool IUsableEntry.UsableInBattle => m_UsableInBattle;
+
+        string IUsableEntry.Effect => m_Effect;
+
+        ItemTarget IUsableEntry.Target => m_Target;
+
+        bool IUsableEntry.FindsTarget => m_FindsTarget;
+
+        EffectArgument IUsableEntry.FirstArgument => m_FirstArgument;
+
+        EffectArgument IUsableEntry.SecondArgument => m_SecondArgument;
     }
 }

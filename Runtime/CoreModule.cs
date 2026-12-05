@@ -244,6 +244,7 @@ namespace RPGFramework.Core
             container.BindSingletonFromInstanceIfNotRegistered<IItemDatabaseLoader>(new ItemDatabaseLoader(PlatformStreamingAssets(), ItemFile.Location));
             container.BindSingletonIfNotRegistered<IItemEffectDatabase, NullItemEffectDatabase>();
             container.BindSingletonIfNotRegistered<IItemUseService, ItemUseService>();
+            container.BindSingletonFromInstanceIfNotRegistered<ISpellDatabaseLoader>(new SpellDatabaseLoader(PlatformStreamingAssets(), SpellFile.Location));
         }
 
         private static IStreamingAssetLoader PlatformStreamingAssets()

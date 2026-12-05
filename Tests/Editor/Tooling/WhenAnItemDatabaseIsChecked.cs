@@ -95,7 +95,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenAnEffectWithNoNameIsAProblem()
         {
-            ItemAuthoring.AddEffect(m_Asset, string.Empty, 0, string.Empty, ItemArgumentKind.None, string.Empty, ItemArgumentKind.None);
+            ItemAuthoring.AddEffect(m_Asset, string.Empty, 0, string.Empty, EffectArgumentKind.None, string.Empty, EffectArgumentKind.None);
 
             string[] problems = ItemExport.Problems(m_Asset);
 
@@ -105,7 +105,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTwoEffectsOfOneNameAreAProblem()
         {
-            ItemAuthoring.AddEffect(m_Asset, ItemAuthoring.HEAL, 0, ItemAuthoring.AMOUNT, ItemArgumentKind.Number, ItemAuthoring.PERCENT, ItemArgumentKind.Number);
+            ItemAuthoring.AddEffect(m_Asset, ItemAuthoring.HEAL, 0, ItemAuthoring.AMOUNT, EffectArgumentKind.Number, ItemAuthoring.PERCENT, EffectArgumentKind.Number);
 
             string[] problems = ItemExport.Problems(m_Asset);
 
@@ -115,7 +115,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenOneOfCoresEffectsDeclaredOtherwiseIsAProblem()
         {
-            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, "Amount", ItemArgumentKind.Number, string.Empty, ItemArgumentKind.None);
+            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, "Amount", EffectArgumentKind.Number, string.Empty, EffectArgumentKind.None);
 
             string[] problems = ItemExport.Problems(m_Asset);
 
@@ -185,7 +185,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenANameArgumentLeftEmptyIsAProblem()
         {
-            ItemAuthoring.AddEffect(m_Asset, "Battle", 0, "Encounter", ItemArgumentKind.Name, string.Empty, ItemArgumentKind.None);
+            ItemAuthoring.AddEffect(m_Asset, "Battle", 0, "Encounter", EffectArgumentKind.Name, string.Empty, EffectArgumentKind.None);
             ItemAuthoring.SetItemEffect(m_Asset, 2, "Battle", ItemTarget.None, false);
 
             string[] problems = ItemExport.Problems(m_Asset);
@@ -206,7 +206,7 @@ namespace RPGFramework.Core.Tests.Tooling
         // Core's Revive, declared as Core reads it, on the Key.
         private void AddRevive(long share, long of)
         {
-            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, CoreItemEffectDeclarations.SHARE, ItemArgumentKind.Number, CoreItemEffectDeclarations.OF, ItemArgumentKind.Number);
+            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, CoreItemEffectDeclarations.SHARE, EffectArgumentKind.Number, CoreItemEffectDeclarations.OF, EffectArgumentKind.Number);
             ItemAuthoring.SetItemEffect(m_Asset, 2, CoreItemEffects.REVIVE, ItemTarget.One, false);
             ItemAuthoring.SetItemNumber(m_Asset, 2, ItemEntry.FIRST_ARGUMENT, share);
             ItemAuthoring.SetItemNumber(m_Asset, 2, ItemEntry.SECOND_ARGUMENT, of);

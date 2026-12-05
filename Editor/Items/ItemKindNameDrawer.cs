@@ -32,7 +32,7 @@ namespace RPGFramework.Core.Editor
 
         private static void Offer(DropdownField field, SerializedProperty kinds, string chosen)
         {
-            field.choices = DeclaredItemNames.Of(kinds, ItemKindEntry.NAME);
+            field.choices = DeclaredNames.Of(kinds, ItemKindEntry.NAME);
             field.SetValueWithoutNotify(chosen);
         }
     }

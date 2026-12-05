@@ -1,10 +1,10 @@
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// What an effect reads from one of an item's arguments: nothing, a number, a name, written as its hash, or a yes or
+    /// What an effect reads from one of an entry's arguments: nothing, a number, a name, written as its hash, or a yes or
     /// no, written as 1 or 0.
     /// </summary>
-    internal enum ItemArgumentKind
+    internal enum EffectArgumentKind
     {
         None   = 0,
         Number = 1,

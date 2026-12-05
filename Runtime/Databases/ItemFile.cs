@@ -18,13 +18,6 @@ namespace RPGFramework.Core.Databases
 
         internal const string FILE_NAME = "Items.bin";
 
-        internal const byte USABLE_IN_MENU   = 1;
-        internal const byte USABLE_IN_BATTLE = 2;
-        internal const byte FINDS_TARGET     = 4;
-
-        // The item's target, an ItemTarget, in the flags' top four bits.
-        internal const int TARGET_SHIFT = 4;
-
         /// <summary>Where a player reads the file: a path, or on Android and WebGL a URL.</summary>
         internal static string Location => Path.Combine(Application.streamingAssetsPath, FILE_NAME);
 
@@ -46,12 +39,7 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[] sheetNames = new string[reader.ReadUInt16()];
-
-            for (int i = 0; i < sheetNames.Length; i++)
-            {
-                sheetNames[i] = reader.ReadString();
-            }
+            string[] sheetNames = DatabaseFile.ReadSheetNames(reader);
 
             int          kindCount     = reader.ReadUInt16();
             ulong[]      kinds         = new ulong[kindCount];
@@ -69,15 +57,7 @@ namespace RPGFramework.Core.Databases
                 filterModes[i]   = (FilterMode)reader.ReadByte();
             }
 
-            int     effectCount  = reader.ReadUInt16();
-            ulong[] effects      = new ulong[effectCount];
-            ulong[] effectSounds = new ulong[effectCount];
-
-            for (int i = 0; i < effectCount; i++)
-            {
-                effects[i]      = reader.ReadUInt64();
-                effectSounds[i] = reader.ReadUInt64();
-            }
+            DeclaredEffects effects = DatabaseFile.ReadEffects(reader);
 
             ItemDefinition[] items = new ItemDefinition[reader.ReadInt32()];
 
@@ -92,10 +72,10 @@ namespace RPGFramework.Core.Databases
                 long  firstArgument  = reader.ReadInt64();
                 long  secondArgument = reader.ReadInt64();
 
-                bool       usableInMenu   = (flags & USABLE_IN_MENU)   != 0;
-                bool       usableInBattle = (flags & USABLE_IN_BATTLE) != 0;
-                bool       findsTarget    = (flags & FINDS_TARGET)     != 0;
-                ItemTarget target         = (ItemTarget)(flags >> TARGET_SHIFT);
+                bool       usableInMenu   = (flags & DatabaseFile.USABLE_IN_MENU)   != 0;
+                bool       usableInBattle = (flags & DatabaseFile.USABLE_IN_BATTLE) != 0;
+                bool       findsTarget    = (flags & DatabaseFile.FINDS_TARGET)     != 0;
+                ItemTarget target         = (ItemTarget)(flags >> DatabaseFile.TARGET_SHIFT);
                 int        kindOrder      = Array.IndexOf(kinds, kind);
 
                 items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i, kindOrder);
@@ -117,7 +97,7 @@ namespace RPGFramework.Core.Databases
                 itemKinds[i] = new ItemKind(kinds[i], image, pixelsPerUnit[i], filterModes[i]);
             }
 
-            return new ItemDatabase(sheetNames, items, itemKinds, effects, effectSounds);
+            return new ItemDatabase(sheetNames, items, itemKinds, effects);
         }
     }
 }

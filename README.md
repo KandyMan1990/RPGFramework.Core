@@ -284,6 +284,34 @@ item database's names for each slot's `Item` in a new game's defaults. Code read
 
 ---
 
+## Spells
+
+Your game's spells are a **Spell Database** (Create > RPG Framework > Core > Spell Database), one in the project and
+none for a game without magic. It is made as the item database is: an editor asset whose inspector's **Export** writes
+it to `Assets/StreamingAssets/Spells.bin`, which a player reads. `Tools/unity/editor.sh export-spells` exports from the
+command line.
+
+- **Effects**, declared as an item database's are: each a name the code answers to, its sound, and what it reads from a
+  spell's two arguments. An effect named the same in both databases is the same hash.
+- **Spells**, in order: each a name, which a save and your game's lists of who can cast what hold as its hash; the keys
+  of its name and its description (`Sheet/Key`); whether the menu and a battle can cast it; its effect, from a dropdown
+  of the effects, or none; whom it is cast on — `None`, `One` member or `All` of them, an `ItemTarget` as an item's
+  is — and, for one, whether choosing whom starts on a member it would change; and its two arguments, shown as its
+  effect declares them. Spells have no kinds and no icons.
+- The inspector shows what stops the export — a spell or effect without a name or sharing one, a spell the menu can
+  cast with no effect, an effect the database does not declare, a name argument left empty, a choice starting on a
+  member for a spell not cast on one, a key not written `Sheet/Key` — and whether the file holds the database as it
+  is. **A player build refuses a file that does not**, so export after every change.
+
+At run time, **`ISpellDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which keeps it only
+while it needs it. The **`ISpellDatabase`** it gives finds a spell's **`SpellDefinition`** by its name's hash — its
+keys' hashes, where it can be cast, its effect's hash, its target, its two arguments and its place in the database's
+order — names the sheets its keys are in and gives an effect's sound. What else your game knows of a spell — who can
+cast it, what it costs, what it does in battle — is a database of your own, keyed by the same hash. In the editor,
+**`ISpellNames`** (`new SpellNames()`) lists the project's spells by name, for a picker of your own.
+
+---
+
 ## Saving
 
 **`ISaveDataService`** saves the Persistent bank:

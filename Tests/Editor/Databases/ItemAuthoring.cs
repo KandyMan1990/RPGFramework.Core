@@ -43,8 +43,8 @@ namespace RPGFramework.Core.Tests.Databases
             AddKind(database, RECOVERY, icon);
             AddKind(database, KEY_KIND, null);
 
-            AddEffect(database, HEAL, HEAL_SOUND, AMOUNT, ItemArgumentKind.Number, PERCENT, ItemArgumentKind.Number);
-            AddEffect(database, CAMP, 0, ANYWHERE, ItemArgumentKind.Toggle, string.Empty, ItemArgumentKind.None);
+            AddEffect(database, HEAL, HEAL_SOUND, AMOUNT, EffectArgumentKind.Number, PERCENT, EffectArgumentKind.Number);
+            AddEffect(database, CAMP, 0, ANYWHERE, EffectArgumentKind.Toggle, string.Empty, EffectArgumentKind.None);
 
             AddItem(database, POTION, POTION_NAME, POTION_DESCRIPTION, RECOVERY, true, true);
             AddItem(database, TENT, TENT_NAME, TENT_DESCRIPTION, RECOVERY, true, false);
@@ -57,21 +57,9 @@ namespace RPGFramework.Core.Tests.Databases
             return database;
         }
 
-        internal static void AddEffect(ItemDatabaseAsset database, string name, ulong sound, string firstLabel, ItemArgumentKind first, string secondLabel, ItemArgumentKind second)
+        internal static void AddEffect(ItemDatabaseAsset database, string name, ulong sound, string firstLabel, EffectArgumentKind first, string secondLabel, EffectArgumentKind second)
         {
-            SerializedObject   asset   = new SerializedObject(database);
-            SerializedProperty effects = asset.FindProperty(ItemDatabaseAsset.EFFECTS);
-
-            effects.InsertArrayElementAtIndex(effects.arraySize);
-
-            SerializedProperty effect = effects.GetArrayElementAtIndex(effects.arraySize - 1);
-
-            effect.FindPropertyRelative(ItemEffectEntry.NAME).stringValue = name;
-            effect.FindPropertyRelative(ItemEffectEntry.SOUND).ulongValue = sound;
-            Declare(effect.FindPropertyRelative(ItemEffectEntry.FIRST), firstLabel, first);
-            Declare(effect.FindPropertyRelative(ItemEffectEntry.SECOND), secondLabel, second);
-
-            asset.ApplyModifiedPropertiesWithoutUndo();
+            EffectAuthoring.AddEffect(database, ItemDatabaseAsset.EFFECTS, name, sound, firstLabel, first, secondLabel, second);
         }
 
         /// <summary>Sets an item's effect, whom it is used on, and whether choosing whom finds a member it would change.</summary>
@@ -93,7 +81,7 @@ namespace RPGFramework.Core.Tests.Databases
             SerializedObject   asset = new SerializedObject(database);
             SerializedProperty item  = asset.FindProperty(ItemDatabaseAsset.ITEMS).GetArrayElementAtIndex(index);
 
-            item.FindPropertyRelative(argument).FindPropertyRelative(ItemArgument.NUMBER).longValue = number;
+            item.FindPropertyRelative(argument).FindPropertyRelative(EffectArgument.NUMBER).longValue = number;
 
             asset.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -104,15 +92,9 @@ namespace RPGFramework.Core.Tests.Databases
             SerializedObject   asset = new SerializedObject(database);
             SerializedProperty item  = asset.FindProperty(ItemDatabaseAsset.ITEMS).GetArrayElementAtIndex(index);
 
-            item.FindPropertyRelative(argument).FindPropertyRelative(ItemArgument.NAME).stringValue = name;
+            item.FindPropertyRelative(argument).FindPropertyRelative(EffectArgument.NAME).stringValue = name;
 
             asset.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void Declare(SerializedProperty declaration, string label, ItemArgumentKind kind)
-        {
-            declaration.FindPropertyRelative(ItemArgumentDeclaration.LABEL).stringValue = label;
-            declaration.FindPropertyRelative(ItemArgumentDeclaration.KIND).intValue     = (int)kind;
         }
 
         internal static void AddKind(ItemDatabaseAsset database, string name, Sprite icon)

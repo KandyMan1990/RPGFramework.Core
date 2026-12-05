@@ -20,9 +20,9 @@ namespace RPGFramework.Core.Editor
 
         private static readonly CoreItemEffectDeclaration[] m_Declarations =
         {
-            new CoreItemEffectDeclaration(CoreItemEffects.HEAL, AMOUNT, ItemArgumentKind.Number, PERCENT, ItemArgumentKind.Number),
-            new CoreItemEffectDeclaration(CoreItemEffects.REVIVE, SHARE, ItemArgumentKind.Number, OF, ItemArgumentKind.Number),
-            new CoreItemEffectDeclaration(CoreItemEffects.CAMP, ANYWHERE, ItemArgumentKind.Toggle, string.Empty, ItemArgumentKind.None)
+            new CoreItemEffectDeclaration(CoreItemEffects.HEAL, AMOUNT, EffectArgumentKind.Number, PERCENT, EffectArgumentKind.Number),
+            new CoreItemEffectDeclaration(CoreItemEffects.REVIVE, SHARE, EffectArgumentKind.Number, OF, EffectArgumentKind.Number),
+            new CoreItemEffectDeclaration(CoreItemEffects.CAMP, ANYWHERE, EffectArgumentKind.Toggle, string.Empty, EffectArgumentKind.None)
         };
 
         /// <summary>Core's declaration of the effect of this name; null for a name not Core's.</summary>
@@ -40,7 +40,7 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>Whether the database declares the effect as Core reads it.</summary>
-        internal static bool Matches(ItemEffectEntry effect, CoreItemEffectDeclaration declaration)
+        internal static bool Matches(EffectEntry effect, CoreItemEffectDeclaration declaration)
         {
             return Matches(effect.First, declaration.FirstLabel, declaration.FirstKind) && Matches(effect.Second, declaration.SecondLabel, declaration.SecondKind);
         }
@@ -55,8 +55,8 @@ namespace RPGFramework.Core.Editor
                 CoreItemEffectDeclaration declaration = m_Declarations[i];
                 SerializedProperty        effect      = FindOrAdd(effects, declaration.Name);
 
-                Declare(effect.FindPropertyRelative(ItemEffectEntry.FIRST), declaration.FirstLabel, declaration.FirstKind);
-                Declare(effect.FindPropertyRelative(ItemEffectEntry.SECOND), declaration.SecondLabel, declaration.SecondKind);
+                Declare(effect.FindPropertyRelative(EffectEntry.FIRST), declaration.FirstLabel, declaration.FirstKind);
+                Declare(effect.FindPropertyRelative(EffectEntry.SECOND), declaration.SecondLabel, declaration.SecondKind);
             }
 
             database.ApplyModifiedProperties();
@@ -68,18 +68,18 @@ namespace RPGFramework.Core.Editor
             string first  = Describe(declaration.FirstLabel, declaration.FirstKind);
             string second = Describe(declaration.SecondLabel, declaration.SecondKind);
 
-            return declaration.SecondKind == ItemArgumentKind.None ? first : $"{first}, and {second}";
+            return declaration.SecondKind == EffectArgumentKind.None ? first : $"{first}, and {second}";
         }
 
-        private static string Describe(string label, ItemArgumentKind kind)
+        private static string Describe(string label, EffectArgumentKind kind)
         {
             switch (kind)
             {
-                case ItemArgumentKind.Number:
+                case EffectArgumentKind.Number:
                     return $"{label}, a number";
-                case ItemArgumentKind.Name:
+                case EffectArgumentKind.Name:
                     return $"{label}, a name";
-                case ItemArgumentKind.Toggle:
+                case EffectArgumentKind.Toggle:
                     return $"{label}, a yes or no";
                 default:
                     return "nothing";
@@ -87,9 +87,9 @@ namespace RPGFramework.Core.Editor
         }
 
         // A label is shown only for an argument the effect reads, so one left behind on an unread argument is no matter.
-        private static bool Matches(ItemArgumentDeclaration declared, string label, ItemArgumentKind kind)
+        private static bool Matches(EffectArgumentDeclaration declared, string label, EffectArgumentKind kind)
         {
-            return declared.Kind == kind && (kind == ItemArgumentKind.None || declared.Label == label);
+            return declared.Kind == kind && (kind == EffectArgumentKind.None || declared.Label == label);
         }
 
         private static SerializedProperty FindOrAdd(SerializedProperty effects, string name)
@@ -98,7 +98,7 @@ namespace RPGFramework.Core.Editor
             {
                 SerializedProperty effect = effects.GetArrayElementAtIndex(i);
 
-                if (effect.FindPropertyRelative(ItemEffectEntry.NAME).stringValue == name)
+                if (effect.FindPropertyRelative(EffectEntry.NAME).stringValue == name)
                 {
                     return effect;
                 }
@@ -111,29 +111,29 @@ namespace RPGFramework.Core.Editor
 
             SerializedProperty added = effects.GetArrayElementAtIndex(index);
 
-            added.FindPropertyRelative(ItemEffectEntry.NAME).stringValue = name;
-            added.FindPropertyRelative(ItemEffectEntry.SOUND).ulongValue = 0UL;
+            added.FindPropertyRelative(EffectEntry.NAME).stringValue = name;
+            added.FindPropertyRelative(EffectEntry.SOUND).ulongValue = 0UL;
 
             return added;
         }
 
-        private static void Declare(SerializedProperty declaration, string label, ItemArgumentKind kind)
+        private static void Declare(SerializedProperty declaration, string label, EffectArgumentKind kind)
         {
-            declaration.FindPropertyRelative(ItemArgumentDeclaration.LABEL).stringValue = label;
-            declaration.FindPropertyRelative(ItemArgumentDeclaration.KIND).intValue     = (int)kind;
+            declaration.FindPropertyRelative(EffectArgumentDeclaration.LABEL).stringValue = label;
+            declaration.FindPropertyRelative(EffectArgumentDeclaration.KIND).intValue     = (int)kind;
         }
     }
 
     /// <summary>One of Core's effects as a database must declare it.</summary>
     internal sealed class CoreItemEffectDeclaration
     {
-        private readonly string           m_Name;
-        private readonly string           m_FirstLabel;
-        private readonly ItemArgumentKind m_FirstKind;
-        private readonly string           m_SecondLabel;
-        private readonly ItemArgumentKind m_SecondKind;
+        private readonly string             m_Name;
+        private readonly string             m_FirstLabel;
+        private readonly EffectArgumentKind m_FirstKind;
+        private readonly string             m_SecondLabel;
+        private readonly EffectArgumentKind m_SecondKind;
 
-        internal CoreItemEffectDeclaration(string name, string firstLabel, ItemArgumentKind firstKind, string secondLabel, ItemArgumentKind secondKind)
+        internal CoreItemEffectDeclaration(string name, string firstLabel, EffectArgumentKind firstKind, string secondLabel, EffectArgumentKind secondKind)
         {
             m_Name        = name;
             m_FirstLabel  = firstLabel;
@@ -146,10 +146,10 @@ namespace RPGFramework.Core.Editor
 
         internal string FirstLabel => m_FirstLabel;
 
-        internal ItemArgumentKind FirstKind => m_FirstKind;
+        internal EffectArgumentKind FirstKind => m_FirstKind;
 
         internal string SecondLabel => m_SecondLabel;
 
-        internal ItemArgumentKind SecondKind => m_SecondKind;
+        internal EffectArgumentKind SecondKind => m_SecondKind;
     }
 }

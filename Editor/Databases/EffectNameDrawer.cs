@@ -6,17 +6,18 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// An item's effect, chosen from the effects its database declares, or none, so a typo cannot make an effect of its
+    /// An entry's effect, chosen from the effects its database declares, or none, so a typo cannot make an effect of its
     /// own; an effect no longer declared shows as written, and the export refuses it.
     /// </summary>
-    [CustomPropertyDrawer(typeof(ItemEffectNameAttribute))]
-    internal sealed class ItemEffectNameDrawer : PropertyDrawer
+    [CustomPropertyDrawer(typeof(EffectNameAttribute))]
+    internal sealed class EffectNameDrawer : PropertyDrawer
     {
         private const string NONE = "None";
 
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            SerializedProperty effects = property.serializedObject.FindProperty(ItemDatabaseAsset.EFFECTS);
+            string             list    = ((EffectNameAttribute)attribute).Effects;
+            SerializedProperty effects = property.serializedObject.FindProperty(list);
             DropdownField field = new DropdownField(property.displayName)
             {
                 tooltip                     = property.tooltip,
@@ -40,7 +41,7 @@ namespace RPGFramework.Core.Editor
 
         private static void Offer(DropdownField field, SerializedProperty effects, string chosen)
         {
-            List<string> names = DeclaredItemNames.Of(effects, ItemEffectEntry.NAME);
+            List<string> names = DeclaredNames.Of(effects, EffectEntry.NAME);
 
             names.Insert(0, string.Empty);
 

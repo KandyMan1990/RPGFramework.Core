@@ -29,7 +29,7 @@ namespace RPGFramework.Core.Tests.Databases
         {
             m_Asset = ItemAuthoring.Usual(null);
 
-            ItemAuthoring.AddEffect(m_Asset, BATTLE, 0, "Encounter", ItemArgumentKind.Name, "Count", ItemArgumentKind.Number);
+            ItemAuthoring.AddEffect(m_Asset, BATTLE, 0, "Encounter", EffectArgumentKind.Name, "Count", EffectArgumentKind.Number);
             ItemAuthoring.AddItem(m_Asset, HORN, "Items/Horn", string.Empty, ItemAuthoring.KEY_KIND, true, false);
             ItemAuthoring.SetItemEffect(m_Asset, HORN_ITEM, BATTLE, ItemTarget.None, false);
             ItemAuthoring.SetItemName(m_Asset, HORN_ITEM, ItemEntry.FIRST_ARGUMENT, ENCOUNTER);

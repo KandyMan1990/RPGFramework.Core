@@ -5,21 +5,21 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// One of an item's arguments, drawn as its effect declares it: a number, a name, or a yes or no, labelled with what
-    /// the effect calls it; hidden where the item has no effect or its effect reads nothing there. Drawn again as the item's effect,
-    /// or the database's effects, change.
+    /// One of an entry's arguments, drawn as its effect declares it: a number, a name, or a yes or no, labelled with what
+    /// the effect calls it; hidden where the entry has no effect or its effect reads nothing there. Drawn again as the
+    /// entry's effect, or the database's effects, change.
     /// </summary>
-    [CustomPropertyDrawer(typeof(ItemArgumentAttribute))]
-    internal sealed class ItemArgumentDrawer : PropertyDrawer
+    [CustomPropertyDrawer(typeof(EffectArgumentAttribute))]
+    internal sealed class EffectArgumentDrawer : PropertyDrawer
     {
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            SerializedObject   asset   = property.serializedObject;
-            SerializedProperty effects = asset.FindProperty(ItemDatabaseAsset.EFFECTS);
-            string             item    = property.propertyPath.Substring(0, property.propertyPath.LastIndexOf('.'));
-            SerializedProperty effect  = asset.FindProperty($"{item}.{ItemEntry.EFFECT}");
-            int                place   = ((ItemArgumentAttribute)attribute).Place;
-            ArgumentView       view    = new ArgumentView(property, effects, effect, place);
+            EffectArgumentAttribute argument = (EffectArgumentAttribute)attribute;
+            SerializedObject        asset    = property.serializedObject;
+            SerializedProperty      effects  = asset.FindProperty(argument.Effects);
+            string                  entry    = property.propertyPath.Substring(0, property.propertyPath.LastIndexOf('.'));
+            SerializedProperty      effect   = asset.FindProperty($"{entry}.{argument.Effect}");
+            ArgumentView            view     = new ArgumentView(property, effects, effect, argument.Place);
 
             view.Show();
 
@@ -37,9 +37,9 @@ namespace RPGFramework.Core.Editor
             private readonly int                m_Place;
             private readonly VisualElement      m_Root;
 
-            private bool             m_Shown;
-            private string           m_ShownLabel;
-            private ItemArgumentKind m_ShownKind;
+            private bool               m_Shown;
+            private string             m_ShownLabel;
+            private EffectArgumentKind m_ShownKind;
 
             internal ArgumentView(SerializedProperty argument, SerializedProperty effects, SerializedProperty effect, int place)
             {
@@ -50,7 +50,7 @@ namespace RPGFramework.Core.Editor
                 m_Root       = new VisualElement();
                 m_Shown      = false;
                 m_ShownLabel = null;
-                m_ShownKind  = ItemArgumentKind.None;
+                m_ShownKind  = EffectArgumentKind.None;
             }
 
             internal VisualElement Root => m_Root;
@@ -59,8 +59,8 @@ namespace RPGFramework.Core.Editor
             internal void Show()
             {
                 SerializedProperty declaration = FindDeclaration();
-                ItemArgumentKind   kind        = declaration == null ? ItemArgumentKind.None : (ItemArgumentKind)declaration.FindPropertyRelative(ItemArgumentDeclaration.KIND).intValue;
-                string             label       = declaration == null ? string.Empty : declaration.FindPropertyRelative(ItemArgumentDeclaration.LABEL).stringValue;
+                EffectArgumentKind kind        = declaration == null ? EffectArgumentKind.None : (EffectArgumentKind)declaration.FindPropertyRelative(EffectArgumentDeclaration.KIND).intValue;
+                string             label       = declaration == null ? string.Empty : declaration.FindPropertyRelative(EffectArgumentDeclaration.LABEL).stringValue;
 
                 if (string.IsNullOrEmpty(label))
                 {
@@ -77,27 +77,27 @@ namespace RPGFramework.Core.Editor
                 m_ShownLabel = label;
 
                 m_Root.Clear();
-                m_Root.style.display = kind == ItemArgumentKind.None ? DisplayStyle.None : DisplayStyle.Flex;
+                m_Root.style.display = kind == EffectArgumentKind.None ? DisplayStyle.None : DisplayStyle.Flex;
 
-                if (kind == ItemArgumentKind.Number)
+                if (kind == EffectArgumentKind.Number)
                 {
                     LongField number = new LongField(label) { tooltip = "A number the effect reads" };
 
                     number.AddToClassList(BaseField<long>.alignedFieldUssClassName);
-                    number.BindProperty(m_Argument.FindPropertyRelative(ItemArgument.NUMBER));
+                    number.BindProperty(m_Argument.FindPropertyRelative(EffectArgument.NUMBER));
                     m_Root.Add(number);
                 }
-                else if (kind == ItemArgumentKind.Name)
+                else if (kind == EffectArgumentKind.Name)
                 {
                     TextField name = new TextField(label) { tooltip = "A name the effect reads, written as its hash" };
 
                     name.AddToClassList(BaseField<string>.alignedFieldUssClassName);
-                    name.BindProperty(m_Argument.FindPropertyRelative(ItemArgument.NAME));
+                    name.BindProperty(m_Argument.FindPropertyRelative(EffectArgument.NAME));
                     m_Root.Add(name);
                 }
-                else if (kind == ItemArgumentKind.Toggle)
+                else if (kind == EffectArgumentKind.Toggle)
                 {
-                    m_Root.Add(YesOrNo(label, m_Argument.FindPropertyRelative(ItemArgument.NUMBER)));
+                    m_Root.Add(YesOrNo(label, m_Argument.FindPropertyRelative(EffectArgument.NUMBER)));
                 }
             }
 
@@ -130,9 +130,9 @@ namespace RPGFramework.Core.Editor
                 {
                     SerializedProperty entry = m_Effects.GetArrayElementAtIndex(i);
 
-                    if (entry.FindPropertyRelative(ItemEffectEntry.NAME).stringValue == effect)
+                    if (entry.FindPropertyRelative(EffectEntry.NAME).stringValue == effect)
                     {
-                        return entry.FindPropertyRelative(m_Place == 0 ? ItemEffectEntry.FIRST : ItemEffectEntry.SECOND);
+                        return entry.FindPropertyRelative(m_Place == 0 ? EffectEntry.FIRST : EffectEntry.SECOND);
                     }
                 }
 

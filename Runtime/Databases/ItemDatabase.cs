@@ -11,17 +11,15 @@ namespace RPGFramework.Core.Databases
         private readonly ItemDefinition[] m_Items;
         private readonly ItemKind[]       m_Kinds;
         private readonly Sprite[]         m_Icons;
-        private readonly ulong[]          m_Effects;
-        private readonly ulong[]          m_EffectSounds;
+        private readonly DeclaredEffects  m_Effects;
 
-        internal ItemDatabase(string[] sheetNames, ItemDefinition[] items, ItemKind[] kinds, ulong[] effects, ulong[] effectSounds)
+        internal ItemDatabase(string[] sheetNames, ItemDefinition[] items, ItemKind[] kinds, DeclaredEffects effects)
         {
-            m_SheetNames   = sheetNames;
-            m_Items        = items;
-            m_Kinds        = kinds;
-            m_Icons        = new Sprite[kinds.Length];
-            m_Effects      = effects;
-            m_EffectSounds = effectSounds;
+            m_SheetNames = sheetNames;
+            m_Items      = items;
+            m_Kinds      = kinds;
+            m_Icons      = new Sprite[kinds.Length];
+            m_Effects    = effects;
         }
 
         string[] IItemDatabase.SheetNames => m_SheetNames;
@@ -63,9 +61,7 @@ namespace RPGFramework.Core.Databases
 
         ulong IItemDatabase.GetEffectSound(ulong effect)
         {
-            int index = Array.IndexOf(m_Effects, effect);
-
-            return index < 0 ? 0UL : m_EffectSounds[index];
+            return m_Effects.GetSound(effect);
         }
 
         void IDisposable.Dispose()

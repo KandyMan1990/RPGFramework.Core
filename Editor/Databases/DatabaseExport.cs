@@ -1,0 +1,345 @@
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using System.IO;
+using RPGFramework.Core.Databases;
+using RPGFramework.Hashing;
+using UnityEditor;
+using UnityEngine;
+
+namespace RPGFramework.Core.Editor
+{
+    /// <summary>
+    /// What the item and spell databases' exports share (<see cref="DatabaseFile" />): finding the project's database,
+    /// the problems of names, keys and effects, writing the sheets, the effects and an entry's use of one, the header,
+    /// and telling a current file from a stale one.
+    /// </summary>
+    internal static class DatabaseExport
+    {
+        private const string STREAMING_ASSETS = "Assets/StreamingAssets";
+        private const char   KEY_SEPARATOR    = '/';
+        private const int    HEADER_SIZE      = sizeof(ushort) + sizeof(int);
+
+        /// <summary>The paths of the project's databases of this type, of which there should be one.</summary>
+        internal static string[] ProjectDatabasePaths<T>() where T : ScriptableObject
+        {
+            string[] guids = AssetDatabase.FindAssets("t:" + typeof(T).Name);
+            string[] paths = new string[guids.Length];
+
+            for (int i = 0; i < guids.Length; i++)
+            {
+                paths[i] = AssetDatabase.GUIDToAssetPath(guids[i]);
+            }
+
+            return paths;
+        }
+
+        /// <summary>
+        /// The problem with the name of an entry of a list — none, or one an earlier entry has, at first — written with the
+        /// noun the list's entries are called by: Kind, Effect. False where it has none, so nothing else of it is checked.
+        /// </summary>
+        internal static bool AddNameProblem(List<string> problems, string noun, string name, int index, int first)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                problems.Add($"{noun} {index} has no name");
+                return false;
+            }
+
+            if (first != index)
+            {
+                problems.Add($"{noun}s {first} and {index} are both named {name}");
+            }
+
+            return true;
+        }
+
+        /// <summary>The problem with the name of the entry at index, as for any list; false where it has none.</summary>
+        internal static bool AddNameProblem(List<string> problems, string noun, IReadOnlyList<IUsableEntry> entries, int index)
+        {
+            string name = entries[index].Name;
+
+            return AddNameProblem(problems, noun, name, index, IndexOfEntry(entries, name));
+        }
+
+        /// <summary>Each effect with no name, or one an earlier effect has.</summary>
+        internal static void AddEffectNameProblems(List<string> problems, IReadOnlyList<EffectEntry> effects)
+        {
+            for (int i = 0; i < effects.Count; i++)
+            {
+                string name = effects[i].Name;
+
+                AddNameProblem(problems, "Effect", name, i, IndexOfEffect(effects, name));
+            }
+        }
+
+        /// <summary>Each of an entry's keys not written <c>Sheet/Key</c>.</summary>
+        internal static void AddKeyProblems(List<string> problems, IUsableEntry entry)
+        {
+            if (!IsKeyOrEmpty(entry.NameKey))
+            {
+                problems.Add($"{entry.Name}'s name key '{entry.NameKey}' is not written Sheet/Key");
+            }
+
+            if (!IsKeyOrEmpty(entry.DescriptionKey))
+            {
+                problems.Add($"{entry.Name}'s description key '{entry.DescriptionKey}' is not written Sheet/Key");
+            }
+        }
+
+        /// <summary>
+        /// The problems with an entry's use of an effect: none where the menu can use it, one the database does not
+        /// declare, a name argument left empty, or a choice starting on a member for an entry not used on one. Returns the
+        /// effect, for a database's own checks of it; null where the entry names none, or one not declared.
+        /// </summary>
+        internal static EffectEntry AddEffectProblems(List<string> problems, IUsableEntry entry, IReadOnlyList<EffectEntry> effects)
+        {
+            string      name   = entry.Name;
+            EffectEntry effect = FindEffect(effects, entry.Effect);
+
+            if (string.IsNullOrEmpty(entry.Effect))
+            {
+                if (entry.UsableInMenu)
+                {
+                    problems.Add($"{name} can be used in the menu but has no effect");
+                }
+            }
+            else if (effect == null)
+            {
+                problems.Add($"{name}'s effect '{entry.Effect}' is not one the database declares");
+            }
+            else
+            {
+                AddArgumentProblem(problems, name, entry.FirstArgument, effect.First, "first argument");
+                AddArgumentProblem(problems, name, entry.SecondArgument, effect.Second, "second argument");
+            }
+
+            if (entry.FindsTarget && entry.Target != ItemTarget.One)
+            {
+                problems.Add($"{name} starts on a member it would change, but is not used on one member");
+            }
+
+            return effect;
+        }
+
+        /// <summary>The sheets the entries' keys are in, each key's part before <c>/</c>, sorted.</summary>
+        internal static void WriteSheetNames(BinaryWriter writer, IReadOnlyList<IUsableEntry> entries)
+        {
+            List<string> sheets = new List<string>();
+
+            for (int i = 0; i < entries.Count; i++)
+            {
+                AddSheet(sheets, entries[i].NameKey);
+                AddSheet(sheets, entries[i].DescriptionKey);
+            }
+
+            sheets.Sort(StringComparer.Ordinal);
+
+            writer.Write((ushort)sheets.Count);
+
+            for (int i = 0; i < sheets.Count; i++)
+            {
+                writer.Write(sheets[i]);
+            }
+        }
+
+        /// <summary>Each effect's name hash and its sound's.</summary>
+        internal static void WriteEffects(BinaryWriter writer, IReadOnlyList<EffectEntry> effects)
+        {
+            writer.Write((ushort)effects.Count);
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                writer.Write(HashOrNone(effects[i].Name));
+                writer.Write(effects[i].Sound);
+            }
+        }
+
+        /// <summary>The hashes of an entry's name and of its keys, 0 for a key it has none of.</summary>
+        internal static void WriteNames(BinaryWriter writer, IUsableEntry entry)
+        {
+            writer.Write(Fnv1a64.Hash(entry.Name));
+            writer.Write(HashOrNone(entry.NameKey));
+            writer.Write(HashOrNone(entry.DescriptionKey));
+        }
+
+        /// <summary>
+        /// An entry's effect's hash, 0 for none; its flags; and its two arguments, each as its effect declares it, and 0
+        /// where the effect reads nothing, whatever the entry still holds there.
+        /// </summary>
+        internal static void WriteUse(BinaryWriter writer, IUsableEntry entry, IReadOnlyList<EffectEntry> effects)
+        {
+            EffectEntry effect = FindEffect(effects, entry.Effect);
+
+            writer.Write(HashOrNone(entry.Effect));
+            writer.Write(Flags(entry));
+            writer.Write(Argument(entry.FirstArgument, effect == null ? null : effect.First));
+            writer.Write(Argument(entry.SecondArgument, effect == null ? null : effect.Second));
+        }
+
+        /// <summary>A file's beginning: its format's version, and its description's length and the description.</summary>
+        internal static void WriteHeader(BinaryWriter writer, ushort version, byte[] description)
+        {
+            writer.Write(version);
+            writer.Write(description.Length);
+            writer.Write(description);
+        }
+
+        /// <summary>Whether a file begins with this version and this description, so was written from what they describe.</summary>
+        internal static bool IsCurrent(byte[] file, ushort version, byte[] description)
+        {
+            if (file.Length < HEADER_SIZE + description.Length)
+            {
+                return false;
+            }
+
+            ReadOnlySpan<byte> written = file;
+
+            if (BinaryPrimitives.ReadUInt16LittleEndian(written) != version)
+            {
+                return false;
+            }
+
+            if (BinaryPrimitives.ReadInt32LittleEndian(written.Slice(sizeof(ushort))) != description.Length)
+            {
+                return false;
+            }
+
+            return written.Slice(HEADER_SIZE, description.Length).SequenceEqual(description);
+        }
+
+        /// <summary>Writes the project's file, only when what it holds would change; true when it was written.</summary>
+        internal static bool WriteIfChanged(string path, byte[] file)
+        {
+            if (File.Exists(path))
+            {
+                byte[] written = File.ReadAllBytes(path);
+
+                if (written.AsSpan().SequenceEqual(file))
+                {
+                    return false;
+                }
+            }
+
+            if (!AssetDatabase.IsValidFolder(STREAMING_ASSETS))
+            {
+                AssetDatabase.CreateFolder("Assets", "StreamingAssets");
+            }
+
+            File.WriteAllBytes(path, file);
+            AssetDatabase.ImportAsset(path);
+
+            return true;
+        }
+
+        internal static ulong HashOrNone(string name)
+        {
+            return string.IsNullOrEmpty(name) ? 0UL : Fnv1a64.Hash(name);
+        }
+
+        private static void AddSheet(List<string> sheets, string key)
+        {
+            if (!IsKey(key))
+            {
+                return;
+            }
+
+            string sheet = key.Substring(0, key.IndexOf(KEY_SEPARATOR));
+
+            if (!sheets.Contains(sheet))
+            {
+                sheets.Add(sheet);
+            }
+        }
+
+        private static void AddArgumentProblem(List<string> problems, string entry, EffectArgument argument, EffectArgumentDeclaration declaration, string place)
+        {
+            if (declaration.Kind != EffectArgumentKind.Name || !string.IsNullOrEmpty(argument.Name))
+            {
+                return;
+            }
+
+            string label = string.IsNullOrEmpty(declaration.Label) ? place : declaration.Label;
+
+            problems.Add($"{entry}'s {label} names nothing");
+        }
+
+        private static byte Flags(IUsableEntry entry)
+        {
+            int usable = (entry.UsableInMenu ? DatabaseFile.USABLE_IN_MENU : 0) | (entry.UsableInBattle ? DatabaseFile.USABLE_IN_BATTLE : 0);
+            int target = (entry.FindsTarget ? DatabaseFile.FINDS_TARGET : 0) | ((int)entry.Target << DatabaseFile.TARGET_SHIFT);
+
+            return (byte)(usable | target);
+        }
+
+        private static long Argument(EffectArgument argument, EffectArgumentDeclaration declaration)
+        {
+            if (declaration == null)
+            {
+                return 0L;
+            }
+
+            switch (declaration.Kind)
+            {
+                case EffectArgumentKind.Number:
+                    return argument.Number;
+                case EffectArgumentKind.Name:
+                    return unchecked((long)HashOrNone(argument.Name));
+                case EffectArgumentKind.Toggle:
+                    return argument.Number != 0 ? 1L : 0L;
+                default:
+                    return 0L;
+            }
+        }
+
+        private static EffectEntry FindEffect(IReadOnlyList<EffectEntry> effects, string name)
+        {
+            int index = string.IsNullOrEmpty(name) ? -1 : IndexOfEffect(effects, name);
+
+            return index < 0 ? null : effects[index];
+        }
+
+        private static int IndexOfEffect(IReadOnlyList<EffectEntry> effects, string name)
+        {
+            for (int i = 0; i < effects.Count; i++)
+            {
+                if (effects[i].Name == name)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static int IndexOfEntry(IReadOnlyList<IUsableEntry> entries, string name)
+        {
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Name == name)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static bool IsKeyOrEmpty(string key)
+        {
+            return string.IsNullOrEmpty(key) || IsKey(key);
+        }
+
+        private static bool IsKey(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return false;
+            }
+
+            int separator = key.IndexOf(KEY_SEPARATOR);
+
+            return separator > 0 && separator < key.Length - 1;
+        }
+    }
+}

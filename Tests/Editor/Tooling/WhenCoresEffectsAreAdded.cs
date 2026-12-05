@@ -23,8 +23,8 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_Asset = ScriptableObject.CreateInstance<ItemDatabaseAsset>();
 
-            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.HEAL, ItemAuthoring.HEAL_SOUND, ItemAuthoring.AMOUNT, ItemArgumentKind.Number, string.Empty, ItemArgumentKind.None);
-            ItemAuthoring.AddEffect(m_Asset, BATTLE, BATTLE_SOUND, "Encounter", ItemArgumentKind.Name, string.Empty, ItemArgumentKind.None);
+            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.HEAL, ItemAuthoring.HEAL_SOUND, ItemAuthoring.AMOUNT, EffectArgumentKind.Number, string.Empty, EffectArgumentKind.None);
+            ItemAuthoring.AddEffect(m_Asset, BATTLE, BATTLE_SOUND, "Encounter", EffectArgumentKind.Name, string.Empty, EffectArgumentKind.None);
 
             SerializedObject database = new SerializedObject(m_Asset);
 
@@ -53,10 +53,10 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenOneDeclaredOtherwiseReadsWhatCoreReads()
         {
-            ItemEffectEntry heal = m_Asset.Effects[0];
+            EffectEntry heal = m_Asset.Effects[0];
 
             Assert.That(heal.Second.Label, Is.EqualTo(CoreItemEffectDeclarations.PERCENT));
-            Assert.That(heal.Second.Kind, Is.EqualTo(ItemArgumentKind.Number));
+            Assert.That(heal.Second.Kind, Is.EqualTo(EffectArgumentKind.Number));
         }
 
         [Test]
@@ -74,9 +74,9 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheGamesOwnIsLeftAlone()
         {
-            ItemEffectEntry battle = m_Asset.Effects[1];
+            EffectEntry battle = m_Asset.Effects[1];
 
-            Assert.That(battle.First.Kind, Is.EqualTo(ItemArgumentKind.Name));
+            Assert.That(battle.First.Kind, Is.EqualTo(EffectArgumentKind.Name));
             Assert.That(battle.Sound, Is.EqualTo(BATTLE_SOUND));
         }
 

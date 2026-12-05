@@ -1,0 +1,79 @@
+using System;
+using RPGFramework.Core.Databases;
+using RPGFramework.Localisation;
+using UnityEngine;
+
+namespace RPGFramework.Core.Editor
+{
+    /// <summary>
+    /// One of the game's spells as an author writes it: the name the game's code and the variable map name it by, its
+    /// name and its description as the player reads them, where it can be cast, and what casting it does — its effect,
+    /// whom it is cast on, and the two arguments the effect reads.
+    /// </summary>
+    [Serializable]
+    internal sealed class SpellEntry : IUsableEntry
+    {
+        internal const string NAME             = nameof(m_Name);
+        internal const string NAME_KEY         = nameof(m_NameKey);
+        internal const string DESCRIPTION_KEY  = nameof(m_DescriptionKey);
+        internal const string USABLE_IN_MENU   = nameof(m_UsableInMenu);
+        internal const string USABLE_IN_BATTLE = nameof(m_UsableInBattle);
+        internal const string EFFECT           = nameof(m_Effect);
+        internal const string TARGET           = nameof(m_Target);
+        internal const string FINDS_TARGET     = nameof(m_FindsTarget);
+        internal const string FIRST_ARGUMENT   = nameof(m_FirstArgument);
+        internal const string SECOND_ARGUMENT  = nameof(m_SecondArgument);
+
+        [SerializeField, Tooltip("What the game's code and the variable map name the spell by; its hash is what a member's list of spells holds")]
+        private string m_Name;
+
+        [SerializeField, LocalisationKey, Tooltip("The spell's name as the player reads it")]
+        private string m_NameKey;
+
+        [SerializeField, LocalisationKey, Tooltip("What the spell does, as the menus' help line shows it")]
+        private string m_DescriptionKey;
+
+        [SerializeField, Tooltip("Whether the menu can cast the spell")]
+        private bool m_UsableInMenu;
+
+        [SerializeField, Tooltip("Whether a battle can cast the spell")]
+        private bool m_UsableInBattle;
+
+        [SerializeField, EffectName(SpellDatabaseAsset.EFFECTS), Tooltip("What casting the spell does, one of the database's effects; none for a spell with no effect of its own")]
+        private string m_Effect;
+
+        [SerializeField, Tooltip("Whom the spell is cast on: no one, as one that leaves a dungeon; one member; or all of them at once")]
+        private ItemTarget m_Target;
+
+        [SerializeField, Tooltip("Whether choosing whom starts on the first member the spell would change, as a revive starts on the KO'd")]
+        private bool m_FindsTarget;
+
+        [SerializeField, EffectArgument(SpellDatabaseAsset.EFFECTS, EFFECT, 0), Tooltip("The first thing the effect reads, as the effect declares it")]
+        private EffectArgument m_FirstArgument = new EffectArgument();
+
+        [SerializeField, EffectArgument(SpellDatabaseAsset.EFFECTS, EFFECT, 1), Tooltip("The second thing the effect reads, as the effect declares it")]
+        private EffectArgument m_SecondArgument = new EffectArgument();
+
+        internal string Name => m_Name;
+
+        string IUsableEntry.Name => m_Name;
+
+        string IUsableEntry.NameKey => m_NameKey;
+
+        string IUsableEntry.DescriptionKey => m_DescriptionKey;
+
+        bool IUsableEntry.UsableInMenu => m_UsableInMenu;
+
+        bool IUsableEntry.UsableInBattle => m_UsableInBattle;
+
+        string IUsableEntry.Effect => m_Effect;
+
+        ItemTarget IUsableEntry.Target => m_Target;
+
+        bool IUsableEntry.FindsTarget => m_FindsTarget;
+
+        EffectArgument IUsableEntry.FirstArgument => m_FirstArgument;
+
+        EffectArgument IUsableEntry.SecondArgument => m_SecondArgument;
+    }
+}
