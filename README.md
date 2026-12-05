@@ -292,7 +292,9 @@ it to `Assets/StreamingAssets/Spells.bin`, which a player reads. `Tools/unity/ed
 command line.
 
 - **Effects**, declared as an item database's are: each a name the code answers to, its sound, and what it reads from a
-  spell's two arguments. An effect named the same in both databases is the same hash.
+  spell's two arguments. An effect named the same in both databases is the same hash. **Core's `Heal` and `Revive`
+  serve spells too**, reading what they read for an item, whoever casts them; **Add Core's Effects** declares them, or
+  corrects them, keeping their sounds. `Camp` is an item's alone, so a spell effect of that name is your own.
 - **Spells**, in order: each a name, which a save and your game's lists of who can cast what hold as its hash; the keys
   of its name and its description (`Sheet/Key`); whether the menu and a battle can cast it; its effect, from a dropdown
   of the effects, or none; whom it is cast on — `None`, `One` member or `All` of them, an `ItemTarget` as an item's
@@ -300,15 +302,67 @@ command line.
   effect declares them. Spells have no kinds and no icons.
 - The inspector shows what stops the export — a spell or effect without a name or sharing one, a spell the menu can
   cast with no effect, an effect the database does not declare, a name argument left empty, a choice starting on a
-  member for a spell not cast on one, a key not written `Sheet/Key` — and whether the file holds the database as it
-  is. **A player build refuses a file that does not**, so export after every change.
+  member for a spell not cast on one, a key not written `Sheet/Key`, one of Core's effects declared otherwise than Core
+  reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0 — and whether the file holds the
+  database as it is. **A player build refuses a file that does not**, so export after every change.
 
 At run time, **`ISpellDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which keeps it only
 while it needs it. The **`ISpellDatabase`** it gives finds a spell's **`SpellDefinition`** by its name's hash — its
 keys' hashes, where it can be cast, its effect's hash, its target, its two arguments and its place in the database's
-order — names the sheets its keys are in and gives an effect's sound. What else your game knows of a spell — who can
-cast it, what it costs, what it does in battle — is a database of your own, keyed by the same hash. In the editor,
+order — names the sheets its keys are in and gives an effect's sound. What else your game knows of a spell — what it
+does in battle, who can learn it — is a database of your own, keyed by the same hash. In the editor,
 **`ISpellNames`** (`new SpellNames()`) lists the project's spells by name, for a picker of your own.
+
+**What each member can cast is your game's**: bind an **`ISpellProvider`** (`RPGFramework.Core.Spells`) in your global
+installer. It gives each member's list as places, by roster record — how many there are, the spell in each, the number
+its row shows (what is left of a stock, or what a cast costs), whether the member can cast it now — and pays for a
+cast, from the stock or in MP. A list kept by slot, spells learned and paid for in MP, and a list worked out from what
+a member equips are all places. Core binds one with no places, so a game without magic binds nothing.
+
+**Casting a spell** runs Core's code for its two effects, and yours for the rest. For each of your own, write an
+**`ISpellEffect`**, which is told who casts it — here a heal growing with its caster's magic, over a store of your own:
+
+```csharp
+internal sealed class CureEffect : ISpellEffect
+{
+    private readonly IHitPointStore m_HitPoints;
+    private readonly IMagicStore    m_Magic;
+
+    internal CureEffect(IHitPointStore hitPoints, IMagicStore magic)
+    {
+        m_HitPoints = hitPoints;
+        m_Magic     = magic;
+    }
+
+    bool ISpellEffect.CanCast(SpellDefinition spell) => true;
+
+    bool ISpellEffect.Changes(SpellDefinition spell, int caster, int record)
+    {
+        int hitPoints = m_HitPoints.GetHitPoints(record);
+
+        return hitPoints > 0 && hitPoints < m_HitPoints.GetMaxHitPoints(record);
+    }
+
+    byte ISpellEffect.Cast(SpellDefinition spell, int caster, int record)
+    {
+        long healed    = m_HitPoints.GetHitPoints(record) + spell.FirstArgument * m_Magic.GetMagic(caster);
+        long hitPoints = math.min(healed, m_HitPoints.GetMaxHitPoints(record));
+
+        m_HitPoints.SetHitPoints(record, (int)hitPoints);
+
+        return 0;
+    }
+}
+```
+
+Bind an **`ISpellEffectDatabase`** whose `Effects` holds each under its name's hash; Core's are answered first, and in
+the editor a warning names one of Core's held there too. One class can be an `IItemEffect` and an `ISpellEffect` both.
+**`ISpellCastService`**, which Core binds, holds the rules every module shares: `CanCastInMenu(spell, caster, place)`
+(castable in the menu, an effect bound for it, its `CanCast`, and the provider's), `Changes`, and `Cast(spell, caster,
+place, records)`, which casts a spell with no target once, on record -1, and otherwise on each record it would change,
+and **has the caster pay once, only when it was cast**. Its `SpellCastResult` says whether it was cast and the first
+outcome an effect answered. A spell whose effect neither Core nor your game has code for is refused, and in the editor
+the first time it is asked a warning names the effect's hash.
 
 ---
 

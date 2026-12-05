@@ -28,7 +28,7 @@ namespace RPGFramework.Core.Tests.Tooling
 
             SerializedObject database = new SerializedObject(m_Asset);
 
-            CoreItemEffectDeclarations.AddTo(database);
+            CoreEffectDeclarations.AddTo(database, ItemDatabaseAsset.EFFECTS, CoreEffectDeclarations.Items);
         }
 
         [TearDown]
@@ -55,7 +55,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             EffectEntry heal = m_Asset.Effects[0];
 
-            Assert.That(heal.Second.Label, Is.EqualTo(CoreItemEffectDeclarations.PERCENT));
+            Assert.That(heal.Second.Label, Is.EqualTo(CoreEffectDeclarations.PERCENT));
             Assert.That(heal.Second.Kind, Is.EqualTo(EffectArgumentKind.Number));
         }
 

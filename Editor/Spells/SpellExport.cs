@@ -28,6 +28,7 @@ namespace RPGFramework.Core.Editor
             IReadOnlyList<SpellEntry>  spells  = database.Spells;
 
             DatabaseExport.AddEffectNameProblems(problems, effects);
+            CoreEffectDeclarations.AddDeclarationProblems(problems, effects, CoreEffectDeclarations.Spells);
 
             for (int i = 0; i < spells.Count; i++)
             {
@@ -37,7 +38,11 @@ namespace RPGFramework.Core.Editor
                 }
 
                 DatabaseExport.AddKeyProblems(problems, spells[i]);
-                DatabaseExport.AddEffectProblems(problems, spells[i], effects);
+
+                if (DatabaseExport.AddEffectProblems(problems, spells[i], effects) != null)
+                {
+                    CoreEffectDeclarations.AddArgumentProblems(problems, spells[i]);
+                }
             }
 
             return problems.ToArray();

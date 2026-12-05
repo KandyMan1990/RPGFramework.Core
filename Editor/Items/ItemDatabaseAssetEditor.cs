@@ -65,7 +65,7 @@ namespace RPGFramework.Core.Editor
         private void AddCoreEffects()
         {
             serializedObject.Update();
-            CoreItemEffectDeclarations.AddTo(serializedObject);
+            CoreEffectDeclarations.AddTo(serializedObject, ItemDatabaseAsset.EFFECTS, CoreEffectDeclarations.Items);
         }
 
         private void Export()

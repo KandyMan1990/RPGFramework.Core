@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Items;
 using RPGFramework.Core.Tests.Databases;
 using UnityEngine;
 
@@ -120,6 +121,36 @@ namespace RPGFramework.Core.Tests.Tooling
             string[] problems = SpellExport.Problems(m_Asset);
 
             Assert.That(problems, Is.EqualTo(new[] { "Soothe starts on a member it would change, but is not used on one member" }));
+        }
+
+        [Test]
+        public void ThenOneOfCoresEffectsDeclaredOtherwiseIsAProblem()
+        {
+            SpellAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, SpellAuthoring.AMOUNT, EffectArgumentKind.Number, string.Empty, EffectArgumentKind.None);
+
+            string[] problems = SpellExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.EqualTo(new[] { "Revive is Core's effect, which reads Share, a number, and Of, a number: Add Core's Effects declares it so" }));
+        }
+
+        [Test]
+        public void ThenAHealOfNothingIsAProblem()
+        {
+            SpellAuthoring.SetSpellNumber(m_Asset, SpellAuthoring.MEND_SPELL, SpellEntry.FIRST_ARGUMENT, 0);
+
+            string[] problems = SpellExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.EqualTo(new[] { "Mend heals nothing: give it an Amount, a Percent or both" }));
+        }
+
+        [Test]
+        public void ThenACampIsTheGamesOwn()
+        {
+            SpellAuthoring.AddEffect(m_Asset, CoreItemEffects.CAMP, 0, SpellAuthoring.AMOUNT, EffectArgumentKind.Number, string.Empty, EffectArgumentKind.None);
+
+            string[] problems = SpellExport.Problems(m_Asset);
+
+            Assert.That(problems, Is.Empty);
         }
     }
 }

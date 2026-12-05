@@ -8,6 +8,7 @@ using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.SaveData;
 using RPGFramework.Core.Settings;
 using RPGFramework.Core.SharedTypes;
+using RPGFramework.Core.Spells;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.StreamingAssets;
 using RPGFramework.Core.Transitions;
@@ -245,6 +246,9 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IItemEffectDatabase, NullItemEffectDatabase>();
             container.BindSingletonIfNotRegistered<IItemUseService, ItemUseService>();
             container.BindSingletonFromInstanceIfNotRegistered<ISpellDatabaseLoader>(new SpellDatabaseLoader(PlatformStreamingAssets(), SpellFile.Location));
+            container.BindSingletonIfNotRegistered<ISpellProvider, NullSpellProvider>();
+            container.BindSingletonIfNotRegistered<ISpellEffectDatabase, NullSpellEffectDatabase>();
+            container.BindSingletonIfNotRegistered<ISpellCastService, SpellCastService>();
         }
 
         private static IStreamingAssetLoader PlatformStreamingAssets()

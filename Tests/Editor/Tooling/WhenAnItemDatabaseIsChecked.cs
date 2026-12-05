@@ -206,7 +206,7 @@ namespace RPGFramework.Core.Tests.Tooling
         // Core's Revive, declared as Core reads it, on the Key.
         private void AddRevive(long share, long of)
         {
-            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, CoreItemEffectDeclarations.SHARE, EffectArgumentKind.Number, CoreItemEffectDeclarations.OF, EffectArgumentKind.Number);
+            ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, CoreEffectDeclarations.SHARE, EffectArgumentKind.Number, CoreEffectDeclarations.OF, EffectArgumentKind.Number);
             ItemAuthoring.SetItemEffect(m_Asset, 2, CoreItemEffects.REVIVE, ItemTarget.One, false);
             ItemAuthoring.SetItemNumber(m_Asset, 2, ItemEntry.FIRST_ARGUMENT, share);
             ItemAuthoring.SetItemNumber(m_Asset, 2, ItemEntry.SECOND_ARGUMENT, of);

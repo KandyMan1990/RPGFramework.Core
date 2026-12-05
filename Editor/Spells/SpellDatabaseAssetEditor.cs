@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// Inspector for <see cref="SpellDatabaseAsset" />: its effects and spells, what stops it being exported, whether the
-    /// file a player reads holds it as it is, and the Export that writes that file.
+    /// Inspector for <see cref="SpellDatabaseAsset" />: its effects and spells, Add Core's Effects, what stops it being
+    /// exported, whether the file a player reads holds it as it is, and the Export that writes that file.
     /// </summary>
     [CustomEditor(typeof(SpellDatabaseAsset))]
     internal sealed class SpellDatabaseAssetEditor : UnityEditor.Editor
@@ -17,6 +17,7 @@ namespace RPGFramework.Core.Editor
         private HelpBox m_Problems;
         private Label   m_State;
         private Button  m_Export;
+        private Button  m_AddCoreEffects;
 
         public override VisualElement CreateInspectorGUI()
         {
@@ -24,6 +25,11 @@ namespace RPGFramework.Core.Editor
 
             InspectorElement.FillDefaultInspector(root, serializedObject, this);
 
+            m_AddCoreEffects = new Button(AddCoreEffects)
+            {
+                text    = "Add Core's Effects",
+                tooltip = "Declare Heal and Revive, which Core has code for, and correct what each reads where it differs; their sounds are kept"
+            };
             m_Problems = new HelpBox(string.Empty, HelpBoxMessageType.Error);
             m_State    = new Label();
             m_Export   = new Button(Export)
@@ -32,6 +38,7 @@ namespace RPGFramework.Core.Editor
                 tooltip = $"Write the spells and their effects to {SpellExport.FILE_PATH}, which play mode and a build read"
             };
 
+            root.Add(m_AddCoreEffects);
             root.Add(m_Problems);
             root.Add(m_State);
             root.Add(m_Export);
@@ -53,6 +60,12 @@ namespace RPGFramework.Core.Editor
             m_State.text             = SpellExport.IsExported(database) ? EXPORTED : STALE;
 
             m_Export.SetEnabled(problems.Length == 0);
+        }
+
+        private void AddCoreEffects()
+        {
+            serializedObject.Update();
+            CoreEffectDeclarations.AddTo(serializedObject, SpellDatabaseAsset.EFFECTS, CoreEffectDeclarations.Spells);
         }
 
         private void Export()

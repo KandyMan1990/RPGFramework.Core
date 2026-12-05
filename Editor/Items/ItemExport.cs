@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
-using RPGFramework.Core.Items;
 using RPGFramework.Hashing;
 using UnityEngine;
 
@@ -40,19 +39,7 @@ namespace RPGFramework.Core.Editor
             }
 
             DatabaseExport.AddEffectNameProblems(problems, effects);
-
-            for (int i = 0; i < effects.Count; i++)
-            {
-                string                    name = effects[i].Name;
-                CoreItemEffectDeclaration core = CoreItemEffectDeclarations.Find(name);
-
-                if (core != null && !CoreItemEffectDeclarations.Matches(effects[i], core))
-                {
-                    string reads = CoreItemEffectDeclarations.Describe(core);
-
-                    problems.Add($"{name} is Core's effect, which reads {reads}: Add Core's Effects declares it so");
-                }
-            }
+            CoreEffectDeclarations.AddDeclarationProblems(problems, effects, CoreEffectDeclarations.Items);
 
             for (int i = 0; i < items.Count; i++)
             {
@@ -76,7 +63,7 @@ namespace RPGFramework.Core.Editor
 
                 if (DatabaseExport.AddEffectProblems(problems, item, effects) != null)
                 {
-                    AddCoreEffectProblem(problems, item);
+                    CoreEffectDeclarations.AddArgumentProblems(problems, item);
                 }
             }
 
@@ -188,40 +175,6 @@ namespace RPGFramework.Core.Editor
             byte[] file = Write(database, new ItemIconEncoder());
 
             return DatabaseExport.WriteIfChanged(FILE_PATH, file);
-        }
-
-        // Core's effects read their numbers as they are, so a number that would heal backwards, or share out of nothing,
-        // is refused here rather than checked as the item is used.
-        private static void AddCoreEffectProblem(List<string> problems, ItemEntry item)
-        {
-            long first  = item.FirstArgument.Number;
-            long second = item.SecondArgument.Number;
-
-            switch (item.Effect)
-            {
-                case CoreItemEffects.HEAL:
-                    if (first < 0 || second < 0)
-                    {
-                        problems.Add($"{item.Name}'s {CoreItemEffectDeclarations.AMOUNT} and {CoreItemEffectDeclarations.PERCENT} cannot be below 0");
-                    }
-                    else if (first == 0 && second == 0)
-                    {
-                        problems.Add($"{item.Name} heals nothing: give it an {CoreItemEffectDeclarations.AMOUNT}, a {CoreItemEffectDeclarations.PERCENT} or both");
-                    }
-
-                    break;
-                case CoreItemEffects.REVIVE:
-                    if (second <= 0)
-                    {
-                        problems.Add($"{item.Name}'s {CoreItemEffectDeclarations.OF} must be above 0: 8 for a {CoreItemEffectDeclarations.SHARE} of 1 to revive with an eighth");
-                    }
-                    else if (first < 0)
-                    {
-                        problems.Add($"{item.Name}'s {CoreItemEffectDeclarations.SHARE} cannot be below 0");
-                    }
-
-                    break;
-            }
         }
 
         private static int IndexOfKind(IReadOnlyList<ItemKindEntry> kinds, string name)

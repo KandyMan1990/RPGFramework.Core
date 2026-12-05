@@ -1,14 +1,16 @@
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Spells;
 using RPGFramework.Core.Store;
 using Unity.Mathematics;
 
 namespace RPGFramework.Core.Items
 {
     /// <summary>
-    /// Core's <c>Revive</c>: a knocked-out member rises with a share of their maximum HP, the item's first argument out of
-    /// its second — 1 of 8, 1 of 1 for all of it — and at least 1. A standing member is not changed.
+    /// Core's <c>Revive</c>, for an item or a spell: a knocked-out member rises with a share of their maximum HP, its first
+    /// argument out of its second — 1 of 8, 1 of 1 for all of it — and at least 1. A standing member is not changed, and
+    /// who casts it makes no difference.
     /// </summary>
-    internal sealed class ReviveEffect : IItemEffect
+    internal sealed class ReviveEffect : IItemEffect, ISpellEffect
     {
         private readonly IHitPointStore m_HitPoints;
 
@@ -19,13 +21,23 @@ namespace RPGFramework.Core.Items
 
         bool IItemEffect.CanUse(ItemDefinition item) => true;
 
-        bool IItemEffect.Changes(ItemDefinition item, int record) => m_HitPoints.GetHitPoints(record) == 0;
+        bool IItemEffect.Changes(ItemDefinition item, int record) => Changes(record);
 
-        byte IItemEffect.Use(ItemDefinition item, int record)
+        byte IItemEffect.Use(ItemDefinition item, int record) => Revive(record, item.FirstArgument, item.SecondArgument);
+
+        bool ISpellEffect.CanCast(SpellDefinition spell) => true;
+
+        bool ISpellEffect.Changes(SpellDefinition spell, int caster, int record) => Changes(record);
+
+        byte ISpellEffect.Cast(SpellDefinition spell, int caster, int record) => Revive(record, spell.FirstArgument, spell.SecondArgument);
+
+        private bool Changes(int record) => m_HitPoints.GetHitPoints(record) == 0;
+
+        private byte Revive(int record, long share, long of)
         {
             long maximum   = m_HitPoints.GetMaxHitPoints(record);
-            long share     = maximum * item.FirstArgument / item.SecondArgument;
-            long hitPoints = math.clamp(share, 1L, maximum);
+            long revived   = maximum * share / of;
+            long hitPoints = math.clamp(revived, 1L, maximum);
 
             m_HitPoints.SetHitPoints(record, (int)hitPoints);
 

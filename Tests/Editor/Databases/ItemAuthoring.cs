@@ -29,9 +29,9 @@ namespace RPGFramework.Core.Tests.Databases
 
         internal const string HEAL     = CoreItemEffects.HEAL;
         internal const string CAMP     = CoreItemEffects.CAMP;
-        internal const string AMOUNT   = CoreItemEffectDeclarations.AMOUNT;
-        internal const string PERCENT  = CoreItemEffectDeclarations.PERCENT;
-        internal const string ANYWHERE = CoreItemEffectDeclarations.ANYWHERE;
+        internal const string AMOUNT   = CoreEffectDeclarations.AMOUNT;
+        internal const string PERCENT  = CoreEffectDeclarations.PERCENT;
+        internal const string ANYWHERE = CoreEffectDeclarations.ANYWHERE;
 
         internal const ulong HEAL_SOUND  = 0x5EA1;
         internal const long  HEAL_AMOUNT = 50;
