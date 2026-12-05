@@ -100,7 +100,9 @@ namespace RPGFramework.Core.Transitions
                 {
                     plays = stages[i] == this;
 
-                    if (stages[i] is SequenceTransition sequence && seen.Add(sequence))
+                    SequenceTransition sequence = stages[i] as SequenceTransition;
+
+                    if (sequence != null && seen.Add(sequence))
                     {
                         ahead.Push(sequence);
                     }
