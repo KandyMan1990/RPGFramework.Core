@@ -8,9 +8,9 @@ using UnityEngine;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// Refuses to build a player whose item or spell file does not hold the project's database as it is now — an entry
-    /// changed, an icon edited, or never exported — as a player reads them from those files alone. A project with no
-    /// such database needs no file.
+    /// Refuses to build a player whose item, spell or equipment file does not hold the project's database as it is now —
+    /// an entry changed, an icon edited, or never exported — as a player reads them from those files alone. A project
+    /// with no such database needs no file.
     /// </summary>
     internal sealed class DatabaseFileBuildCheck : IPreprocessBuildWithReport
     {
@@ -20,6 +20,7 @@ namespace RPGFramework.Core.Editor
         {
             Check<ItemDatabaseAsset>(ItemExport.TITLE, ItemExport.FILE_PATH, ItemExport.Problems, ItemExport.IsExported);
             Check<SpellDatabaseAsset>(SpellExport.TITLE, SpellExport.FILE_PATH, SpellExport.Problems, SpellExport.IsExported);
+            Check<EquipmentDatabaseAsset>(EquipmentExport.TITLE, EquipmentExport.FILE_PATH, EquipmentExport.ProjectProblems, EquipmentExport.IsExported);
         }
 
         private static void Check<T>(string title, string filePath, Func<T, string[]> findProblems, Func<T, bool> isExported) where T : ScriptableObject

@@ -19,6 +19,7 @@ namespace RPGFramework.Core.Memory
         internal readonly int                   Count;
         internal readonly bool                  CountIsTheGames;
         internal readonly VariableRecordField[] Fields;
+        internal readonly string[]              FieldsWithTheGamesCount;
 
         public RequiredVariable(string        name,
                                 MemoryBank    bank,
@@ -34,6 +35,8 @@ namespace RPGFramework.Core.Memory
             Count           = 1;
             CountIsTheGames = false;
             Fields          = null;
+
+            FieldsWithTheGamesCount = null;
         }
 
         /// <summary>
@@ -50,6 +53,8 @@ namespace RPGFramework.Core.Memory
             Count           = count;
             CountIsTheGames = true;
             Fields          = null;
+
+            FieldsWithTheGamesCount = null;
         }
 
         /// <summary>
@@ -57,6 +62,21 @@ namespace RPGFramework.Core.Memory
         /// game may add fields of its own, and, when <paramref name="countIsTheGames" />, have any number of records.
         /// </summary>
         public RequiredVariable(string name, MemoryBank bank, VariableRecordField[] fields, int count, bool countIsTheGames, string description)
+            : this(name, bank, fields, System.Array.Empty<string>(), count, countIsTheGames, description)
+        {
+        }
+
+        /// <summary>
+        /// As the records above, where the fields named in <paramref name="fieldsWithTheGamesCount" /> may hold any number of
+        /// elements, added at the count each declares.
+        /// </summary>
+        internal RequiredVariable(string                name,
+                                  MemoryBank            bank,
+                                  VariableRecordField[] fields,
+                                  string[]              fieldsWithTheGamesCount,
+                                  int                   count,
+                                  bool                  countIsTheGames,
+                                  string                description)
         {
             Name            = name;
             Bank            = bank;
@@ -66,6 +86,8 @@ namespace RPGFramework.Core.Memory
             Count           = count;
             CountIsTheGames = countIsTheGames;
             Fields          = fields;
+
+            FieldsWithTheGamesCount = fieldsWithTheGamesCount;
         }
     }
 

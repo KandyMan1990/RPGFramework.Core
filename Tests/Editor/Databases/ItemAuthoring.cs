@@ -106,8 +106,8 @@ namespace RPGFramework.Core.Tests.Databases
 
             SerializedProperty kind = kinds.GetArrayElementAtIndex(kinds.arraySize - 1);
 
-            kind.FindPropertyRelative(ItemKindEntry.NAME).stringValue          = name;
-            kind.FindPropertyRelative(ItemKindEntry.ICON).objectReferenceValue = icon;
+            kind.FindPropertyRelative(KindEntry.NAME).stringValue          = name;
+            kind.FindPropertyRelative(KindEntry.ICON).objectReferenceValue = icon;
 
             asset.ApplyModifiedPropertiesWithoutUndo();
         }

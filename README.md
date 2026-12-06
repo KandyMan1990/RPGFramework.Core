@@ -90,6 +90,8 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `IPartyStore` | who is in the party, in order, and each roster record's character and whether they have joined; adds to, removes from and sets the party, and has a character join or leave |
 | `IHitPointStore` | each roster record's HP and its maximum, a member at 0 knocked out; Core's item effects read and write it, and a game whose maximum is worked out as it is asked binds its own |
 | `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them |
+| `IEquipmentStore` | what each roster record wears, a piece per equipment slot; read and written as it is, nothing moved or worked out again |
+| `IEquipmentInventoryStore` | the party's equipment not worn, slot by slot, as the items' inventory holds items; adds and takes away pieces, and how many more of a piece fit |
 | `IItemSortOrder` | the order the inventory's sort puts the items in: by kind, then the item database's order, unless your game binds its own |
 | `IPausedMusicStore` | the music a battle paused, for the module it returns to to resume |
 | `IPlayTimeStore` | how long the playthrough has been played, in seconds, counted from leaving the title until back at it |
@@ -153,8 +155,9 @@ Core requires these:
 | `Money` | Persistent | the party's money; its default is what a new game starts with, and what it is called is your game's text |
 | `MoneyMaximum` | Session | the most money the party can hold; only its default is used, zero for no limit |
 | `Inventory` | Persistent | the party's items, a record a slot in the player's order: `Item`, its name's hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's items |
-| `ItemCountMaximum` | Session | the most of one item a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
-| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, and `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out; your own fields beside them, and as many records as your game has |
+| `EquipmentInventory` | Persistent | the party's equipment not worn, a record a slot, as `Inventory`: `Item`, a piece's name hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's equipment |
+| `ItemCountMaximum` | Session | the most of one item, or of one piece of equipment, a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
+| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.43 and 52.34 as added, the slowest above zero and no faster than the fastest |
 | `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
@@ -363,6 +366,111 @@ place, records)`, which casts a spell with no target once, on record -1, and oth
 and **has the caster pay once, only when it was cast**. Its `SpellCastResult` says whether it was cast and the first
 outcome an effect answered. A spell whose effect neither Core nor your game has code for is refused, and in the editor
 the first time it is asked a warning names the effect's hash.
+
+## Equipment
+
+Your game's equipment is an **Equipment Database** (Create > RPG Framework > Core > Equipment Database), one in the
+project and none for a game where nothing is worn. It is made as the item database is: an editor asset whose
+inspector's **Export** writes it to `Assets/StreamingAssets/Equipment.bin`, which a player reads.
+`Tools/unity/editor.sh export-equipment` exports from the command line.
+
+- **Kinds**, declared as an item database's are: each a name its pieces pick — `Sword`, `Armour`, `Accessory` — and the
+  icon those pieces show. They are equipment's own: an item database's kinds are its items'.
+- **Slots**, in order: the slots every member wears equipment in, slot `i` the `i`th a member wears. Each has a name —
+  `Weapon`, `Armour`, `Accessory` — and the key of its name as the player reads it; the kinds it takes, each from a
+  dropdown of the kinds; whether it may be left empty, so what it holds can be taken off; and the sound a piece going
+  on in it plays, or none for Confirm.
+- **Pieces**: each a name, which a save holds as its hash; the keys of its name and its description (`Sheet/Key`); its
+  kind; and who may wear it, each picked from the characters in the project's character databases, none meaning
+  anyone. **Anything else that decides whether a member may wear a piece** — a level, a story flag, what else they
+  wear — is your game's code, which narrows what the database allows and never widens it.
+- The inspector shows what stops the export — a kind, slot or piece without a name or sharing one, a slot taking no
+  kind or one the database does not declare, a piece of no kind or one not declared, a wearer no character database
+  holds or one left empty, a key not written `Sheet/Key` — and whether the file holds the database as it is. **A player
+  build refuses a file that does not**, an edited icon included, so export after every change.
+
+At run time, **`IEquipmentDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which keeps it
+only while it needs it and then disposes of it, destroying the icons it made. The **`IEquipmentDatabase`** it gives
+lists the **`Slots`** in order, each an `EquipSlotDefinition` — its name's and key's hashes, whether it `Takes` a kind,
+whether it `CanBeEmpty`, and its `Sound` — and finds a piece's **`EquipmentDefinition`** by its name's hash: its keys'
+hashes, its kind's, and whether a character `CanBeWornBy` it, by the character's name hash. It names the sheets its
+keys are in and gives a kind's icon. What a piece gives its wearer is your game's own, keyed by the same hash. In the
+editor, **`IEquipmentNames`** (`new EquipmentNames()`) lists the project's pieces and slots by name, for a picker of
+your own.
+
+**What a member wears** is the roster's `Equipment` field, an element per slot in the database's order, so a save
+holds it; the Variable Map offers the database's pieces for each element of a new game's defaults. Give it as many
+elements as the database declares slots: an export refuses a database whose slots differ from the project's map, unless
+it declares none. **Equipment not worn** is the `EquipmentInventory` variable, apart from the items, so the Item menu
+never lists it; the Variable Map offers the pieces for a new game's too. Code reads and writes them through
+**`IEquipmentStore`** — `GetEquipped(record, slot)` and `SetEquipped(record, slot, piece)`, which move nothing to or from
+the equipment inventory — and **`IEquipmentInventoryStore`**, as `IInventoryStore` holds items, a piece kept to one slot
+and limited by `ItemCountMaximum`; its **`GetRoom(piece)`** says how many more of a piece fit, the room on its own slot,
+else the most a slot holds while one is empty, else none. A script writes `Roster[0].Equipment[1]` or
+`EquipmentInventory` as it writes any variable.
+
+**What a piece gives is your game's**: bind an **`IEquipmentProvider`** (`RPGFramework.Core.Equipment`) in your global
+installer. Its `Refresh(record)` works out whatever a member's equipment decides from what they wear now, writing it to
+your own fields; it runs after every change, and on a change being tried, which is put back, so it writes only
+variables. Its `CanEquip(record, slot, piece)` refuses what the data allows but your game does not — a level not
+reached, a story flag not set — and is asked only once the data allows it. Its `Rate(record)` is how strong the
+member is, for Core's optimiser. Here pieces add to an attack, from a table of your own keyed by the piece's hash:
+
+```csharp
+internal sealed class GearProvider : IEquipmentProvider
+{
+    private readonly IEquipmentStore m_Equipment;
+    private readonly IAttackStore    m_Attack;
+    private readonly IGearTable      m_Gear;
+
+    internal GearProvider(IEquipmentStore equipment, IAttackStore attack, IGearTable gear)
+    {
+        m_Equipment = equipment;
+        m_Attack    = attack;
+        m_Gear      = gear;
+    }
+
+    bool IEquipmentProvider.CanEquip(int record, int slot, ulong piece) => true;
+
+    void IEquipmentProvider.Refresh(int record)
+    {
+        int attack = m_Attack.GetBaseAttack(record);
+
+        for (int slot = 0; slot < m_Equipment.SlotCount; slot++)
+        {
+            attack += m_Gear.GetAttack(m_Equipment.GetEquipped(record, slot));
+        }
+
+        m_Attack.SetAttack(record, attack);
+    }
+
+    long IEquipmentProvider.Rate(int record) => m_Attack.GetAttack(record);
+}
+```
+
+Core binds one that allows what the data does and gives nothing, so a game without equipment binds nothing.
+
+**`IEquipService`**, which Core binds, holds the rules every module shares, each method given the
+`IEquipmentDatabase` its caller loaded:
+
+- **`CanEquip(equipment, record, slot, piece)`**: the database has the piece, the slot takes its kind, its entry lets
+  the member's character wear it, the equipment inventory holds one, your provider allows it, and what comes off has
+  room to go back — onto its own slot, else an empty one, the piece's own counted when it is the last. **`Equip`**
+  does only what that allows: one comes out of the equipment inventory, what came off goes back, and the member is
+  refreshed.
+- **`CanRemove` and `Remove(equipment, record, slot)`**: a slot that may be empty, holding something with room to go
+  back. **`CanRemoveAll` and `RemoveAll(equipment, record)`** take off whatever can come off, in slot order, and
+  refresh once.
+- **`Preview(record, slot, piece)`** shows a change before it is made: the slot written, 0 to empty it, the member
+  refreshed, and the playthrough read as a save's preview is (`SavePreview`, so `Roster[0].Attack` reads the would-be
+  number), then the Persistent and Session banks put back byte for byte. Nothing is checked and the equipment inventory
+  is not touched.
+
+**`IEquipmentOptimiser`**'s `Optimise(equipment, record)` equips a member with what your game thinks best. Core's
+works slot by slot, in order, trying what is worn, each piece the member could put on there, and nothing where the
+slot may be emptied, and keeps what your provider's `Rate` scores highest, a tie keeping what is worn. Bind your own
+for another measure of best — a leaning toward attack or magic, a set chosen whole — equipping through
+`IEquipService` so the equipment inventory's rules hold.
 
 ---
 

@@ -1,7 +1,5 @@
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Memory;
-using RPGFramework.Core.SharedTypes;
-using Unity.Mathematics;
 
 namespace RPGFramework.Core.Store
 {
@@ -51,85 +49,44 @@ namespace RPGFramework.Core.Store
         private const int UNKNOWN = 1;
         private const int EMPTY   = 2;
 
-        private readonly IMemoryService m_MemoryService;
-        private readonly int            m_InventoryOffset;
-        private readonly int            m_SlotCount;
-        private readonly int            m_SlotSize;
-        private readonly int            m_ItemOffset;
-        private readonly int            m_CountOffset;
-        private readonly ushort         m_MaximumAddress;
+        private readonly InventorySlots m_Slots;
 
         public InventoryStore(IMemoryService memoryService, IVariableMap variableMap)
         {
-            variableMap.TryGetVariable(CoreVariables.INVENTORY,          out VariableDefinition inventory);
-            variableMap.TryGetVariable(CoreVariables.ITEM_COUNT_MAXIMUM, out VariableDefinition maximum);
-
-            m_MemoryService   = memoryService;
-            m_InventoryOffset = inventory.Offset;
-            m_SlotCount       = inventory.Count;
-            m_SlotSize        = inventory.ElementSize;
-            m_ItemOffset      = inventory.GetFieldOffset(CoreVariables.INVENTORY_ITEM);
-            m_CountOffset     = inventory.GetFieldOffset(CoreVariables.INVENTORY_COUNT);
-            m_MaximumAddress  = (ushort)maximum.Offset;
+            m_Slots = new InventorySlots(memoryService, variableMap, CoreVariables.INVENTORY);
         }
 
-        int IInventoryStore.SlotCount => m_SlotCount;
+        int IInventoryStore.SlotCount => m_Slots.SlotCount;
 
-        ulong IInventoryStore.GetSlotItem(int slot) => ItemIn(slot);
+        ulong IInventoryStore.GetSlotItem(int slot) => m_Slots.ItemIn(slot);
 
-        int IInventoryStore.GetSlotCount(int slot) => CountIn(slot);
+        int IInventoryStore.GetSlotCount(int slot) => m_Slots.CountIn(slot);
 
-        int IInventoryStore.GetItemCount(ulong item)
-        {
-            int slot = SlotOf(item);
-
-            return slot < 0 ? 0 : CountIn(slot);
-        }
+        int IInventoryStore.GetItemCount(ulong item) => m_Slots.CountOf(item);
 
         void IInventoryStore.AddItem(ulong item, int count)
         {
-            int slot = SlotOf(item);
-
-            if (count > 0)
-            {
-                Add(slot, item, count);
-            }
-            else if (count < 0 && slot >= 0)
-            {
-                TakeAway(slot, -(long)count);
-            }
+            m_Slots.Add(item, count);
         }
 
         void IInventoryStore.SwapSlots(int first, int second)
         {
-            int firstStart  = SlotAt(first);
-            int secondStart = SlotAt(second);
-
-            for (int i = 0; i < m_SlotSize; i++)
-            {
-                ushort firstAddress  = (ushort)(firstStart + i);
-                ushort secondAddress = (ushort)(secondStart + i);
-
-                byte firstByte  = m_MemoryService.ReadByte(MemoryBank.Persistent, firstAddress);
-                byte secondByte = m_MemoryService.ReadByte(MemoryBank.Persistent, secondAddress);
-
-                m_MemoryService.WriteByte(MemoryBank.Persistent, firstAddress,  secondByte);
-                m_MemoryService.WriteByte(MemoryBank.Persistent, secondAddress, firstByte);
-            }
+            m_Slots.Swap(first, second);
         }
 
         void IInventoryStore.Sort(IItemDatabase items, IItemSortOrder order)
         {
-            byte[][]         slots       = new byte[m_SlotCount][];
-            int[]            groups      = new int[m_SlotCount];
-            ItemDefinition[] definitions = new ItemDefinition[m_SlotCount];
-            int[]            sorted      = new int[m_SlotCount];
+            int              slotCount   = m_Slots.SlotCount;
+            byte[][]         slots       = new byte[slotCount][];
+            int[]            groups      = new int[slotCount];
+            ItemDefinition[] definitions = new ItemDefinition[slotCount];
+            int[]            sorted      = new int[slotCount];
 
-            for (int slot = 0; slot < m_SlotCount; slot++)
+            for (int slot = 0; slot < slotCount; slot++)
             {
-                ulong item = ItemIn(slot);
+                ulong item = m_Slots.ItemIn(slot);
 
-                slots[slot]  = ReadSlot(slot);
+                slots[slot]  = m_Slots.ReadSlot(slot);
                 sorted[slot] = slot;
 
                 if (item == 0)
@@ -143,7 +100,7 @@ namespace RPGFramework.Core.Store
             }
 
             // An insertion sort, so slots the order calls equal keep their order.
-            for (int i = 1; i < m_SlotCount; i++)
+            for (int i = 1; i < slotCount; i++)
             {
                 int slot = sorted[i];
                 int j    = i - 1;
@@ -157,9 +114,9 @@ namespace RPGFramework.Core.Store
                 sorted[j + 1] = slot;
             }
 
-            for (int slot = 0; slot < m_SlotCount; slot++)
+            for (int slot = 0; slot < slotCount; slot++)
             {
-                WriteSlot(slot, slots[sorted[slot]]);
+                m_Slots.WriteSlot(slot, slots[sorted[slot]]);
             }
         }
 
@@ -172,88 +129,5 @@ namespace RPGFramework.Core.Store
 
             return groups[first] == KNOWN ? order.Compare(definitions[first], definitions[second]) : 0;
         }
-
-        private void Add(int slot, ulong item, int count)
-        {
-            if (slot < 0)
-            {
-                slot = SlotOf(0);
-
-                if (slot < 0)
-                {
-                    return;
-                }
-
-                m_MemoryService.WriteUlong(MemoryBank.Persistent, (ushort)(SlotAt(slot) + m_ItemOffset), item);
-            }
-
-            ushort maximum = m_MemoryService.ReadUshort(MemoryBank.Session, m_MaximumAddress);
-            long   limit   = maximum == 0 ? ushort.MaxValue : maximum;
-            long   wanted  = (long)CountIn(slot) + count;
-            long   held    = math.min(wanted, limit);
-
-            WriteCount(slot, (int)held);
-        }
-
-        private void TakeAway(int slot, long count)
-        {
-            long left = CountIn(slot) - count;
-
-            if (left > 0)
-            {
-                WriteCount(slot, (int)left);
-                return;
-            }
-
-            WriteCount(slot, 0);
-            m_MemoryService.WriteUlong(MemoryBank.Persistent, (ushort)(SlotAt(slot) + m_ItemOffset), 0UL);
-        }
-
-        private int SlotOf(ulong item)
-        {
-            for (int slot = 0; slot < m_SlotCount; slot++)
-            {
-                if (ItemIn(slot) == item)
-                {
-                    return slot;
-                }
-            }
-
-            return -1;
-        }
-
-        private byte[] ReadSlot(int slot)
-        {
-            int    start = SlotAt(slot);
-            byte[] bytes = new byte[m_SlotSize];
-
-            for (int i = 0; i < m_SlotSize; i++)
-            {
-                bytes[i] = m_MemoryService.ReadByte(MemoryBank.Persistent, (ushort)(start + i));
-            }
-
-            return bytes;
-        }
-
-        private void WriteSlot(int slot, byte[] bytes)
-        {
-            int start = SlotAt(slot);
-
-            for (int i = 0; i < m_SlotSize; i++)
-            {
-                m_MemoryService.WriteByte(MemoryBank.Persistent, (ushort)(start + i), bytes[i]);
-            }
-        }
-
-        private void WriteCount(int slot, int count)
-        {
-            m_MemoryService.WriteUshort(MemoryBank.Persistent, (ushort)(SlotAt(slot) + m_CountOffset), (ushort)count);
-        }
-
-        private ulong ItemIn(int slot) => m_MemoryService.ReadUlong(MemoryBank.Persistent, (ushort)(SlotAt(slot) + m_ItemOffset));
-
-        private int CountIn(int slot) => m_MemoryService.ReadUshort(MemoryBank.Persistent, (ushort)(SlotAt(slot) + m_CountOffset));
-
-        private int SlotAt(int slot) => m_InventoryOffset + slot * m_SlotSize;
     }
 }

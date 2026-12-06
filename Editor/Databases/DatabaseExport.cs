@@ -10,9 +10,9 @@ using UnityEngine;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// What the item and spell databases' exports share (<see cref="DatabaseFile" />): finding the project's database,
-    /// the problems of names, keys and effects, writing the sheets, the effects and an entry's use of one, the header,
-    /// and telling a current file from a stale one.
+    /// What the item, spell and equipment databases' exports share (<see cref="DatabaseFile" />): finding the project's
+    /// database, the problems of names, keys, kinds and effects, writing the sheets, the kinds and their icons, the
+    /// effects and an entry's use of one, the header, and telling a current file from a stale one.
     /// </summary>
     internal static class DatabaseExport
     {
@@ -62,6 +62,17 @@ namespace RPGFramework.Core.Editor
             return AddNameProblem(problems, noun, name, index, IndexOfEntry(entries, name));
         }
 
+        /// <summary>Each kind with no name, or one an earlier kind has.</summary>
+        internal static void AddKindNameProblems(List<string> problems, IReadOnlyList<KindEntry> kinds)
+        {
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                string name = kinds[i].Name;
+
+                AddNameProblem(problems, "Kind", name, i, IndexOfKind(kinds, name));
+            }
+        }
+
         /// <summary>Each effect with no name, or one an earlier effect has.</summary>
         internal static void AddEffectNameProblems(List<string> problems, IReadOnlyList<EffectEntry> effects)
         {
@@ -76,14 +87,16 @@ namespace RPGFramework.Core.Editor
         /// <summary>Each of an entry's keys not written <c>Sheet/Key</c>.</summary>
         internal static void AddKeyProblems(List<string> problems, IUsableEntry entry)
         {
-            if (!IsKeyOrEmpty(entry.NameKey))
-            {
-                problems.Add($"{entry.Name}'s name key '{entry.NameKey}' is not written Sheet/Key");
-            }
+            AddKeyProblem(problems, entry.Name, "name key", entry.NameKey);
+            AddKeyProblem(problems, entry.Name, "description key", entry.DescriptionKey);
+        }
 
-            if (!IsKeyOrEmpty(entry.DescriptionKey))
+        /// <summary>A key not written <c>Sheet/Key</c>, named as its owner's, by what it is for: name key, description key.</summary>
+        internal static void AddKeyProblem(List<string> problems, string owner, string label, string key)
+        {
+            if (!IsKeyOrEmpty(key))
             {
-                problems.Add($"{entry.Name}'s description key '{entry.DescriptionKey}' is not written Sheet/Key");
+                problems.Add($"{owner}'s {label} '{key}' is not written Sheet/Key");
             }
         }
 
@@ -133,6 +146,12 @@ namespace RPGFramework.Core.Editor
                 AddSheet(sheets, entries[i].DescriptionKey);
             }
 
+            WriteSheetNames(writer, sheets);
+        }
+
+        /// <summary>The sheets gathered by <see cref="AddSheet" />, sorted.</summary>
+        internal static void WriteSheetNames(BinaryWriter writer, List<string> sheets)
+        {
             sheets.Sort(StringComparer.Ordinal);
 
             writer.Write((ushort)sheets.Count);
@@ -140,6 +159,45 @@ namespace RPGFramework.Core.Editor
             for (int i = 0; i < sheets.Count; i++)
             {
                 writer.Write(sheets[i]);
+            }
+        }
+
+        /// <summary>Each kind's name hash, where its icon came from, and how it is made: its pixels per unit and filter mode.</summary>
+        internal static void WriteKinds(BinaryWriter writer, IReadOnlyList<KindEntry> kinds, IIconEncoder icons)
+        {
+            writer.Write((ushort)kinds.Count);
+
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                Sprite icon = kinds[i].Icon;
+
+                writer.Write(Fnv1a64.Hash(kinds[i].Name));
+                writer.Write(icon == null ? 0UL : icons.SourceOf(icon));
+                writer.Write(icon == null ? 0f : icon.pixelsPerUnit);
+                writer.Write(icon == null ? (byte)FilterMode.Point : (byte)icon.texture.filterMode);
+            }
+        }
+
+        /// <summary>Each kind's icon's length, then the icons' PNGs one after another, a kind with none written empty.</summary>
+        internal static void WriteKindIcons(BinaryWriter writer, IReadOnlyList<KindEntry> kinds, IIconEncoder icons)
+        {
+            byte[][] images = new byte[kinds.Count][];
+
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                Sprite icon = kinds[i].Icon;
+
+                images[i] = icon == null ? Array.Empty<byte>() : icons.EncodeToPng(icon);
+            }
+
+            for (int i = 0; i < images.Length; i++)
+            {
+                writer.Write(images[i].Length);
+            }
+
+            for (int i = 0; i < images.Length; i++)
+            {
+                writer.Write(images[i]);
             }
         }
 
@@ -237,7 +295,8 @@ namespace RPGFramework.Core.Editor
             return string.IsNullOrEmpty(name) ? 0UL : Fnv1a64.Hash(name);
         }
 
-        private static void AddSheet(List<string> sheets, string key)
+        /// <summary>The sheet a key is in, its part before <c>/</c>, once; nothing for a key not written <c>Sheet/Key</c>.</summary>
+        internal static void AddSheet(List<string> sheets, string key)
         {
             if (!IsKey(key))
             {
@@ -304,6 +363,20 @@ namespace RPGFramework.Core.Editor
             for (int i = 0; i < effects.Count; i++)
             {
                 if (effects[i].Name == name)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Where the kind of this name comes in the list; -1 for none.</summary>
+        internal static int IndexOfKind(IReadOnlyList<KindEntry> kinds, string name)
+        {
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                if (kinds[i].Name == name)
                 {
                     return i;
                 }

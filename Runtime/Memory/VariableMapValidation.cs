@@ -205,6 +205,13 @@ namespace RPGFramework.Core.Memory
                 {
                     problems.Add($"'{required.Name}' has no field '{wanted.Name}', which the framework reads");
                 }
+                else if (Array.IndexOf(required.FieldsWithTheGamesCount, wanted.Name) >= 0)
+                {
+                    if (field.Width != wanted.Width)
+                    {
+                        problems.Add($"'{required.Name}.{wanted.Name}' is declared as {field.Width}, but the framework reads it as {wanted.Width}");
+                    }
+                }
                 else if (field.Width != wanted.Width || field.Count != wanted.Count)
                 {
                     problems.Add($"'{required.Name}.{wanted.Name}' is declared as {field.Count} {field.Width}, but the framework reads it as {wanted.Count} {wanted.Width}");
@@ -248,7 +255,8 @@ namespace RPGFramework.Core.Memory
 
             ValidateStartModule(variables, startModules, problems);
             ValidateMessageSpeedRange(variables, problems);
-            ValidateInventory(variables, problems);
+            ValidateInventory(variables, CoreVariables.INVENTORY,           problems);
+            ValidateInventory(variables, CoreVariables.EQUIPMENT_INVENTORY, problems);
         }
 
         private static void ValidateStartModule(IReadOnlyList<VariableDefinition> variables, IStartModule[] startModules, List<string> problems)
@@ -297,10 +305,10 @@ namespace RPGFramework.Core.Memory
             }
         }
 
-        // The inventory store keeps an item to one slot, adding onto it, so a new game must start with it in one.
-        private static void ValidateInventory(IReadOnlyList<VariableDefinition> variables, List<string> problems)
+        // The inventory stores keep an item to one slot, adding onto it, so a new game must start with it in one.
+        private static void ValidateInventory(IReadOnlyList<VariableDefinition> variables, string name, List<string> problems)
         {
-            if (!TryFind(variables, CoreVariables.INVENTORY, out VariableDefinition inventory) || !TryFindField(inventory, CoreVariables.INVENTORY_ITEM, out VariableRecordField itemField))
+            if (!TryFind(variables, name, out VariableDefinition inventory) || !TryFindField(inventory, CoreVariables.INVENTORY_ITEM, out VariableRecordField itemField))
             {
                 return;
             }
@@ -315,7 +323,7 @@ namespace RPGFramework.Core.Memory
 
                 if (first >= 0)
                 {
-                    problems.Add($"'{CoreVariables.INVENTORY}' starts a new game with one item in slots {first} and {slot}, where an item has one slot: give it one, with the count of both");
+                    problems.Add($"'{name}' starts a new game with one item in slots {first} and {slot}, where an item has one slot: give it one, with the count of both");
                 }
             }
         }

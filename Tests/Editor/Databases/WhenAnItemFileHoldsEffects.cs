@@ -39,7 +39,7 @@ namespace RPGFramework.Core.Tests.Databases
             ItemAuthoring.SetItemNumber(m_Asset, TENT_ITEM, ItemEntry.FIRST_ARGUMENT, 5);
             ItemAuthoring.SetItemNumber(m_Asset, TENT_ITEM, ItemEntry.SECOND_ARGUMENT, 9);
 
-            byte[] file = ItemExport.Write(m_Asset, new FakeItemIconEncoder(1));
+            byte[] file = ItemExport.Write(m_Asset, new FakeIconEncoder(1));
 
             m_Database = ItemFile.Read(file);
         }

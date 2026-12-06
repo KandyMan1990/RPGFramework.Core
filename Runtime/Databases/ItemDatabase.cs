@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace RPGFramework.Core.Databases
 {
@@ -9,16 +8,14 @@ namespace RPGFramework.Core.Databases
     {
         private readonly string[]         m_SheetNames;
         private readonly ItemDefinition[] m_Items;
-        private readonly ItemKind[]       m_Kinds;
-        private readonly Sprite[]         m_Icons;
+        private readonly DeclaredKinds    m_Kinds;
         private readonly DeclaredEffects  m_Effects;
 
-        internal ItemDatabase(string[] sheetNames, ItemDefinition[] items, ItemKind[] kinds, DeclaredEffects effects)
+        internal ItemDatabase(string[] sheetNames, ItemDefinition[] items, DeclaredKinds kinds, DeclaredEffects effects)
         {
             m_SheetNames = sheetNames;
             m_Items      = items;
             m_Kinds      = kinds;
-            m_Icons      = new Sprite[kinds.Length];
             m_Effects    = effects;
         }
 
@@ -41,22 +38,7 @@ namespace RPGFramework.Core.Databases
 
         Sprite IItemDatabase.GetKindIcon(ulong kind)
         {
-            for (int i = 0; i < m_Kinds.Length; i++)
-            {
-                if (m_Kinds[i].Kind != kind)
-                {
-                    continue;
-                }
-
-                if (m_Icons[i] == null && m_Kinds[i].Image.Length > 0)
-                {
-                    m_Icons[i] = MakeIcon(m_Kinds[i]);
-                }
-
-                return m_Icons[i];
-            }
-
-            return null;
+            return m_Kinds.GetIcon(kind);
         }
 
         ulong IItemDatabase.GetEffectSound(ulong effect)
@@ -66,38 +48,7 @@ namespace RPGFramework.Core.Databases
 
         void IDisposable.Dispose()
         {
-            for (int i = 0; i < m_Icons.Length; i++)
-            {
-                Sprite icon = m_Icons[i];
-
-                if (icon == null)
-                {
-                    continue;
-                }
-
-                Texture2D texture = icon.texture;
-
-                // Destroy refuses edit mode, where the editor's tools and tests dispose of a database too; these are the
-                // database's own objects, never assets, so destroying them at once is safe in play mode as well.
-                Object.DestroyImmediate(icon);
-                Object.DestroyImmediate(texture);
-
-                m_Icons[i] = null;
-            }
-        }
-
-        private static Sprite MakeIcon(ItemKind kind)
-        {
-            Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-
-            texture.LoadImage(kind.Image, true);
-            texture.filterMode = kind.FilterMode;
-            texture.wrapMode   = TextureWrapMode.Clamp;
-
-            Rect    whole  = new Rect(0f, 0f, texture.width, texture.height);
-            Vector2 centre = new Vector2(0.5f, 0.5f);
-
-            return Sprite.Create(texture, whole, centre, kind.PixelsPerUnit);
+            m_Kinds.DestroyIcons();
         }
     }
 }

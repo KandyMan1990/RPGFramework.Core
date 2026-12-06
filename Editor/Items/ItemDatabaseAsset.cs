@@ -17,7 +17,7 @@ namespace RPGFramework.Core.Editor
         internal const string ITEMS   = nameof(m_Items);
 
         [SerializeField, Tooltip("The kinds an item can be, in the order sorting puts them")]
-        private ItemKindEntry[] m_Kinds = Array.Empty<ItemKindEntry>();
+        private KindEntry[] m_Kinds = Array.Empty<KindEntry>();
 
         [SerializeField, Tooltip("What items can do when used, each a name the game's code answers to, with its sound and what it reads from an item")]
         private EffectEntry[] m_Effects = Array.Empty<EffectEntry>();
@@ -25,7 +25,7 @@ namespace RPGFramework.Core.Editor
         [SerializeField, Tooltip("The game's items, in the order sorting puts them within their kind")]
         private ItemEntry[] m_Items = Array.Empty<ItemEntry>();
 
-        internal IReadOnlyList<ItemKindEntry> Kinds => m_Kinds;
+        internal IReadOnlyList<KindEntry> Kinds => m_Kinds;
 
         internal IReadOnlyList<EffectEntry> Effects => m_Effects;
 

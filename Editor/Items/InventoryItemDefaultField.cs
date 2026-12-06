@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
 using RPGFramework.Core.Memory;
-using RPGFramework.Hashing;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RPGFramework.Core.Editor
@@ -13,30 +10,13 @@ namespace RPGFramework.Core.Editor
     /// </summary>
     internal sealed class InventoryItemDefaultField : IVariableDefaultField
     {
-        string IVariableDefaultField.VariableName => CoreVariables.INVENTORY + "." + CoreVariables.INVENTORY_ITEM;
+        string IVariableDefaultField.VariableName => VariablePath.Field(CoreVariables.INVENTORY, CoreVariables.INVENTORY_ITEM);
 
         VisualElement IVariableDefaultField.Create(ulong value, Action<ulong> write, IVariableValueContext context)
         {
-            IReadOnlyList<string> items = ((IItemNames)new ItemNames()).Names;
-            List<string>          names = new List<string>(items.Count + 1) { ProviderNames.NONE };
+            IItemNames items = new ItemNames();
 
-            for (int i = 0; i < items.Count; i++)
-            {
-                names.Add(items[i]);
-            }
-
-            int chosen = value == 0 ? 0 : ProviderNames.IndexOfHash(names, value);
-
-            DropdownField field = new DropdownField(CoreVariables.INVENTORY_ITEM, names, Mathf.Max(0, chosen));
-
-            if (chosen < 0)
-            {
-                field.SetValueWithoutNotify(string.Empty);
-            }
-
-            field.RegisterValueChangedCallback(e => write(names.IndexOf(e.newValue) == 0 ? 0UL : Fnv1a64.Hash(e.newValue)));
-
-            return field;
+            return NameDropdown.Create(CoreVariables.INVENTORY_ITEM, items.Names, value, write);
         }
     }
 }

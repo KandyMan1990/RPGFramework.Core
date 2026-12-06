@@ -4,21 +4,21 @@ using UnityEngine;
 namespace RPGFramework.Core.Tests.Databases
 {
     /// <summary>Every icon from one source, its pixels the PNG of the icon's own texture, read on the CPU.</summary>
-    internal sealed class FakeItemIconEncoder : IItemIconEncoder
+    internal sealed class FakeIconEncoder : IIconEncoder
     {
         private readonly ulong m_Source;
 
-        internal FakeItemIconEncoder(ulong source)
+        internal FakeIconEncoder(ulong source)
         {
             m_Source = source;
         }
 
-        ulong IItemIconEncoder.SourceOf(Sprite icon)
+        ulong IIconEncoder.SourceOf(Sprite icon)
         {
             return m_Source;
         }
 
-        byte[] IItemIconEncoder.EncodeToPng(Sprite icon)
+        byte[] IIconEncoder.EncodeToPng(Sprite icon)
         {
             return icon.texture.EncodeToPNG();
         }

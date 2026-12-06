@@ -34,7 +34,7 @@ namespace RPGFramework.Core.Editor
         [SerializeField, LocalisationKey, Tooltip("What the item does, as the menus' help line shows it")]
         private string m_DescriptionKey;
 
-        [SerializeField, ItemKindName, Tooltip("Which of the database's kinds the item is: the icon it shows, and where sorting puts it")]
+        [SerializeField, KindName(ItemDatabaseAsset.KINDS), Tooltip("Which of the database's kinds the item is: the icon it shows, and where sorting puts it")]
         private string m_Kind;
 
         [SerializeField, Tooltip("Whether the menu can use the item")]

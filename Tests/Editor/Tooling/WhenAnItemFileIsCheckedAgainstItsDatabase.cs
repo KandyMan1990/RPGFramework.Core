@@ -10,17 +10,17 @@ namespace RPGFramework.Core.Tests.Tooling
     /// <summary>The usual database exported, its file then checked against it as the build check does.</summary>
     internal sealed class WhenAnItemFileIsCheckedAgainstItsDatabase
     {
-        private Sprite              m_Icon;
-        private ItemDatabaseAsset   m_Asset;
-        private FakeItemIconEncoder m_Icons;
-        private byte[]              m_File;
+        private Sprite            m_Icon;
+        private ItemDatabaseAsset m_Asset;
+        private FakeIconEncoder   m_Icons;
+        private byte[]            m_File;
 
         [SetUp]
         public void SetUp()
         {
             m_Icon  = ItemAuthoring.Icon();
             m_Asset = ItemAuthoring.Usual(m_Icon);
-            m_Icons = new FakeItemIconEncoder(1);
+            m_Icons = new FakeIconEncoder(1);
             m_File  = ItemExport.Write(m_Asset, m_Icons);
         }
 
@@ -62,7 +62,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenAnIconChangedSinceMakesItStale()
         {
-            FakeItemIconEncoder changed = new FakeItemIconEncoder(2);
+            FakeIconEncoder changed = new FakeIconEncoder(2);
 
             bool current = ItemExport.IsCurrent(m_File, m_Asset, changed);
 

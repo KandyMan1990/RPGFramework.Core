@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
+using RPGFramework.Core.Equipment;
 using RPGFramework.Core.Input;
 using RPGFramework.Core.Items;
 using RPGFramework.Core.PlayerLoop;
@@ -232,6 +233,8 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IPartyStore, PartyStore>();
             container.BindSingletonIfNotRegistered<IHitPointStore, HitPointStore>();
             container.BindSingletonIfNotRegistered<IInventoryStore, InventoryStore>();
+            container.BindSingletonIfNotRegistered<IEquipmentStore, EquipmentStore>();
+            container.BindSingletonIfNotRegistered<IEquipmentInventoryStore, EquipmentInventoryStore>();
             container.BindSingletonIfNotRegistered<IItemSortOrder, ItemSortOrder>();
             container.BindSingletonIfNotRegistered<IMessageSpeedStore, MessageSpeedStore>();
             container.BindSingletonIfNotRegistered<IPausedMusicStore, PausedMusicStore>();
@@ -249,6 +252,10 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<ISpellProvider, NullSpellProvider>();
             container.BindSingletonIfNotRegistered<ISpellEffectDatabase, NullSpellEffectDatabase>();
             container.BindSingletonIfNotRegistered<ISpellCastService, SpellCastService>();
+            container.BindSingletonFromInstanceIfNotRegistered<IEquipmentDatabaseLoader>(new EquipmentDatabaseLoader(PlatformStreamingAssets(), EquipmentFile.Location));
+            container.BindSingletonIfNotRegistered<IEquipmentProvider, NullEquipmentProvider>();
+            container.BindSingletonIfNotRegistered<IEquipService, EquipService>();
+            container.BindSingletonIfNotRegistered<IEquipmentOptimiser, EquipmentOptimiser>();
         }
 
         private static IStreamingAssetLoader PlatformStreamingAssets()

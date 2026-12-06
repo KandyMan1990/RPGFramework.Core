@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using UnityEngine;
 
@@ -39,25 +38,9 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[] sheetNames = DatabaseFile.ReadSheetNames(reader);
-
-            int          kindCount     = reader.ReadUInt16();
-            ulong[]      kinds         = new ulong[kindCount];
-            float[]      pixelsPerUnit = new float[kindCount];
-            FilterMode[] filterModes   = new FilterMode[kindCount];
-
-            for (int i = 0; i < kindCount; i++)
-            {
-                kinds[i] = reader.ReadUInt64();
-
-                // Where the icon came from, which only the build check reads.
-                reader.ReadUInt64();
-
-                pixelsPerUnit[i] = reader.ReadSingle();
-                filterModes[i]   = (FilterMode)reader.ReadByte();
-            }
-
-            DeclaredEffects effects = DatabaseFile.ReadEffects(reader);
+            string[]        sheetNames = DatabaseFile.ReadSheetNames(reader);
+            DeclaredKinds   kinds      = DatabaseFile.ReadKinds(reader);
+            DeclaredEffects effects    = DatabaseFile.ReadEffects(reader);
 
             ItemDefinition[] items = new ItemDefinition[reader.ReadInt32()];
 
@@ -76,28 +59,14 @@ namespace RPGFramework.Core.Databases
                 bool       usableInBattle = (flags & DatabaseFile.USABLE_IN_BATTLE) != 0;
                 bool       findsTarget    = (flags & DatabaseFile.FINDS_TARGET)     != 0;
                 ItemTarget target         = (ItemTarget)(flags >> DatabaseFile.TARGET_SHIFT);
-                int        kindOrder      = Array.IndexOf(kinds, kind);
+                int        kindOrder      = kinds.IndexOf(kind);
 
                 items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i, kindOrder);
             }
 
-            int[] imageLengths = new int[kindCount];
+            DatabaseFile.ReadKindIcons(reader, kinds);
 
-            for (int i = 0; i < kindCount; i++)
-            {
-                imageLengths[i] = reader.ReadInt32();
-            }
-
-            ItemKind[] itemKinds = new ItemKind[kindCount];
-
-            for (int i = 0; i < kindCount; i++)
-            {
-                byte[] image = reader.ReadBytes(imageLengths[i]);
-
-                itemKinds[i] = new ItemKind(kinds[i], image, pixelsPerUnit[i], filterModes[i]);
-            }
-
-            return new ItemDatabase(sheetNames, items, itemKinds, effects);
+            return new ItemDatabase(sheetNames, items, kinds, effects);
         }
     }
 }

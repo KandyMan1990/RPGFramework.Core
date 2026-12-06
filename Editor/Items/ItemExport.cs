@@ -1,9 +1,7 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
 using RPGFramework.Hashing;
-using UnityEngine;
 
 namespace RPGFramework.Core.Editor
 {
@@ -27,17 +25,11 @@ namespace RPGFramework.Core.Editor
         {
             List<string> problems = new List<string>();
 
-            IReadOnlyList<ItemKindEntry> kinds   = database.Kinds;
-            IReadOnlyList<EffectEntry>   effects = database.Effects;
-            IReadOnlyList<ItemEntry>     items   = database.Items;
+            IReadOnlyList<KindEntry>   kinds   = database.Kinds;
+            IReadOnlyList<EffectEntry> effects = database.Effects;
+            IReadOnlyList<ItemEntry>   items   = database.Items;
 
-            for (int i = 0; i < kinds.Count; i++)
-            {
-                string name = kinds[i].Name;
-
-                DatabaseExport.AddNameProblem(problems, "Kind", name, i, IndexOfKind(kinds, name));
-            }
-
+            DatabaseExport.AddKindNameProblems(problems, kinds);
             DatabaseExport.AddEffectNameProblems(problems, effects);
             CoreEffectDeclarations.AddDeclarationProblems(problems, effects, CoreEffectDeclarations.Items);
 
@@ -54,7 +46,7 @@ namespace RPGFramework.Core.Editor
                 {
                     problems.Add($"{item.Name} has no kind");
                 }
-                else if (IndexOfKind(kinds, item.Kind) < 0)
+                else if (DatabaseExport.IndexOfKind(kinds, item.Kind) < 0)
                 {
                     problems.Add($"{item.Name} is of kind '{item.Kind}', which the database does not declare");
                 }
@@ -75,29 +67,17 @@ namespace RPGFramework.Core.Editor
         /// effects with their sounds, and the items. Two files with the same description were written from the same
         /// database and icons.
         /// </summary>
-        internal static byte[] Describe(ItemDatabaseAsset database, IItemIconEncoder icons)
+        internal static byte[] Describe(ItemDatabaseAsset database, IIconEncoder icons)
         {
-            IReadOnlyList<ItemKindEntry> kinds   = database.Kinds;
-            IReadOnlyList<EffectEntry>   effects = database.Effects;
-            IReadOnlyList<ItemEntry>     items   = database.Items;
+            IReadOnlyList<KindEntry>   kinds   = database.Kinds;
+            IReadOnlyList<EffectEntry> effects = database.Effects;
+            IReadOnlyList<ItemEntry>   items   = database.Items;
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
             DatabaseExport.WriteSheetNames(writer, items);
-
-            writer.Write((ushort)kinds.Count);
-
-            for (int i = 0; i < kinds.Count; i++)
-            {
-                Sprite icon = kinds[i].Icon;
-
-                writer.Write(Fnv1a64.Hash(kinds[i].Name));
-                writer.Write(icon == null ? 0UL : icons.SourceOf(icon));
-                writer.Write(icon == null ? 0f : icon.pixelsPerUnit);
-                writer.Write(icon == null ? (byte)FilterMode.Point : (byte)icon.texture.filterMode);
-            }
-
+            DatabaseExport.WriteKinds(writer, kinds, icons);
             DatabaseExport.WriteEffects(writer, effects);
 
             writer.Write(items.Count);
@@ -117,33 +97,15 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>The file a player reads: the description, then each kind's icon.</summary>
-        internal static byte[] Write(ItemDatabaseAsset database, IItemIconEncoder icons)
+        internal static byte[] Write(ItemDatabaseAsset database, IIconEncoder icons)
         {
-            IReadOnlyList<ItemKindEntry> kinds       = database.Kinds;
-            byte[]                       description = Describe(database, icons);
-            byte[][]                     images      = new byte[kinds.Count][];
-
-            for (int i = 0; i < kinds.Count; i++)
-            {
-                Sprite icon = kinds[i].Icon;
-
-                images[i] = icon == null ? Array.Empty<byte>() : icons.EncodeToPng(icon);
-            }
+            byte[] description = Describe(database, icons);
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
             DatabaseExport.WriteHeader(writer, ItemFile.VERSION, description);
-
-            for (int i = 0; i < images.Length; i++)
-            {
-                writer.Write(images[i].Length);
-            }
-
-            for (int i = 0; i < images.Length; i++)
-            {
-                writer.Write(images[i]);
-            }
+            DatabaseExport.WriteKindIcons(writer, database.Kinds, icons);
 
             writer.Flush();
 
@@ -151,7 +113,7 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>Whether a file was written from the database and its icons as they are now, by this version.</summary>
-        internal static bool IsCurrent(byte[] file, ItemDatabaseAsset database, IItemIconEncoder icons)
+        internal static bool IsCurrent(byte[] file, ItemDatabaseAsset database, IIconEncoder icons)
         {
             return DatabaseExport.IsCurrent(file, ItemFile.VERSION, Describe(database, icons));
         }
@@ -166,28 +128,15 @@ namespace RPGFramework.Core.Editor
 
             byte[] file = File.ReadAllBytes(FILE_PATH);
 
-            return IsCurrent(file, database, new ItemIconEncoder());
+            return IsCurrent(file, database, new IconEncoder());
         }
 
         /// <summary>Writes the project's file, only when what it holds would change; true when it was written.</summary>
         internal static bool Export(ItemDatabaseAsset database)
         {
-            byte[] file = Write(database, new ItemIconEncoder());
+            byte[] file = Write(database, new IconEncoder());
 
             return DatabaseExport.WriteIfChanged(FILE_PATH, file);
-        }
-
-        private static int IndexOfKind(IReadOnlyList<ItemKindEntry> kinds, string name)
-        {
-            for (int i = 0; i < kinds.Count; i++)
-            {
-                if (kinds[i].Name == name)
-                {
-                    return i;
-                }
-            }
-
-            return -1;
         }
     }
 }

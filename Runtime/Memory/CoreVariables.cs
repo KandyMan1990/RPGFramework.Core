@@ -89,8 +89,9 @@ namespace RPGFramework.Core.Memory
         /// <summary>
         /// Every playable character the game has, a record each from a new game on: who the record is
         /// (<see cref="ROSTER_CHARACTER" />), whether they have joined (<see cref="ROSTER_JOINED" />), their HP
-        /// (<see cref="ROSTER_HP" />) and its maximum (<see cref="ROSTER_MAX_HP" />), and the game's own fields beside them
-        /// — a level, MP, whatever its menus and battles show. Its count is the game's.
+        /// (<see cref="ROSTER_HP" />) and its maximum (<see cref="ROSTER_MAX_HP" />), what they wear
+        /// (<see cref="ROSTER_EQUIPMENT" />), and the game's own fields beside them — a level, MP, whatever its menus and
+        /// battles show. Its count is the game's.
         /// </summary>
         public const string ROSTER = "Roster";
 
@@ -108,6 +109,12 @@ namespace RPGFramework.Core.Memory
         /// as it is or worked out from a level, equipment or anything else.
         /// </summary>
         public const string ROSTER_MAX_HP = "MaxHp";
+
+        /// <summary>
+        /// What a <see cref="ROSTER" /> record's character wears, an element per equipment slot in the equipment database's
+        /// order: the piece's name hash, zero for nothing. Its count is the game's slots.
+        /// </summary>
+        public const string ROSTER_EQUIPMENT = "Equipment";
 
         /// <summary>
         /// Who is in the party, in order: each element a <see cref="ROSTER" /> record's index, 255 for an empty slot, and
@@ -131,8 +138,15 @@ namespace RPGFramework.Core.Memory
         public const string INVENTORY_COUNT = "Count";
 
         /// <summary>
-        /// The most of one item an <see cref="INVENTORY" /> slot holds, the game's own limit, zero for none but the
-        /// count's width. Only its default is used.
+        /// The party's equipment not worn, a slot each as <see cref="INVENTORY" /> holds items, with the same fields: the
+        /// piece (<see cref="INVENTORY_ITEM" />), how many (<see cref="INVENTORY_COUNT" />), and the game's own fields
+        /// beside them. Its count is the game's.
+        /// </summary>
+        public const string EQUIPMENT_INVENTORY = "EquipmentInventory";
+
+        /// <summary>
+        /// The most of one item an <see cref="INVENTORY" /> slot, or of one piece an <see cref="EQUIPMENT_INVENTORY" />
+        /// slot, holds: the game's own limit, zero for none but the count's width. Only its default is used.
         /// </summary>
         public const string ITEM_COUNT_MAXIMUM = "ItemCountMaximum";
 
@@ -197,6 +211,7 @@ namespace RPGFramework.Core.Memory
         private const int ROSTER_COUNT        = 8;
         private const int INVENTORY_SLOTS     = 100;
         private const int ITEMS_IN_A_SLOT     = 100;
+        private const int EQUIPMENT_SLOTS     = 3;
 
         /// <summary>The party's size in a new map, which a game's map sets for itself; a package's record a slot is made at it.</summary>
         public const int PARTY_COUNT = 3;
@@ -219,14 +234,16 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(PARTY,                 MemoryBank.Persistent, VariableWidth.Byte,  PARTY_COUNT, "Who is in the party, in order: each a Roster record's index, 255 for an empty slot, slot 0 the leader. Its count is the game's party size, and its defaults a new game's party", EMPTY_PARTY_SLOT),
             new RequiredVariable(ROSTER, MemoryBank.Persistent, new[]
                                                                 {
-                                                                    new VariableRecordField(ROSTER_CHARACTER, VariableWidth.ULong, 1, 0),
-                                                                    new VariableRecordField(ROSTER_JOINED,    VariableWidth.Bool,  1, 0),
-                                                                    new VariableRecordField(ROSTER_HP,        VariableWidth.UInt,  1, 0),
-                                                                    new VariableRecordField(ROSTER_MAX_HP,    VariableWidth.UInt,  1, 0)
+                                                                    new VariableRecordField(ROSTER_CHARACTER, VariableWidth.ULong, 1,               0),
+                                                                    new VariableRecordField(ROSTER_JOINED,    VariableWidth.Bool,  1,               0),
+                                                                    new VariableRecordField(ROSTER_HP,        VariableWidth.UInt,  1,               0),
+                                                                    new VariableRecordField(ROSTER_MAX_HP,    VariableWidth.UInt,  1,               0),
+                                                                    new VariableRecordField(ROSTER_EQUIPMENT, VariableWidth.ULong, EQUIPMENT_SLOTS, 0)
                                                                 },
+                                 new[] { ROSTER_EQUIPMENT },
                                  ROSTER_COUNT,
                                  true,
-                                 "Every playable character, a record each: who it is, whether they have joined, their HP, 0 when knocked out, and its maximum, which the game keeps current, and the game's own fields beside them. Its count is the game's, and its defaults a new game's"),
+                                 "Every playable character, a record each: who it is, whether they have joined, their HP, 0 when knocked out, and its maximum, which the game keeps current, what they wear, a piece's name hash per equipment slot, and the game's own fields beside them. Its count and its equipment's are the game's, and its defaults a new game's"),
             new RequiredVariable(INVENTORY, MemoryBank.Persistent, new[]
                                                                    {
                                                                        new VariableRecordField(INVENTORY_ITEM,  VariableWidth.ULong,  1, 0),
@@ -235,7 +252,15 @@ namespace RPGFramework.Core.Memory
                                  INVENTORY_SLOTS,
                                  true,
                                  "The party's items, a slot each in the player's order: the item, as its name's hash, zero for an empty slot, and how many. Its count is the game's, and its defaults a new game's items"),
-            new RequiredVariable(ITEM_COUNT_MAXIMUM,    MemoryBank.Session,    VariableWidth.UShort, "The most of one item an inventory slot holds. Only its default is used: the game's own limit, zero for none", ITEMS_IN_A_SLOT),
+            new RequiredVariable(EQUIPMENT_INVENTORY, MemoryBank.Persistent, new[]
+                                                                             {
+                                                                                 new VariableRecordField(INVENTORY_ITEM,  VariableWidth.ULong,  1, 0),
+                                                                                 new VariableRecordField(INVENTORY_COUNT, VariableWidth.UShort, 1, 0)
+                                                                             },
+                                 INVENTORY_SLOTS,
+                                 true,
+                                 "The party's equipment not worn, a slot each: the piece, as its name's hash, zero for an empty slot, and how many. Its count is the game's, and its defaults a new game's equipment"),
+            new RequiredVariable(ITEM_COUNT_MAXIMUM,    MemoryBank.Session,    VariableWidth.UShort, "The most of one item, or one piece of equipment, an inventory slot holds. Only its default is used: the game's own limit, zero for none", ITEMS_IN_A_SLOT),
             new RequiredVariable(MESSAGE_SPEED_SLOWEST, MemoryBank.Session,    VariableWidth.Float, "The characters a second dialogue types at with the player's message speed at its slowest. Only its default is used: the game's own, above zero",                 VariableDefaults.FromFloat(22.5f)),
             new RequiredVariable(MESSAGE_SPEED_FASTEST, MemoryBank.Session,    VariableWidth.Float, "The characters a second dialogue types at with the player's message speed at its fastest. Only its default is used: the game's own, no slower than the slowest", VariableDefaults.FromFloat(52.5f)),
             new RequiredVariable(PRESS_FINISHES_TYPING, MemoryBank.Session,    VariableWidth.Bool,  "Whether a press finishes a message's typing early, up to its next wait, where a script has not said otherwise. Only its default is used: the game's policy, false to leave the typing to its speed"),

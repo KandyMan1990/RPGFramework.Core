@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
 using RPGFramework.Core.Memory;
-using RPGFramework.Hashing;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RPGFramework.Core.Editor
@@ -13,30 +10,13 @@ namespace RPGFramework.Core.Editor
     /// </summary>
     internal sealed class RosterCharacterDefaultField : IVariableDefaultField
     {
-        string IVariableDefaultField.VariableName => CoreVariables.ROSTER + "." + CoreVariables.ROSTER_CHARACTER;
+        string IVariableDefaultField.VariableName => VariablePath.Field(CoreVariables.ROSTER, CoreVariables.ROSTER_CHARACTER);
 
         VisualElement IVariableDefaultField.Create(ulong value, Action<ulong> write, IVariableValueContext context)
         {
-            IReadOnlyList<string> characters = ((ICharacterNames)new CharacterNames()).Names;
-            List<string>          names      = new List<string>(characters.Count + 1) { ProviderNames.NONE };
+            ICharacterNames characters = new CharacterNames();
 
-            for (int i = 0; i < characters.Count; i++)
-            {
-                names.Add(characters[i]);
-            }
-
-            int chosen = value == 0 ? 0 : ProviderNames.IndexOfHash(names, value);
-
-            DropdownField field = new DropdownField(CoreVariables.ROSTER_CHARACTER, names, Mathf.Max(0, chosen));
-
-            if (chosen < 0)
-            {
-                field.SetValueWithoutNotify(string.Empty);
-            }
-
-            field.RegisterValueChangedCallback(e => write(names.IndexOf(e.newValue) == 0 ? 0UL : Fnv1a64.Hash(e.newValue)));
-
-            return field;
+            return NameDropdown.Create(CoreVariables.ROSTER_CHARACTER, characters.Names, value, write);
         }
     }
 }

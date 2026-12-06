@@ -36,8 +36,8 @@ namespace RPGFramework.Core.Editor
                     continue;
                 }
 
-                IReadOnlyList<ItemKindEntry> kinds = database.Kinds;
-                IReadOnlyList<ItemEntry>     items = database.Items;
+                IReadOnlyList<KindEntry> kinds = database.Kinds;
+                IReadOnlyList<ItemEntry> items = database.Items;
 
                 for (int j = 0; j < kinds.Count; j++)
                 {

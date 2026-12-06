@@ -8,14 +8,14 @@ namespace RPGFramework.Core.Editor
     /// An icon's pixels as the project imports them, read back from the GPU so its texture need be neither readable nor
     /// uncompressed, and its source from its texture's dependency hash, which the file and its import settings change.
     /// </summary>
-    internal sealed class ItemIconEncoder : IItemIconEncoder
+    internal sealed class IconEncoder : IIconEncoder
     {
-        ulong IItemIconEncoder.SourceOf(Sprite icon)
+        ulong IIconEncoder.SourceOf(Sprite icon)
         {
             return Fnv1a64.Hash(IconSource(icon));
         }
 
-        byte[] IItemIconEncoder.EncodeToPng(Sprite icon)
+        byte[] IIconEncoder.EncodeToPng(Sprite icon)
         {
             Texture2D     source = icon.texture;
             Rect          rect   = icon.rect;
