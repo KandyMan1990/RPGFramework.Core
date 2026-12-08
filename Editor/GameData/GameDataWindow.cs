@@ -7,13 +7,13 @@ namespace RPGFramework.Core.Editor
     /// <summary>
     /// The game's data in one window, its tabs listed down its left as Project Settings lists its pages: every
     /// package's sections, and a game's own, found by type (<see cref="IGameDataSection" />). A tab's page is made the
-    /// first time it is shown, and edits are live, with Unity's Undo, as in the inspector.
+    /// first time it is shown, and edits are live, with Unity's Undo, as in the inspector. A section holding edits it has
+    /// not yet saved (<see cref="IGameDataSectionChanges" />) has the window ask before it closes.
     /// </summary>
     internal sealed class GameDataWindow : EditorWindow
     {
         private const string TITLE          = "Game Data";
         private const string SPLIT_KEY      = "GameDataSplit";
-        private const string KEY_SEPARATOR  = "/";
         private const float  TAB_LIST_WIDTH = 160f;
         private const float  TAB_HEIGHT     = 22f;
         private const float  PADDING        = 6f;
@@ -21,6 +21,7 @@ namespace RPGFramework.Core.Editor
         [SerializeField] private string m_Tab;
 
         private GameDataTab[]   m_Tabs;
+        private GameDataChanges m_Changes;
         private VisualElement[] m_Pages;
         private VisualElement   m_Content;
 
@@ -37,6 +38,7 @@ namespace RPGFramework.Core.Editor
         private void CreateGUI()
         {
             m_Tabs    = GameDataSections.Arrange(GameDataSections.Find());
+            m_Changes = new GameDataChanges(m_Tabs);
             m_Pages   = new VisualElement[m_Tabs.Length];
             m_Content = new VisualElement();
             m_Content.style.flexGrow = 1;
@@ -70,6 +72,37 @@ namespace RPGFramework.Core.Editor
             }
         }
 
+        // Polled rather than told, so a section needs nothing of the window to report its changes.
+        private void OnInspectorUpdate()
+        {
+            if (m_Changes != null)
+            {
+                hasUnsavedChanges = m_Changes.HasUnsavedChanges;
+            }
+        }
+
+        public override void SaveChanges()
+        {
+            m_Changes.SaveChanges();
+
+            hasUnsavedChanges = m_Changes.HasUnsavedChanges;
+        }
+
+        public override void DiscardChanges()
+        {
+            m_Changes.DiscardChanges();
+
+            hasUnsavedChanges = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (m_Changes != null)
+            {
+                m_Changes.DiscardChanges();
+            }
+        }
+
         private void ShowPage(int index)
         {
             if (index < 0)
@@ -81,7 +114,7 @@ namespace RPGFramework.Core.Editor
 
             if (m_Pages[index] == null)
             {
-                m_Pages[index] = MakePage(m_Tabs[index]);
+                m_Pages[index] = GameDataPages.Make(m_Tabs[index]);
                 m_Content.Add(m_Pages[index]);
             }
 
@@ -116,32 +149,5 @@ namespace RPGFramework.Core.Editor
 
             return label;
         }
-
-        private static VisualElement MakePage(GameDataTab tab)
-        {
-            ScrollView         page     = new ScrollView(ScrollViewMode.Vertical);
-            IGameDataSection[] sections = tab.Sections;
-
-            page.style.flexGrow = 1;
-
-            if (sections.Length == 1)
-            {
-                page.Add(sections[0].Create());
-                return page;
-            }
-
-            for (int i = 0; i < sections.Length; i++)
-            {
-                IGameDataSection section = sections[i];
-                Foldout          foldout = new Foldout { text = section.Title, value = true, viewDataKey = FoldoutKey(tab.Name, section.Title) };
-
-                foldout.Add(section.Create());
-                page.Add(foldout);
-            }
-
-            return page;
-        }
-
-        private static string FoldoutKey(string tab, string title) => TITLE + KEY_SEPARATOR + tab + KEY_SEPARATOR + title;
     }
 }

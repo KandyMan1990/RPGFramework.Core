@@ -645,19 +645,25 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 
 **RPG Framework › Game Data** holds the game's data in one window, its tabs listed down its left. Each tab shows the
 project's asset through the inspector it already has, so an edit there is the same as one in the Inspector, with
-Unity's Undo:
+Unity's Undo. Each package brings its own tabs, so you see those of the packages you have:
 
-| Tab | Asset |
-| --- | --- |
-| Variables | the Variable Map |
-| Characters | the Character Database |
-| Items | the Item Database |
-| Spells | the Spell Database |
-| Equipment | the Equipment Database |
-| Music | the Music Asset Provider |
-| Sound Effects | the SFX Asset Provider |
-| Text | the Localisation Master |
-| System | the System Sound Config, the Transition Config, the Transition Database, the Dialogue Window UI Provider and the Dialogue Text Styles |
+| Tab | Asset | Package |
+| --- | --- | --- |
+| Fields | the Field Designer: the fields, and each one's prefab, text, scripts and encounters | Field |
+| Variables | the Variable Map | Core |
+| Characters | the Character Database | Core |
+| Items | the Item Database | Core |
+| Spells | the Spell Database | Core |
+| Equipment | the Equipment Database | Core |
+| Enemies | the Enemy Database | Battle |
+| Enemy Groups | the Enemy Group Database | Battle |
+| Encounters | the Encounter Database (Battle), then the Encounter Config (Field) | Battle, Field |
+| Arenas | the Battle Arena Database | Battle |
+| Music | the Music Asset Provider | Core |
+| Sound Effects | the SFX Asset Provider | Core |
+| Text | the Localisation Master | Core |
+| System | the System Sound Config, the Transition Config, the Transition Database, the Dialogue Window UI Provider and the Dialogue Text Styles (Core); the Menu UI Provider and the Menu Transition Config (Menu); the Module Router Config (the module router); the Battle Audio Provider (Battle) | several |
+| Debug Room | a Scenario, picked from the project's, only with `ENABLE_RPG_FRAMEWORK_DEBUG` defined | Debug room |
 
 Where the project has none of an asset under `Assets`, its tab offers to create one; where it has several, a picker
 above the inspector chooses which to show. The window opens on the tab it was last on.
@@ -668,32 +674,40 @@ constructor has:
 
 ```csharp
 using RPGFramework.Core.Editor;
-using UnityEditor;
-using UnityEditor.UIElements;
 using UnityEngine.UIElements;
 
 internal sealed class CardRulesSection : IGameDataSection
 {
-    private const string PATH = "Assets/Data/Card Rules.asset";
+    private const string TITLE = "Card Rules";
 
     string IGameDataSection.Tab => "Cards";
 
-    int IGameDataSection.Order => 1500;
+    int IGameDataSection.Order => 1600;
 
-    string IGameDataSection.Title => "Card Rules";
+    string IGameDataSection.Title => TITLE;
 
     VisualElement IGameDataSection.Create()
     {
-        CardRules rules = AssetDatabase.LoadAssetAtPath<CardRules>(PATH);
+        IProjectAssetInspectorFactory inspectors = new ProjectAssetInspectorFactory();
 
-        return new InspectorElement(rules);
+        return inspectors.Create(typeof(CardRules), TITLE);
     }
 }
 ```
 
+`IProjectAssetInspectorFactory` makes what the framework's own tabs show — your project's asset of that type through its
+inspector, Create where there is none, a picker where there are several — and takes an internal type as readily as a
+public one. `Create` can return any element instead.
+
 Sections naming one tab share its page, each under its title, in `Order`; the tabs are listed in the order of their
 first sections. `GameDataTabs` names the framework's tabs and their orders, a hundred apart, so a section can go on
 System or sit between two tabs. A section's content is made the first time its tab is shown.
+
+- **A page scrolls**, unless its tab has one section marked **`[GameDataFillsTab]`**, which is given the tab's whole
+  height to lay itself out over, scrolling where it needs to, as the Fields tab is.
+- **A section holding edits it has not saved** — the Fields tab holds a field's prefab as a copy until you save it —
+  implements **`IGameDataSectionChanges`**: whether it has any, Save and Discard. The window asks before it closes with
+  any, as Unity asks of any window, and lets every such section go as it closes.
 
 ---
 

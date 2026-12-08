@@ -7,6 +7,12 @@ namespace RPGFramework.Core.Editor
     /// </summary>
     public static class GameDataTabs
     {
+        /// <summary>The fields: their prefabs, text, scripts and encounters.</summary>
+        public const string FIELDS = "Fields";
+
+        /// <summary>The order of the Fields tab's first section.</summary>
+        public const int FIELDS_ORDER = 100;
+
         /// <summary>The variable map.</summary>
         public const string VARIABLES = "Variables";
 
@@ -37,6 +43,30 @@ namespace RPGFramework.Core.Editor
         /// <summary>The order of the Equipment tab's first section.</summary>
         public const int EQUIPMENT_ORDER = 600;
 
+        /// <summary>The enemies a battle can hold.</summary>
+        public const string ENEMIES = "Enemies";
+
+        /// <summary>The order of the Enemies tab's first section.</summary>
+        public const int ENEMIES_ORDER = 700;
+
+        /// <summary>The groups of enemies a battle is fought against.</summary>
+        public const string ENEMY_GROUPS = "Enemy Groups";
+
+        /// <summary>The order of the Enemy Groups tab's first section.</summary>
+        public const int ENEMY_GROUPS_ORDER = 800;
+
+        /// <summary>The encounters a field or script starts, and how a field's random ones fall.</summary>
+        public const string ENCOUNTERS = "Encounters";
+
+        /// <summary>The order of the Encounters tab's first section.</summary>
+        public const int ENCOUNTERS_ORDER = 900;
+
+        /// <summary>The arenas battles are fought in.</summary>
+        public const string ARENAS = "Arenas";
+
+        /// <summary>The order of the Arenas tab's first section.</summary>
+        public const int ARENAS_ORDER = 1000;
+
         /// <summary>The songs.</summary>
         public const string MUSIC = "Music";
 
@@ -60,5 +90,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>The order of the System tab's first section.</summary>
         public const int SYSTEM_ORDER = 1400;
+
+        /// <summary>The debug room's scenarios, there only under its define.</summary>
+        public const string DEBUG_ROOM = "Debug Room";
+
+        /// <summary>The order of the Debug Room tab's first section.</summary>
+        public const int DEBUG_ROOM_ORDER = 1500;
     }
 }
