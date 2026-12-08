@@ -32,7 +32,6 @@ namespace RPGFramework.Core.Dialogue
 
         private readonly IDialogueWindowUIProvider m_DialogueWindowUIProvider;
         private readonly IMessageSpeedStore        m_MessageSpeedStore;
-        private readonly float                     m_WindowSpeed;
         private readonly DialogueTextStyles        m_TextStyles;
 
         private event Action m_OnCursorMoved;
@@ -62,7 +61,6 @@ namespace RPGFramework.Core.Dialogue
         {
             m_DialogueWindowUIProvider = uiProvider;
             m_MessageSpeedStore        = messageSpeedStore;
-            m_WindowSpeed              = uiProvider.WindowSpeed;
             m_TextStyles               = uiProvider.TextStyles;
             m_Choices                  = Array.Empty<Label>();
             m_ChoiceViews              = Array.Empty<DialogueTextView>();
@@ -94,7 +92,8 @@ namespace RPGFramework.Core.Dialogue
 
             float targetX  = m_Rect.x + (m_Rect.width  / 2f);
             float targetY  = m_Rect.y + (m_Rect.height / 2f);
-            float progress = 0f;
+            float seconds  = m_MessageSpeedStore.WindowSeconds;
+            float progress = StartProgress(seconds);
 
             while (progress < 1f)
             {
@@ -108,7 +107,7 @@ namespace RPGFramework.Core.Dialogue
                 m_UIInstance.style.width  = width;
                 m_UIInstance.style.height = height;
 
-                progress += Time.unscaledDeltaTime * m_WindowSpeed;
+                progress += Time.unscaledDeltaTime / seconds;
 
                 await Awaitable.NextFrameAsync();
             }
@@ -131,7 +130,8 @@ namespace RPGFramework.Core.Dialogue
 
             m_UIInstance.style.display = DisplayStyle.Flex;
 
-            float progress = 0f;
+            float seconds  = m_MessageSpeedStore.WindowSeconds;
+            float progress = StartProgress(seconds);
 
             while (progress < 1f)
             {
@@ -141,7 +141,7 @@ namespace RPGFramework.Core.Dialogue
                 m_UIInstance.style.width  = x;
                 m_UIInstance.style.height = y;
 
-                progress += Time.unscaledDeltaTime * m_WindowSpeed;
+                progress += Time.unscaledDeltaTime / seconds;
 
                 await Awaitable.NextFrameAsync();
             }
@@ -313,6 +313,13 @@ namespace RPGFramework.Core.Dialogue
         private static string SpeakerLine(DialoguePage dialoguePage)
         {
             return string.IsNullOrWhiteSpace(dialoguePage.SpeakerId) ? string.Empty : dialoguePage.SpeakerId + "\n";
+        }
+
+        // Starting at the end skips the animation, so a window of no seconds opens and closes at once rather than dividing
+        // by zero.
+        private static float StartProgress(float seconds)
+        {
+            return seconds > 0f ? 0f : 1f;
         }
 
         private VisualElement CloneWindow(VisualElement container)

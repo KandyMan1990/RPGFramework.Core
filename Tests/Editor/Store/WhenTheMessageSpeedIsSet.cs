@@ -6,8 +6,8 @@ using RPGFramework.Core.Store;
 namespace RPGFramework.Core.Tests.Store
 {
     /// <summary>
-    /// The player's message speed setting turned into characters a second, over a range of 22.5 to 52.5, and whether a
-    /// press finishes the typing, the game's policy, false by default.
+    /// The player's message speed setting turned into characters a second, over a range of 22.5 to 52.5, whether a press
+    /// finishes the typing, the game's policy, false by default, and the seconds a window takes to open, a quarter.
     /// </summary>
     internal sealed class WhenTheMessageSpeedIsSet
     {
@@ -21,7 +21,8 @@ namespace RPGFramework.Core.Tests.Store
         {
             TestVariableMap map = new TestVariableMap().Add(CoreVariables.MESSAGE_SPEED_SLOWEST, MemoryBank.Session, VariableWidth.Float, 0, VariableDefaults.FromFloat(22.5f))
                                                        .Add(CoreVariables.MESSAGE_SPEED_FASTEST, MemoryBank.Session, VariableWidth.Float, 4, VariableDefaults.FromFloat(52.5f))
-                                                       .Add(CoreVariables.PRESS_FINISHES_TYPING, MemoryBank.Session, VariableWidth.Bool,  PRESS_FINISHES_TYPING, 0);
+                                                       .Add(CoreVariables.PRESS_FINISHES_TYPING, MemoryBank.Session, VariableWidth.Bool,  PRESS_FINISHES_TYPING, 0)
+                                                       .Add(CoreVariables.MESSAGE_WINDOW_SECONDS, MemoryBank.Session, VariableWidth.Float, 12, VariableDefaults.FromFloat(0.25f));
 
             m_Memory = TestMemory.Make(16);
 
@@ -60,6 +61,12 @@ namespace RPGFramework.Core.Tests.Store
             ((IMemoryService)m_Memory).WriteBool(MemoryBank.Session, PRESS_FINISHES_TYPING, true);
 
             Assert.IsTrue(m_Store.PressFinishesTyping);
+        }
+
+        [Test]
+        public void ThenAWindowTakesTheGamesSeconds()
+        {
+            Assert.AreEqual(0.25f, m_Store.WindowSeconds);
         }
     }
 }

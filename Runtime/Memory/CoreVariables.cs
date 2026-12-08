@@ -192,6 +192,12 @@ namespace RPGFramework.Core.Memory
         public const string PRESS_FINISHES_TYPING = "PressFinishesTyping";
 
         /// <summary>
+        /// The seconds a dialogue window takes to open, and to close, zero for at once: the game's own. Only its default
+        /// is used, so every new game and load takes the current build's.
+        /// </summary>
+        public const string MESSAGE_WINDOW_SECONDS = "MessageWindowSeconds";
+
+        /// <summary>
         /// The player's own bindings, as the Input System's overrides: each record a binding's id and the control it is
         /// bound to instead, an empty id an unused record. Written by <c>IInputRebindingService</c>.
         /// </summary>
@@ -264,6 +270,7 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(MESSAGE_SPEED_SLOWEST, MemoryBank.Session,    VariableWidth.Float, "The characters a second dialogue types at with the player's message speed at its slowest. Only its default is used: the game's own, above zero",                 VariableDefaults.FromFloat(22.5f)),
             new RequiredVariable(MESSAGE_SPEED_FASTEST, MemoryBank.Session,    VariableWidth.Float, "The characters a second dialogue types at with the player's message speed at its fastest. Only its default is used: the game's own, no slower than the slowest", VariableDefaults.FromFloat(52.5f)),
             new RequiredVariable(PRESS_FINISHES_TYPING, MemoryBank.Session,    VariableWidth.Bool,  "Whether a press finishes a message's typing early, up to its next wait, where a script has not said otherwise. Only its default is used: the game's policy, false to leave the typing to its speed"),
+            new RequiredVariable(MESSAGE_WINDOW_SECONDS, MemoryBank.Session,   VariableWidth.Float, "The seconds a dialogue window takes to open, and to close. Only its default is used: the game's own, zero for at once",                                          VariableDefaults.FromFloat(0.25f)),
             new RequiredVariable(LANGUAGE,              MemoryBank.Settings,   VariableWidth.ULong, "The language the player chose, as its name's hash. Leave its default at zero, which asks the player on a first launch"),
             new RequiredVariable(MUSIC_VOLUME,          MemoryBank.Settings,   VariableWidth.Float, "The player's music volume, 0 to 1. Its default is a first launch's",                                                        VariableDefaults.FromFloat(1f)),
             new RequiredVariable(SFX_VOLUME,            MemoryBank.Settings,   VariableWidth.Float, "The player's sound effects' volume, 0 to 1. Its default is a first launch's",                                               VariableDefaults.FromFloat(1f)),

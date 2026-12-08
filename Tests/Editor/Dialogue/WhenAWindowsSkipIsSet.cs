@@ -64,14 +64,14 @@ namespace RPGFramework.Core.Tests.Dialogue
 
             bool IMessageSpeedStore.PressFinishesTyping => PressFinishesTyping;
 
+            float IMessageSpeedStore.WindowSeconds => 0f;
+
             float IMessageSpeedStore.GetCharactersPerSecond(float messageSpeed) => 40f;
         }
 
         private sealed class Provider : IDialogueWindowUIProvider
         {
             VisualTreeAsset IDialogueWindowUIProvider.Get<T>() => null;
-
-            float IDialogueWindowUIProvider.WindowSpeed => 1f;
 
             DialogueTextStyles IDialogueWindowUIProvider.TextStyles => null;
         }

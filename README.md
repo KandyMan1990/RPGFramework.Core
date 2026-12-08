@@ -159,8 +159,9 @@ Core requires these:
 | `ItemCountMaximum` | Session | the most of one item, or of one piece of equipment, a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
 | `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
-| `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.43 and 52.34 as added, the slowest above zero and no faster than the fastest |
+| `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.5 and 52.5 as added, the slowest above zero and no faster than the fastest |
 | `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
+| `MessageWindowSeconds` | Session | the seconds a dialogue window takes to open, and to close, zero for at once; only its default is used, 0.25 as added, and not below zero |
 | `Language` | Settings | the language the player chose, as its name's hash; leave its default at zero, which asks on a first launch |
 | `MusicVolume` | Settings | the player's music volume, 0 to 1, under which every song plays at its `SongVolume` |
 | `SfxVolume` | Settings | the player's sound effects' volume, 0 to 1 |
@@ -576,7 +577,8 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 - **Name a style for what a thing is**, such as a location or a key item, rather than giving it a colour. Recolouring
   every location is then one edit.
 - **Windows have styles**, spoken, thought or transparent, and type at the player's message speed, within the range
-  your variable map sets (`MessageSpeedSlowest`, `MessageSpeedFastest`).
+  your variable map sets (`MessageSpeedSlowest`, `MessageSpeedFastest`). They open and close in the time it sets,
+  `MessageWindowSeconds`, zero for windows that appear and go at once.
 - **A press finishes the typing only where your game says**, `PressFinishesTyping`, and then only up to the next
   `{Wait}`, which counts down whatever is pressed. A module can say otherwise for a window with
   `IDialogueWindow.SetMessageSkip` — `GamesChoice`, `OnPress` or `Never` — as the field does for a channel. A window the

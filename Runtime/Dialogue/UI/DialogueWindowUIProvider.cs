@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RPGFramework.Core.Dialogue.UI
@@ -6,7 +6,6 @@ namespace RPGFramework.Core.Dialogue.UI
     [CreateAssetMenu(menuName = "RPG Framework/Dialogue/Dialogue Window UI Provider", fileName = "Dialogue Window UI Provider")]
     public sealed class DialogueWindowUIProvider : ScriptableObject, IDialogueWindowUIProvider
     {
-        [SerializeField] private float           m_WindowSpeed;
         [SerializeField] private VisualTreeAsset m_DialogueWindow;
 
         [Tooltip("The named styles dialogue can use, such as {Location}secret cave{/Location}")]
@@ -35,8 +34,6 @@ namespace RPGFramework.Core.Dialogue.UI
             return asset;
         }
         */
-
-        float IDialogueWindowUIProvider.WindowSpeed => m_WindowSpeed;
 
         DialogueTextStyles IDialogueWindowUIProvider.TextStyles => m_TextStyles;
     }
