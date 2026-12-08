@@ -639,6 +639,62 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 
 ---
 
+## The Game Data window
+
+**RPG Framework › Game Data** holds the game's data in one window, its tabs listed down its left. Each tab shows the
+project's asset through the inspector it already has, so an edit there is the same as one in the Inspector, with
+Unity's Undo:
+
+| Tab | Asset |
+| --- | --- |
+| Variables | the Variable Map |
+| Characters | the Character Database |
+| Items | the Item Database |
+| Spells | the Spell Database |
+| Equipment | the Equipment Database |
+| Music | the Music Asset Provider |
+| Sound Effects | the SFX Asset Provider |
+| Text | the Localisation Master |
+| System | the System Sound Config, the Transition Config, the Transition Database, the Dialogue Window UI Provider and the Dialogue Text Styles |
+
+Where the project has none of an asset under `Assets`, its tab offers to create one; where it has several, a picker
+above the inspector chooses which to show. The window opens on the tab it was last on.
+
+**A tab of your own, or a section on one of the framework's**, is a class implementing `IGameDataSection` in an editor
+assembly. The window finds it by type, so it needs a public parameterless constructor, as a class without a
+constructor has:
+
+```csharp
+using RPGFramework.Core.Editor;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine.UIElements;
+
+internal sealed class CardRulesSection : IGameDataSection
+{
+    private const string PATH = "Assets/Data/Card Rules.asset";
+
+    string IGameDataSection.Tab => "Cards";
+
+    int IGameDataSection.Order => 1500;
+
+    string IGameDataSection.Title => "Card Rules";
+
+    VisualElement IGameDataSection.Create()
+    {
+        CardRules rules = AssetDatabase.LoadAssetAtPath<CardRules>(PATH);
+
+        return new InspectorElement(rules);
+    }
+}
+```
+
+Sections naming one tab share its page, each under its title, in `Order`; the tabs are listed in the order of their
+first sections. `GameDataTabs` names the framework's tabs and their orders, a hundred apart, so a section can go on
+System or sit between two tabs. A section's content is made the first time its tab is shown.
+
+---
+
 ## Tests
 
 Core's tests are in `Tests/Editor`, on Unity's Test Framework. They compile only in a project that lists Core as
