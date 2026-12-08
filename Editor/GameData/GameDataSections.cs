@@ -93,7 +93,8 @@ namespace RPGFramework.Core.Editor
             return tabs;
         }
 
-        private static bool CanMake(Type type) => !type.IsAbstract && !type.IsInterface && !type.ContainsGenericParameters && type.GetConstructor(Type.EmptyTypes) != null;
+        /// <summary>Whether the window can make one of the type: a class with a public parameterless constructor.</summary>
+        internal static bool CanMake(Type type) => !type.IsAbstract && !type.IsInterface && !type.ContainsGenericParameters && type.GetConstructor(Type.EmptyTypes) != null;
 
         private static int Compare(IGameDataSection a, IGameDataSection b)
         {

@@ -89,10 +89,9 @@ namespace RPGFramework.Core.Editor
 
         private void Create()
         {
-            if (m_Assets.Create(m_Type, m_Title))
-            {
-                Refresh();
-            }
+            m_Assets.Create(m_Type, m_Title);
+
+            Refresh();
         }
 
         private void Refresh()

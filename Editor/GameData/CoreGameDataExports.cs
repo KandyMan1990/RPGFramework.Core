@@ -1,0 +1,195 @@
+using System;
+using RPGFramework.Audio.Music;
+using RPGFramework.Audio.Sfx;
+using RPGFramework.Localisation.Editor;
+using UnityEngine;
+
+namespace RPGFramework.Core.Editor
+{
+    internal sealed class TextFilesExport : IGameDataExport
+    {
+        private const string TITLE = "Localisation Master";
+
+        private readonly ILocalisationFiles m_Files;
+        private readonly IProjectAssets     m_Assets;
+
+        public TextFilesExport()
+        {
+            m_Files  = new LocalisationFiles();
+            m_Assets = new ProjectAssets();
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.TEXT;
+
+        int IGameDataExport.Order => GameDataExportOrder.TEXT;
+
+        string[] IGameDataExport.Problems
+        {
+            get
+            {
+                string[] paths = m_Assets.PathsOf(m_Files.MasterType);
+
+                if (paths.Length == 0)
+                {
+                    return Array.Empty<string>();
+                }
+
+                if (paths.Length > 1)
+                {
+                    return new[] { $"{paths.Length} {TITLE}s in the project ({string.Join(", ", paths)}), where a game has one" };
+                }
+
+                return m_Files.GenerateProblems(Master(paths[0]));
+            }
+        }
+
+        bool IGameDataExport.IsExported
+        {
+            get
+            {
+                string[] paths = m_Assets.PathsOf(m_Files.MasterType);
+
+                if (paths.Length == 0)
+                {
+                    return true;
+                }
+
+                return paths.Length == 1 && m_Files.IsGenerated(Master(paths[0]));
+            }
+        }
+
+        bool IGameDataExport.Export()
+        {
+            string[] paths = m_Assets.PathsOf(m_Files.MasterType);
+
+            return paths.Length == 1 && m_Files.Generate(Master(paths[0]));
+        }
+
+        private ScriptableObject Master(string path) => (ScriptableObject)m_Assets.Load(path, m_Files.MasterType);
+    }
+
+    internal sealed class ItemFileExport : IGameDataExport
+    {
+        private readonly DatabaseFileExport<ItemDatabaseAsset> m_File;
+
+        public ItemFileExport()
+        {
+            m_File = new DatabaseFileExport<ItemDatabaseAsset>(ItemExport.TITLE, ItemExport.FILE_PATH, ItemExport.Problems, ItemExport.IsExported, ItemExport.Export);
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.ITEMS;
+
+        int IGameDataExport.Order => GameDataExportOrder.ITEMS;
+
+        string[] IGameDataExport.Problems => m_File.Problems;
+
+        bool IGameDataExport.IsExported => m_File.IsExported;
+
+        bool IGameDataExport.Export()
+        {
+            m_File.Export();
+
+            return false;
+        }
+    }
+
+    internal sealed class SpellFileExport : IGameDataExport
+    {
+        private readonly DatabaseFileExport<SpellDatabaseAsset> m_File;
+
+        public SpellFileExport()
+        {
+            m_File = new DatabaseFileExport<SpellDatabaseAsset>(SpellExport.TITLE, SpellExport.FILE_PATH, SpellExport.Problems, SpellExport.IsExported, SpellExport.Export);
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.SPELLS;
+
+        int IGameDataExport.Order => GameDataExportOrder.SPELLS;
+
+        string[] IGameDataExport.Problems => m_File.Problems;
+
+        bool IGameDataExport.IsExported => m_File.IsExported;
+
+        bool IGameDataExport.Export()
+        {
+            m_File.Export();
+
+            return false;
+        }
+    }
+
+    internal sealed class EquipmentFileExport : IGameDataExport
+    {
+        private readonly DatabaseFileExport<EquipmentDatabaseAsset> m_File;
+
+        public EquipmentFileExport()
+        {
+            m_File = new DatabaseFileExport<EquipmentDatabaseAsset>(EquipmentExport.TITLE, EquipmentExport.FILE_PATH, EquipmentExport.ProjectProblems, EquipmentExport.IsExported, EquipmentExport.Export);
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.EQUIPMENT;
+
+        int IGameDataExport.Order => GameDataExportOrder.EQUIPMENT;
+
+        string[] IGameDataExport.Problems => m_File.Problems;
+
+        bool IGameDataExport.IsExported => m_File.IsExported;
+
+        bool IGameDataExport.Export()
+        {
+            m_File.Export();
+
+            return false;
+        }
+    }
+
+    internal sealed class MusicBundlesExport : IGameDataExport
+    {
+        private readonly AudioBundleExport m_Bundles;
+
+        public MusicBundlesExport()
+        {
+            m_Bundles = new AudioBundleExport(typeof(MusicAssetProvider), "Music Asset Provider");
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.MUSIC;
+
+        int IGameDataExport.Order => GameDataExportOrder.MUSIC;
+
+        string[] IGameDataExport.Problems => m_Bundles.Problems;
+
+        bool IGameDataExport.IsExported => m_Bundles.IsExported;
+
+        bool IGameDataExport.Export()
+        {
+            m_Bundles.Export();
+
+            return false;
+        }
+    }
+
+    internal sealed class SoundEffectBundlesExport : IGameDataExport
+    {
+        private readonly AudioBundleExport m_Bundles;
+
+        public SoundEffectBundlesExport()
+        {
+            m_Bundles = new AudioBundleExport(typeof(SfxAssetProvider), "SFX Asset Provider");
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.SOUND_EFFECTS;
+
+        int IGameDataExport.Order => GameDataExportOrder.SOUND_EFFECTS;
+
+        string[] IGameDataExport.Problems => m_Bundles.Problems;
+
+        bool IGameDataExport.IsExported => m_Bundles.IsExported;
+
+        bool IGameDataExport.Export()
+        {
+            m_Bundles.Export();
+
+            return false;
+        }
+    }
+}

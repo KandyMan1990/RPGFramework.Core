@@ -13,9 +13,9 @@ namespace RPGFramework.Core.Editor
         Object Load(string path, Type type);
 
         /// <summary>
-        /// Asks where under <c>Assets</c> to save a new asset of this type, called <paramref name="title" /> to the
-        /// author, and creates it there; false if the author cancels.
+        /// Creates a new asset of this type in <c>Assets/RPG Framework</c>, or its <c>Editor</c> folder where the type's
+        /// assembly is an editor one, named as its create menu names it, or <paramref name="title" /> where it has none.
         /// </summary>
-        bool Create(Type type, string title);
+        void Create(Type type, string title);
     }
 }

@@ -3,6 +3,7 @@
     "rootNamespace": "RPGFramework.Core.Editor",
     "references": [
         "RPGFramework.Audio",
+        "RPGFramework.Audio.Editor",
         "RPGFramework.Core",
         "RPGFramework.Core.SharedTypes",
         "RPGFramework.Hashing",

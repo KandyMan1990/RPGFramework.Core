@@ -665,8 +665,11 @@ Unity's Undo. Each package brings its own tabs, so you see those of the packages
 | System | the System Sound Config, the Transition Config, the Transition Database, the Dialogue Window UI Provider and the Dialogue Text Styles (Core); the Menu UI Provider and the Menu Transition Config (Menu); the Module Router Config (the module router); the Battle Audio Provider (Battle) | several |
 | Debug Room | a Scenario, picked from the project's, only with `ENABLE_RPG_FRAMEWORK_DEBUG` defined | Debug room |
 
-Where the project has none of an asset under `Assets`, its tab offers to create one; where it has several, a picker
-above the inspector chooses which to show. The window opens on the tab it was last on.
+Where the project has none of an asset under `Assets`, its tab offers to create one, named as its create menu names it:
+in `Assets/RPG Framework` where a player build can load it, such as the Variable Map, and in
+`Assets/RPG Framework/Editor` where its type is an editor assembly's, as the Item Database's is; where it has several, a
+picker above the inspector chooses which to show. An asset is found by its type wherever it is, so one moved elsewhere,
+or a sample's, is still the project's. The window opens on the tab it was last on.
 
 **A tab of your own, or a section on one of the framework's**, is a class implementing `IGameDataSection` in an editor
 assembly. The window finds it by type, so it needs a public parameterless constructor, as a class without a
@@ -697,7 +700,14 @@ internal sealed class CardRulesSection : IGameDataSection
 
 `IProjectAssetInspectorFactory` makes what the framework's own tabs show — your project's asset of that type through its
 inspector, Create where there is none, a picker where there are several — and takes an internal type as readily as a
-public one. `Create` can return any element instead.
+public one. `Create` can return any element instead; a section that shows more than an asset's inspector, as the
+Fields tab does, creates its asset where the window would through `IProjectAssetFactory`:
+
+```csharp
+IProjectAssetFactory assets = new ProjectAssetFactory();
+
+assets.Create(typeof(CardRules), TITLE);
+```
 
 Sections naming one tab share its page, each under its title, in `Order`; the tabs are listed in the order of their
 first sections. `GameDataTabs` names the framework's tabs and their orders, a hundred apart, so a section can go on
@@ -708,6 +718,57 @@ System or sit between two tabs. A section's content is made the first time its t
 - **A section holding edits it has not saved** — the Fields tab holds a field's prefab as a copy until you save it —
   implements **`IGameDataSectionChanges`**: whether it has any, Save and Discard. The window asks before it closes with
   any, as Unity asks of any window, and lets every such section go as it closes.
+
+### Exporting
+
+What a player reads is written from the data by exports. The window's toolbar runs them: **Export** runs the shown
+tab's, **Export All** every tab's, in this order, as the fields' checks read every other tab's names:
+
+| Tab | What its export writes |
+| --- | --- |
+| Text | the `.locbin` files, the manifest and any keys classes, from the master's last Pull (Generate files) |
+| Items, Spells, Equipment | the database's file in `StreamingAssets` |
+| Music, Sound Effects | a bundle per song or sound, once the project reads them from bundles: build them first with the provider's Build bundles |
+| Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
+| Fields | `FieldDatabase.cs` and a bundle per field, its scripts compiled into it |
+
+- **One refused leaves the rest to run.** An export reports what stops it before it runs — a database's problems, no
+  folder for a script — and the console lists each refused export's problems.
+- **A generated script is compiled once every export has run**, and only when one was written, as building bundles in
+  the same call would drop the compile its write started.
+- **The arena and field scripts go where their assets say**: the arena database's Script Folder and Script Namespace,
+  and the same two beside the Field Designer's list of fields, set once.
+- **Edits the Fields tab holds unsaved** are offered a save first, as an export reads what is saved.
+- **A tab whose data has changed since its export** is marked with a dot in the list, where its export can tell: a
+  database edited, a song added, a variable moved since the fields were exported.
+
+**An export of your own** is a class implementing `IGameDataExport` in an editor assembly, found as a section is:
+
+```csharp
+using System;
+using RPGFramework.Core.Editor;
+
+internal sealed class CardRulesExport : IGameDataExport
+{
+    string IGameDataExport.Tab => "Cards";
+
+    int IGameDataExport.Order => GameDataExportOrder.FIELDS - 50;
+
+    string[] IGameDataExport.Problems => Array.Empty<string>();
+
+    bool IGameDataExport.IsExported => CardRulesFile.IsCurrent();
+
+    bool IGameDataExport.Export()
+    {
+        CardRulesFile.Write();
+
+        return false;
+    }
+}
+```
+
+`Export` returns whether it wrote a script, so the window knows to compile. `GameDataExportOrder` names the framework's
+exports' places, a hundred apart; an export whose checks read the fields' names goes after them.
 
 ---
 

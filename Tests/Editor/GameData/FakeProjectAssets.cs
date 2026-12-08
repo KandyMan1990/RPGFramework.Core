@@ -20,6 +20,8 @@ namespace RPGFramework.Core.Tests.GameData
 
         Object IProjectAssets.Load(string path, Type type) => m_Assets[Array.IndexOf(m_Paths, path)];
 
-        bool IProjectAssets.Create(Type type, string title) => false;
+        void IProjectAssets.Create(Type type, string title)
+        {
+        }
     }
 }

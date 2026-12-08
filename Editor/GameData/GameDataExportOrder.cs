@@ -1,0 +1,34 @@
+namespace RPGFramework.Core.Editor
+{
+    /// <summary>
+    /// The framework's exports' places in Export All, as an <see cref="IGameDataExport" /> gives its
+    /// <see cref="IGameDataExport.Order" />. The text comes first and the fields last, as their checks read every other
+    /// tab's names. They are a hundred apart, so a game's export can sit between two.
+    /// </summary>
+    public static class GameDataExportOrder
+    {
+        /// <summary>The text's files and keys classes.</summary>
+        public const int TEXT = 100;
+
+        /// <summary>The item database's file.</summary>
+        public const int ITEMS = 200;
+
+        /// <summary>The spell database's file.</summary>
+        public const int SPELLS = 300;
+
+        /// <summary>The equipment database's file.</summary>
+        public const int EQUIPMENT = 400;
+
+        /// <summary>The songs' bundles.</summary>
+        public const int MUSIC = 500;
+
+        /// <summary>The sound effects' bundles.</summary>
+        public const int SOUND_EFFECTS = 600;
+
+        /// <summary>The arenas' database script and bundles.</summary>
+        public const int ARENAS = 700;
+
+        /// <summary>The fields' database script and bundles.</summary>
+        public const int FIELDS = 800;
+    }
+}
