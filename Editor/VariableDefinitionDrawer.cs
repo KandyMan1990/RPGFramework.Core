@@ -419,9 +419,6 @@ namespace RPGFramework.Core.Editor
 
         private static VisualElement BuildRecord(SerializedProperty variable, SerializedProperty fields, SerializedProperty elementDefaults, int record, int count, SortedSet<int> records, Action rebuild)
         {
-            string                variableName = variable.FindPropertyRelative(NAME).stringValue;
-            IVariableValueContext context      = new MapDefaults(variable.serializedObject);
-
             VisualElement box    = MakeBox();
             VisualElement header = MakeRow();
 
@@ -454,7 +451,22 @@ namespace RPGFramework.Core.Editor
 
             box.Add(header);
 
-            IListedVariablePaths listed = new ListedVariablePaths();
+            AddRecordFields(box, variable, record);
+
+            return box;
+        }
+
+        /// <summary>
+        /// Adds one record's fields to <paramref name="box" /> as the map's inspector draws them, each value writing that
+        /// record's own default.
+        /// </summary>
+        internal static void AddRecordFields(VisualElement box, SerializedProperty variable, int record)
+        {
+            string                variableName    = variable.FindPropertyRelative(NAME).stringValue;
+            SerializedProperty    fields          = variable.FindPropertyRelative(FIELDS);
+            SerializedProperty    elementDefaults = variable.FindPropertyRelative(ELEMENT_DEFAULTS);
+            IVariableValueContext context         = new MapDefaults(variable.serializedObject);
+            IListedVariablePaths  listed          = new ListedVariablePaths();
 
             for (int i = 0; i < fields.arraySize; i++)
             {
@@ -479,8 +491,44 @@ namespace RPGFramework.Core.Editor
                     box.Add(value);
                 }
             }
+        }
 
-            return box;
+        /// <summary>The record whose own default for a field's first element is <paramref name="value" />; -1 where none's is.</summary>
+        internal static int RecordStartingAt(SerializedProperty variable, string field, ulong value)
+        {
+            SerializedProperty elementDefaults = variable.FindPropertyRelative(ELEMENT_DEFAULTS);
+
+            for (int i = 0; i < elementDefaults.arraySize; i++)
+            {
+                SerializedProperty entry = elementDefaults.GetArrayElementAtIndex(i);
+
+                if (entry.FindPropertyRelative(ELEMENT_FIELD).stringValue == field &&
+                    entry.FindPropertyRelative(FIELD_INDEX).intValue      == 0 &&
+                    entry.FindPropertyRelative(ELEMENT_VALUE).ulongValue  == value)
+                {
+                    return entry.FindPropertyRelative(ELEMENT_INDEX).intValue;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>The map's variable by its name; null where it has none.</summary>
+        internal static SerializedProperty FindVariable(SerializedObject map, string name)
+        {
+            SerializedProperty variables = map.FindProperty(VariableMapAsset.VARIABLES);
+
+            for (int i = 0; i < variables.arraySize; i++)
+            {
+                SerializedProperty variable = variables.GetArrayElementAtIndex(i);
+
+                if (variable.FindPropertyRelative(NAME).stringValue == name)
+                {
+                    return variable;
+                }
+            }
+
+            return null;
         }
 
         private static void AddRecord(SerializedProperty fields, SerializedProperty elementDefaults, int record, Action rebuild)

@@ -8,8 +8,8 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// A sound effect's name hash, chosen by name from the project's sound effect providers; None is zero, and a hash
-    /// no sound has any more shows blank.
+    /// A sound effect's name hash, chosen by name from the project's sound effect providers, with Play and Stop beside
+    /// it; None is zero, and a hash no sound has any more shows blank.
     /// </summary>
     [CustomPropertyDrawer(typeof(SoundNameAttribute))]
     internal sealed class SoundNameDrawer : PropertyDrawer
@@ -36,7 +36,9 @@ namespace RPGFramework.Core.Editor
                 property.serializedObject.ApplyModifiedProperties();
             });
 
-            return field;
+            IAudioPreview preview = new AudioPreview();
+
+            return preview.WithPlay(field, () => field.value, false);
         }
     }
 }

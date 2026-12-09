@@ -128,6 +128,8 @@ namespace RPGFramework.Core.Memory
         }
 
 #if UNITY_EDITOR
+        internal const string VARIABLES = nameof(m_Variables);
+
         private void OnValidate()
         {
             m_ByName = null;

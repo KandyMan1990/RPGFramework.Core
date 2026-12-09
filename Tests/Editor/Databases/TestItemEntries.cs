@@ -31,7 +31,7 @@ namespace RPGFramework.Core.Tests.Databases
         }
 
         internal static EntryListView List(SerializedObject database, IClipboard clipboard, IConfirmDialog dialog, Func<string, string[]> namedBy)
-            => new EntryListView(database, ItemDatabaseAsset.ITEMS, ItemEntry.NAME, NEW_NAME, namedBy, clipboard, dialog);
+            => new EntryListView(new SerializedEntries(database, ItemDatabaseAsset.ITEMS, ItemEntry.NAME, NEW_NAME, namedBy, null), clipboard, dialog);
 
         internal static string KindOf(string name) => name + "Kind";
 

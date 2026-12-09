@@ -15,6 +15,8 @@ namespace RPGFramework.Core.Dialogue
         [SerializeField] private DialogueTextStyle[] m_Styles = Array.Empty<DialogueTextStyle>();
 
 #if UNITY_EDITOR
+        internal const string STYLES = nameof(m_Styles);
+
         internal IReadOnlyList<DialogueTextStyle> Styles => m_Styles;
 #endif
 
@@ -57,6 +59,10 @@ namespace RPGFramework.Core.Dialogue
         [Tooltip("Flash the text, to draw the eye to something such as a new objective.")]
         [SerializeField] private bool m_Blink;
 
+#if UNITY_EDITOR
+        internal const string NAME = nameof(m_Name);
+
+#endif
         internal string Name   => m_Name;
         internal Color  Colour => m_Colour;
         internal bool   Blink  => m_Blink;

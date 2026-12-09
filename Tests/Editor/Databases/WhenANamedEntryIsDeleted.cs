@@ -24,7 +24,7 @@ namespace RPGFramework.Core.Tests.Databases
             EntryListView list = TestItemEntries.List(m_Database, new FakeClipboard(), m_Dialog, NamedBy);
 
             list.Choose(0);
-            list.Delete();
+            list.Remove();
         }
 
         [TearDown]

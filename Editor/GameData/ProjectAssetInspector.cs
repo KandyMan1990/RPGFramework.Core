@@ -15,25 +15,38 @@ namespace RPGFramework.Core.Editor
         private const string FOLDER_SEPARATOR = "/";
         private const string SHOWN_SEPARATOR  = " › ";
 
-        private readonly Type           m_Type;
-        private readonly string         m_Title;
-        private readonly IProjectAssets m_Assets;
-        private readonly VisualElement  m_Inspector;
+        private readonly Type                                    m_Type;
+        private readonly string                                  m_Title;
+        private readonly IProjectAssets                          m_Assets;
+        private readonly Func<UnityEngine.Object, VisualElement> m_Content;
+        private readonly VisualElement                           m_Inspector;
 
         private string[] m_Paths;
         private string   m_Chosen;
 
         /// <param name="type">The asset's type, internal or not.</param>
         /// <param name="title">What the author calls it: Item Database.</param>
-        internal ProjectAssetInspector(Type type, string title) : this(type, title, new ProjectAssets())
+        internal ProjectAssetInspector(Type type, string title) : this(type, title, new ProjectAssets(), null)
         {
         }
 
-        internal ProjectAssetInspector(Type type, string title, IProjectAssets assets)
+        /// <param name="type">The asset's type, internal or not.</param>
+        /// <param name="title">What the author calls it: Music Asset Provider.</param>
+        /// <param name="content">What the asset shows in place of its own inspector.</param>
+        internal ProjectAssetInspector(Type type, string title, Func<UnityEngine.Object, VisualElement> content) : this(type, title, new ProjectAssets(), content)
+        {
+        }
+
+        internal ProjectAssetInspector(Type type, string title, IProjectAssets assets) : this(type, title, assets, null)
+        {
+        }
+
+        private ProjectAssetInspector(Type type, string title, IProjectAssets assets, Func<UnityEngine.Object, VisualElement> content)
         {
             m_Type      = type;
             m_Title     = title;
             m_Assets    = assets;
+            m_Content   = content ?? (asset => new InspectorElement(asset));
             m_Inspector = new VisualElement();
             m_Paths     = assets.PathsOf(type);
             m_Chosen    = null;
@@ -78,7 +91,7 @@ namespace RPGFramework.Core.Editor
         private void ShowChosen()
         {
             m_Inspector.Clear();
-            m_Inspector.Add(new InspectorElement(m_Assets.Load(m_Chosen, m_Type)));
+            m_Inspector.Add(m_Content(m_Assets.Load(m_Chosen, m_Type)));
         }
 
         private void Choose(string path)

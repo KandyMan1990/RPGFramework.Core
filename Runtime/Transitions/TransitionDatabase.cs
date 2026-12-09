@@ -23,6 +23,8 @@ namespace RPGFramework.Core.Transitions
         private Dictionary<ulong, TransitionAsset> m_ByNameHash;
 
 #if UNITY_EDITOR
+        internal const string TRANSITIONS = nameof(m_Transitions);
+
         /// <summary>Every transition it holds, for an editor offering their names.</summary>
         public IReadOnlyList<TransitionAsset> Transitions => m_Transitions;
 

@@ -86,7 +86,7 @@ namespace RPGFramework.Core.Editor
 
         string IGameDataSection.Title => TITLE;
 
-        VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(MusicAssetProvider), TITLE);
+        VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(MusicAssetProvider), TITLE, AudioListInspector.Create);
     }
 
     internal sealed class SoundEffectsSection : IGameDataSection
@@ -99,7 +99,7 @@ namespace RPGFramework.Core.Editor
 
         string IGameDataSection.Title => TITLE;
 
-        VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(SfxAssetProvider), TITLE);
+        VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(SfxAssetProvider), TITLE, AudioListInspector.Create);
     }
 
     internal sealed class TextSection : IGameDataSection

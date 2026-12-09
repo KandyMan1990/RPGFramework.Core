@@ -6,8 +6,9 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// Inspector for <see cref="CharacterDatabase" />: its characters master–detail, Delete's question listing each
-    /// equipment piece that names a character among those who may wear it.
+    /// Inspector for <see cref="CharacterDatabase" />: its characters master–detail, each with its starting values from
+    /// the Variable Map's Roster, Delete's question listing each equipment piece that names a character among those who
+    /// may wear it.
     /// </summary>
     [CustomEditor(typeof(CharacterDatabase))]
     internal sealed class CharacterDatabaseEditor : UnityEditor.Editor
@@ -15,7 +16,7 @@ namespace RPGFramework.Core.Editor
         private const string NEW_NAME = "NewCharacter";
 
         public override VisualElement CreateInspectorGUI()
-            => DatabaseInspector.Create(serializedObject, CharacterDatabase.CHARACTERS, CharacterDefinition.NAME, NEW_NAME, PiecesWornBy);
+            => DatabaseInspector.Create(serializedObject, CharacterDatabase.CHARACTERS, CharacterDefinition.NAME, NEW_NAME, PiecesWornBy, CharacterStartingValues.Create);
 
         private static string[] PiecesWornBy(string character)
         {

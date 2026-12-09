@@ -32,7 +32,9 @@ namespace RPGFramework.Core.Editor
 
             field.RegisterValueChangedCallback(e => write(names.IndexOf(e.newValue) == 0 ? 0UL : Fnv1a64.Hash(e.newValue)));
 
-            return field;
+            IAudioPreview preview = new AudioPreview();
+
+            return preview.WithPlay(field, () => field.value, true);
         }
     }
 }

@@ -671,8 +671,8 @@ in `Assets/RPG Framework` where a player build can load it, such as the Variable
 picker above the inspector chooses which to show. An asset is found by its type wherever it is, so one moved elsewhere,
 or a sample's, is still the project's. The window opens on the tab it was last on.
 
-**A database lists its entries master–detail** — the Item, Spell, Equipment and Character Databases, and Battle's
-Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the search field above them,
+**A database lists its entries master–detail** — the Item, Spell, Equipment and Character Databases, the Dialogue Text
+Styles, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the search field above them,
 and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and **Paste** are on the
 toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves its entry while
 nothing is searched for. A name is an entry's identity, so Add, Duplicate and Paste give a free one, a number added
@@ -680,6 +680,22 @@ nothing is searched for. A name is an entry's identity, so Add, Duplicate and Pa
 project or another; an asset an entry names, a portrait or an icon, travels by its GUID, so another project shows it
 only if it has that asset. Delete always asks first, and its question lists what names an entry: an enemy group its
 enemy, an encounter its group, an equipment piece a character who may wear it. Every change undoes.
+
+**A list of assets is master–detail too** — the Music tab's songs, the Sound Effects tab's sounds, the Transition
+Database's transitions and Battle's arenas: each named by its asset, and the chosen asset's own inspector on the right,
+or for an arena its prefab and Open Prefab. **Add** makes an asset beside the chosen one's, or in a folder of
+`Assets/RPG Framework` with none chosen — a song; a sound or a collection; a transition of any type the project has,
+Core's or your own; an empty prefab for an arena. **Duplicate** copies the asset under a free name, and **Remove** takes
+it off the list and keeps its file. The Music and Sound Effects tabs show the provider's own tools above the list, its
+generators and Build bundles, **Play** on each row and **Stop** on the toolbar.
+
+**Play and Stop are beside every sound and song picker** — a sound effect's field anywhere, the battle music in the
+Variable Map, the music and sound arguments of the Field Designer's blocks — playing in the editor, one at a time.
+
+**A character's starting values** show beneath its fields on the Characters tab: the Variable Map's `Roster` record
+whose `Character` is that character, each field drawn as the Variable Map draws it. A change there is the map's
+default for that record, which a new game begins from. Which record starts as which character stays the Variable
+Map's choice, so a character no record starts as says so.
 
 **A tab of your own, or a section on one of the framework's**, is a class implementing `IGameDataSection` in an editor
 assembly. The window finds it by type, so it needs a public parameterless constructor, as a class without a
@@ -742,6 +758,45 @@ internal sealed class CardDatabaseEditor : UnityEditor.Editor
 The arguments are the array of entries, each entry's name, what Add names a new one, and what else names an entry,
 given its name, for Delete's question to list — null where nothing does.
 
+**A list of assets of your own** goes through `CreateForAssets`, given the array, the asset within each element (empty
+where the element is the asset) and an `IListedAssetFactory`, which says what Add makes:
+
+```csharp
+internal sealed class BoardFactory : IListedAssetFactory
+{
+    private readonly string[] m_Kinds;
+
+    public BoardFactory()
+    {
+        m_Kinds = new[] { "Board" };
+    }
+
+    string[] IListedAssetFactory.Kinds => m_Kinds;
+
+    string IListedAssetFactory.Folder => "Assets/RPG Framework/Boards";
+
+    string IListedAssetFactory.Extension(int kind) => ".asset";
+
+    string IListedAssetFactory.NewName(int kind) => "NewBoard";
+
+    UnityEngine.Object IListedAssetFactory.Create(int kind, string path)
+    {
+        CardBoard board = ScriptableObject.CreateInstance<CardBoard>();
+
+        AssetDatabase.CreateAsset(board, path);
+
+        return board;
+    }
+}
+```
+
+```csharp
+return inspectors.CreateForAssets(serializedObject, "m_Boards", string.Empty, new BoardFactory());
+```
+
+With several kinds, Add offers them in a menu, and `Create` is given the one chosen; `Folder` is where a new asset goes
+when none is chosen to put it beside. The path `Create` is given has a free name and the kind's extension.
+
 Sections naming one tab share its page, each under its title, in `Order`; the tabs are listed in the order of their
 first sections. `GameDataTabs` names the framework's tabs and their orders, a hundred apart, so a section can go on
 System or sit between two tabs. A section's content is made the first time its tab is shown.
@@ -802,6 +857,18 @@ internal sealed class CardRulesExport : IGameDataExport
 
 `Export` returns whether it wrote a script, so the window knows to compile. `GameDataExportOrder` names the framework's
 exports' places, a hundred apart; an export whose checks read the fields' names goes after them.
+
+**An inspector showing its export**, as the Item Database's does — what stops it, whether what it wrote is current,
+and an Export running the same export the window runs — adds `IExportPanelFactory`'s element below its own:
+
+```csharp
+IExportPanelFactory exports = new ExportPanelFactory();
+
+root.Add(exports.Create(serializedObject, new CardRulesExport(), "The file holds these rules as they are.",
+                        "The file is out of date.", "Write the rules to StreamingAssets"));
+```
+
+It looks again a moment after the asset changes, and asks for a compile when the export wrote a script.
 
 ---
 

@@ -7,16 +7,16 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor.Dialogue
 {
     /// <summary>
-    /// The styles, with each one drawn as dialogue will draw it, and the markup a writer types to use it.
+    /// The styles master–detail, with each one drawn as dialogue will draw it, and the markup a writer types to use it.
     /// </summary>
     [CustomEditor(typeof(DialogueTextStyles))]
     internal sealed class DialogueTextStylesEditor : UnityEditor.Editor
     {
+        private const string NEW_NAME = "NewStyle";
+
         public override VisualElement CreateInspectorGUI()
         {
-            VisualElement root = new VisualElement();
-
-            InspectorElement.FillDefaultInspector(root, serializedObject, this);
+            VisualElement root = DatabaseInspector.Create(serializedObject, DialogueTextStyles.STYLES, DialogueTextStyle.NAME, NEW_NAME, null);
 
             Label heading = new Label("How each style looks")
                             {
