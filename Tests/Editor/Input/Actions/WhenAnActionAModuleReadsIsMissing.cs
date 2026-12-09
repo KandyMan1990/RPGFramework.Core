@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Input;
-using UnityEngine.InputSystem;
 
 namespace RPGFramework.Core.Tests.Input.Actions
 {

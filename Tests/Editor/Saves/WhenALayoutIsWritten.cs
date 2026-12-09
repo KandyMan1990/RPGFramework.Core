@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using RPGFramework.Core.SaveData;
 
 namespace RPGFramework.Core.Tests.Saves
 {

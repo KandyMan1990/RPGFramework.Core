@@ -2,7 +2,6 @@ using System;
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Items;
-using RPGFramework.Core.Memory;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.Tests.Store;
 

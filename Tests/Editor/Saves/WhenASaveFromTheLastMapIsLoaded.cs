@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using RPGFramework.Core.Memory;
 using RPGFramework.Core.SaveData;
 using RPGFramework.Core.SharedTypes;
 

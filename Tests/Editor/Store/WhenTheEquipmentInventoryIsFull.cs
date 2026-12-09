@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using RPGFramework.Core.Memory;
 using RPGFramework.Core.Store;
 
 namespace RPGFramework.Core.Tests.Store
