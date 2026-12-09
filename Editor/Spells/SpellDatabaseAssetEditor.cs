@@ -11,6 +11,8 @@ namespace RPGFramework.Core.Editor
     [CustomEditor(typeof(SpellDatabaseAsset))]
     internal sealed class SpellDatabaseAssetEditor : UnityEditor.Editor
     {
+        private const string NEW_NAME = "NewSpell";
+
         private const string EXPORTED = "The file holds these spells as they are.";
         private const string STALE    = "The file is out of date: play mode reads it as it was last exported, and a build refuses it.";
 
@@ -21,9 +23,7 @@ namespace RPGFramework.Core.Editor
 
         public override VisualElement CreateInspectorGUI()
         {
-            VisualElement root = new VisualElement();
-
-            InspectorElement.FillDefaultInspector(root, serializedObject, this);
+            VisualElement root = DatabaseInspector.Create(serializedObject, SpellDatabaseAsset.SPELLS, SpellEntry.NAME, NEW_NAME, null);
 
             m_AddCoreEffects = new Button(AddCoreEffects)
             {

@@ -21,6 +21,8 @@ namespace RPGFramework.Core.Databases
         private ulong[] m_Hashes;
 
 #if UNITY_EDITOR
+        internal const string CHARACTERS = nameof(m_Characters);
+
         internal IReadOnlyList<CharacterDefinition> Characters => m_Characters;
 
         private void OnValidate()

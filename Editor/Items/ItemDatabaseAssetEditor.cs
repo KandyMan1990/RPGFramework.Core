@@ -11,6 +11,8 @@ namespace RPGFramework.Core.Editor
     [CustomEditor(typeof(ItemDatabaseAsset))]
     internal sealed class ItemDatabaseAssetEditor : UnityEditor.Editor
     {
+        private const string NEW_NAME = "NewItem";
+
         private const string EXPORTED = "The file holds these items as they are.";
         private const string STALE    = "The file is out of date: play mode reads it as it was last exported, and a build refuses it.";
 
@@ -21,9 +23,7 @@ namespace RPGFramework.Core.Editor
 
         public override VisualElement CreateInspectorGUI()
         {
-            VisualElement root = new VisualElement();
-
-            InspectorElement.FillDefaultInspector(root, serializedObject, this);
+            VisualElement root = DatabaseInspector.Create(serializedObject, ItemDatabaseAsset.ITEMS, ItemEntry.NAME, NEW_NAME, null);
 
             m_AddCoreEffects = new Button(AddCoreEffects)
             {

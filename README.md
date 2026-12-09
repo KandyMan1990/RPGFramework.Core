@@ -671,6 +671,16 @@ in `Assets/RPG Framework` where a player build can load it, such as the Variable
 picker above the inspector chooses which to show. An asset is found by its type wherever it is, so one moved elsewhere,
 or a sample's, is still the project's. The window opens on the tab it was last on.
 
+**A database lists its entries master–detail** — the Item, Spell, Equipment and Character Databases, and Battle's
+Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the search field above them,
+and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and **Paste** are on the
+toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves its entry while
+nothing is searched for. A name is an entry's identity, so Add, Duplicate and Paste give a free one, a number added
+(`IronSword2`). Copy puts the entries on the clipboard as text, to paste into a database of the same type, in this
+project or another; an asset an entry names, a portrait or an icon, travels by its GUID, so another project shows it
+only if it has that asset. Delete always asks first, and its question lists what names an entry: an enemy group its
+enemy, an encounter its group, an equipment piece a character who may wear it. Every change undoes.
+
 **A tab of your own, or a section on one of the framework's**, is a class implementing `IGameDataSection` in an editor
 assembly. The window finds it by type, so it needs a public parameterless constructor, as a class without a
 constructor has:
@@ -708,6 +718,29 @@ IProjectAssetFactory assets = new ProjectAssetFactory();
 
 assets.Create(typeof(CardRules), TITLE);
 ```
+
+**Your own database** lists its entries master–detail through `IDatabaseInspectorFactory`, every other field drawn as
+the default inspector draws it:
+
+```csharp
+using RPGFramework.Core.Editor;
+using UnityEditor;
+using UnityEngine.UIElements;
+
+[CustomEditor(typeof(CardDatabase))]
+internal sealed class CardDatabaseEditor : UnityEditor.Editor
+{
+    public override VisualElement CreateInspectorGUI()
+    {
+        IDatabaseInspectorFactory inspectors = new DatabaseInspectorFactory();
+
+        return inspectors.Create(serializedObject, "m_Cards", "m_Name", "NewCard", null);
+    }
+}
+```
+
+The arguments are the array of entries, each entry's name, what Add names a new one, and what else names an entry,
+given its name, for Delete's question to list — null where nothing does.
 
 Sections naming one tab share its page, each under its title, in `Order`; the tabs are listed in the order of their
 first sections. `GameDataTabs` names the framework's tabs and their orders, a hundred apart, so a section can go on

@@ -8,6 +8,10 @@ namespace RPGFramework.Core.Databases
     [Serializable]
     public sealed class CharacterDefinition
     {
+#if UNITY_EDITOR
+        internal const string NAME = nameof(m_Name);
+
+#endif
         [SerializeField, Tooltip("What scripts and the variable map name the character by; its hash is what a record holds")]
         private string m_Name;
 

@@ -11,6 +11,8 @@ namespace RPGFramework.Core.Editor
     [CustomEditor(typeof(EquipmentDatabaseAsset))]
     internal sealed class EquipmentDatabaseAssetEditor : UnityEditor.Editor
     {
+        private const string NEW_NAME = "NewPiece";
+
         private const string EXPORTED = "The file holds this equipment as it is.";
         private const string STALE    = "The file is out of date: play mode reads it as it was last exported, and a build refuses it.";
 
@@ -22,9 +24,7 @@ namespace RPGFramework.Core.Editor
 
         public override VisualElement CreateInspectorGUI()
         {
-            VisualElement root = new VisualElement();
-
-            InspectorElement.FillDefaultInspector(root, serializedObject, this);
+            VisualElement root = DatabaseInspector.Create(serializedObject, EquipmentDatabaseAsset.PIECES, EquipmentEntry.NAME, NEW_NAME, null);
 
             m_Characters  = new CharacterNames();
             m_RosterSlots = EquipmentExport.RosterSlotsInProject();
