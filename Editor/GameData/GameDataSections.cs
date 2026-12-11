@@ -58,8 +58,8 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>
-        /// The sections gathered by the tab they name: each tab's sections in order, and the tabs in the order of their
-        /// first sections.
+        /// The sections gathered by the tab they name: the tabs by name, alphabetically and whatever their case, so a
+        /// tab is found where an author looks for it, and each tab's sections in order.
         /// </summary>
         internal static GameDataTab[] Arrange(IGameDataSection[] sections)
         {
@@ -98,16 +98,21 @@ namespace RPGFramework.Core.Editor
 
         private static int Compare(IGameDataSection a, IGameDataSection b)
         {
-            int byOrder = a.Order.CompareTo(b.Order);
+            int byTab = string.Compare(a.Tab, b.Tab, StringComparison.OrdinalIgnoreCase);
 
-            if (byOrder != 0)
+            if (byTab == 0)
             {
-                return byOrder;
+                byTab = string.CompareOrdinal(a.Tab, b.Tab);
             }
 
-            int byTab = string.CompareOrdinal(a.Tab, b.Tab);
+            if (byTab != 0)
+            {
+                return byTab;
+            }
 
-            return byTab != 0 ? byTab : string.CompareOrdinal(a.Title, b.Title);
+            int byOrder = a.Order.CompareTo(b.Order);
+
+            return byOrder != 0 ? byOrder : string.CompareOrdinal(a.Title, b.Title);
         }
 
         private static bool IsFirstOfTab(IGameDataSection[] sorted, int index)

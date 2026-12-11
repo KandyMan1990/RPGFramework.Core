@@ -4,12 +4,12 @@ using RPGFramework.Core.Editor;
 namespace RPGFramework.Core.Tests.GameData
 {
     /// <summary>
-    /// Sections from several packages, and a game's own tab whose first section comes before every other, arranged
-    /// into the Game Data window's tabs.
+    /// Sections from several packages, and a game's own tab, named in lower case, whose first section's order comes
+    /// before every other, arranged into the Game Data window's tabs.
     /// </summary>
     internal sealed class WhenSectionsAreGathered
     {
-        private const string CARDS = "Cards";
+        private const string CARDS = "cards";
 
         private GameDataTab[] m_Tabs;
 
@@ -31,7 +31,7 @@ namespace RPGFramework.Core.Tests.GameData
         }
 
         [Test]
-        public void ThenTabsFollowTheirFirstSection()
+        public void ThenTabsAreInAlphabeticalOrder()
         {
             string[] names = new string[m_Tabs.Length];
 
@@ -40,7 +40,7 @@ namespace RPGFramework.Core.Tests.GameData
                 names[i] = m_Tabs[i].Name;
             }
 
-            CollectionAssert.AreEqual(new[] { CARDS, GameDataTabs.VARIABLES, GameDataTabs.ITEMS, GameDataTabs.SYSTEM }, names);
+            CollectionAssert.AreEqual(new[] { CARDS, GameDataTabs.ITEMS, GameDataTabs.SYSTEM, GameDataTabs.VARIABLES }, names);
         }
 
         [Test]
@@ -52,7 +52,7 @@ namespace RPGFramework.Core.Tests.GameData
         [Test]
         public void ThenSectionsFromSeveralPackagesShareATab()
         {
-            CollectionAssert.AreEqual(new[] { "System Sound Config", "Transition Config", "Menu UI Provider" }, TitlesOf(m_Tabs[3]));
+            CollectionAssert.AreEqual(new[] { "System Sound Config", "Transition Config", "Menu UI Provider" }, TitlesOf(m_Tabs[2]));
         }
 
         private static string[] TitlesOf(GameDataTab tab)

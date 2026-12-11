@@ -12,10 +12,7 @@ namespace RPGFramework.Core.Editor
         /// <summary>The tab it sits in, by name: one of <see cref="GameDataTabs" />, or a game's own.</summary>
         string Tab { get; }
 
-        /// <summary>
-        /// Its place among its tab's sections, lowest first. A tab takes its place in the list from its first
-        /// section's.
-        /// </summary>
+        /// <summary>Its place among its tab's sections, lowest first. The tabs themselves are listed by name.</summary>
         int Order { get; }
 
         /// <summary>Its heading, where its tab has several sections.</summary>

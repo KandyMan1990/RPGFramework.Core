@@ -810,9 +810,9 @@ return inspectors.CreateForAssets(serializedObject, "m_Boards", string.Empty, ne
 With several kinds, Add offers them in a menu, and `Create` is given the one chosen; `Folder` is where a new asset goes
 when none is chosen to put it beside. The path `Create` is given has a free name and the kind's extension.
 
-Sections naming one tab share its page, each under its title, in `Order`; the tabs are listed in the order of their
-first sections. `GameDataTabs` names the framework's tabs and their orders, a hundred apart, so a section can go on
-System or sit between two tabs. A section's content is made the first time its tab is shown.
+Sections naming one tab share its page, each under its title, in `Order`; the tabs are listed by name, alphabetically.
+`GameDataTabs` names the framework's tabs and the order of each one's first section, a hundred apart, so a section can
+go on System, or before or after another on its tab. A section's content is made the first time its tab is shown.
 
 - **A page scrolls**, unless its tab has one section marked **`[GameDataFillsTab]`**, which is given the tab's whole
   height to lay itself out over, scrolling where it needs to, as the Fields tab is.

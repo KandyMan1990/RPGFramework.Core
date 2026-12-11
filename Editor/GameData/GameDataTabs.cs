@@ -2,8 +2,9 @@ namespace RPGFramework.Core.Editor
 {
     /// <summary>
     /// The framework's tabs in the Game Data window, by the name an <see cref="IGameDataSection" /> gives as its
-    /// <see cref="IGameDataSection.Tab" />, and the order each tab's first section takes. The orders are a hundred
-    /// apart, so a package's or a game's section can sit between two.
+    /// <see cref="IGameDataSection.Tab" />, and the order each tab's first section takes among that tab's sections.
+    /// The orders are a hundred apart, so a package's or a game's section can go before or after another on its tab.
+    /// The tabs are listed by name.
     /// </summary>
     public static class GameDataTabs
     {
