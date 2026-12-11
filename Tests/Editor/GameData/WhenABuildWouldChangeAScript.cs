@@ -19,7 +19,7 @@ namespace RPGFramework.Core.Tests.GameData
 
             IGameDataExport[] exports =
             {
-                new FakeExport(GameDataTabs.ARENAS, GameDataExportOrder.ARENAS, m_Log, Array.Empty<string>(), true, null),
+                new FakeExport(GameDataTabs.BATTLE_ARENAS, GameDataExportOrder.ARENAS, m_Log, Array.Empty<string>(), true, null),
                 new FakeExport(GameDataTabs.FIELDS, GameDataExportOrder.FIELDS, m_Log, Array.Empty<string>(), false, null)
             };
 
@@ -29,13 +29,13 @@ namespace RPGFramework.Core.Tests.GameData
         [Test]
         public void ThenItRefusesTheBuildUnderItsTab()
         {
-            CollectionAssert.AreEqual(new[] { $"{GameDataTabs.ARENAS}: {FakeExport.SCRIPT_WOULD_CHANGE}" }, m_Refusals);
+            CollectionAssert.AreEqual(new[] { $"{GameDataTabs.BATTLE_ARENAS}: {FakeExport.SCRIPT_WOULD_CHANGE}" }, m_Refusals);
         }
 
         [Test]
         public void ThenTheRestStillBuild()
         {
-            CollectionAssert.AreEqual(new[] { GameDataTabs.ARENAS, GameDataTabs.FIELDS }, m_Log);
+            CollectionAssert.AreEqual(new[] { GameDataTabs.BATTLE_ARENAS, GameDataTabs.FIELDS }, m_Log);
         }
     }
 }

@@ -17,7 +17,7 @@ namespace RPGFramework.Core.Tests.GameData
         {
             List<string> log = new List<string>();
 
-            m_Arenas = new FakeExport(GameDataTabs.ARENAS, GameDataExportOrder.ARENAS, log, Array.Empty<string>(), false, null);
+            m_Arenas = new FakeExport(GameDataTabs.BATTLE_ARENAS, GameDataExportOrder.ARENAS, log, Array.Empty<string>(), false, null);
             m_Fields = new FakeExport(GameDataTabs.FIELDS, GameDataExportOrder.FIELDS, log, Array.Empty<string>(), false, null);
 
             IGameDataExport[] exports = { m_Arenas, m_Fields };

@@ -660,7 +660,7 @@ Unity's Undo. Each package brings its own tabs, so you see those of the packages
 | Enemies | the Enemy Database | Battle |
 | Enemy Groups | the Enemy Group Database | Battle |
 | Encounters | the Encounter Database (Battle), then the Encounter Config (Field) | Battle, Field |
-| Arenas | the Battle Arena Database | Battle |
+| Battle Arenas | the Battle Arena Database | Battle |
 | Music | the Music Asset Provider | Core |
 | Sound Effects | the SFX Asset Provider | Core |
 | Text | the Localisation Master | Core |
@@ -830,7 +830,7 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 | Text | the `.locbin` files, the manifest and any keys classes, from the master's last Pull (Generate files) |
 | Items, Spells, Equipment | the database's file in `StreamingAssets` |
 | Music, Sound Effects | a bundle per song or sound, once the project reads them from bundles: build them first with the provider's Build bundles |
-| Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
+| Battle Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
 | Fields | `FieldDatabase.cs` and a bundle per field, its scripts compiled into it |
 
 - **One refused leaves the rest to run.** An export reports what stops it before it runs — a database's problems, no

@@ -63,10 +63,10 @@ namespace RPGFramework.Core.Editor
         public const int ENCOUNTERS_ORDER = 900;
 
         /// <summary>The arenas battles are fought in.</summary>
-        public const string ARENAS = "Arenas";
+        public const string BATTLE_ARENAS = "Battle Arenas";
 
-        /// <summary>The order of the Arenas tab's first section.</summary>
-        public const int ARENAS_ORDER = 1000;
+        /// <summary>The order of the Battle Arenas tab's first section.</summary>
+        public const int BATTLE_ARENAS_ORDER = 1000;
 
         /// <summary>The songs.</summary>
         public const string MUSIC = "Music";

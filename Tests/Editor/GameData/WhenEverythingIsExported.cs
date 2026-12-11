@@ -26,7 +26,7 @@ namespace RPGFramework.Core.Tests.GameData
                 new FakeExport(GameDataTabs.FIELDS, GameDataExportOrder.FIELDS, m_Log, Array.Empty<string>(), true, null),
                 new FakeExport(GameDataTabs.TEXT, GameDataExportOrder.TEXT, m_Log, Array.Empty<string>(), false, null),
                 new FakeExport(GameDataTabs.ITEMS, GameDataExportOrder.ITEMS, m_Log, new[] { PROBLEM }, false, null),
-                new FakeExport(GameDataTabs.ARENAS, GameDataExportOrder.ARENAS, m_Log, Array.Empty<string>(), true, null)
+                new FakeExport(GameDataTabs.BATTLE_ARENAS, GameDataExportOrder.ARENAS, m_Log, Array.Empty<string>(), true, null)
             };
 
             GameDataExporter exporter = new GameDataExporter(new FakeScriptCompilation(m_Log));
@@ -37,7 +37,7 @@ namespace RPGFramework.Core.Tests.GameData
         [Test]
         public void ThenEachExportRunsInOrder()
         {
-            CollectionAssert.AreEqual(new[] { GameDataTabs.TEXT, GameDataTabs.ARENAS, GameDataTabs.FIELDS }, m_Log.GetRange(0, 3));
+            CollectionAssert.AreEqual(new[] { GameDataTabs.TEXT, GameDataTabs.BATTLE_ARENAS, GameDataTabs.FIELDS }, m_Log.GetRange(0, 3));
         }
 
         [Test]
