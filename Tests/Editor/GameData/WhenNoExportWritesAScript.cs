@@ -21,7 +21,7 @@ namespace RPGFramework.Core.Tests.GameData
                 new FakeExport(GameDataTabs.MUSIC, GameDataExportOrder.MUSIC, m_Log, Array.Empty<string>(), false, null)
             };
 
-            new GameDataExporter(new FakeScriptCompilation(m_Log)).Run(exports);
+            new GameDataExporter(new FakeScriptCompilation(m_Log)).Run(exports, false);
         }
 
         [Test]

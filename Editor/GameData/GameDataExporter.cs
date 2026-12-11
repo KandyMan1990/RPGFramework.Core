@@ -17,7 +17,9 @@ namespace RPGFramework.Core.Editor
             m_Compilation = compilation;
         }
 
-        internal GameDataExportReport Run(IGameDataExport[] exports)
+        /// <param name="exports">The exports to run, in order.</param>
+        /// <param name="rebuild">Whether each builds afresh what an earlier export left to be reused, as Rebuild All asks.</param>
+        internal GameDataExportReport Run(IGameDataExport[] exports, bool rebuild)
         {
             GameDataExportResult[] results     = new GameDataExportResult[exports.Length];
             bool                   wroteScript = false;
@@ -31,7 +33,7 @@ namespace RPGFramework.Core.Editor
                 {
                     try
                     {
-                        wroteScript |= export.Export();
+                        wroteScript |= export.Export(rebuild);
                     }
                     catch (Exception exception)
                     {

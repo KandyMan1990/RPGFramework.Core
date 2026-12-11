@@ -31,7 +31,7 @@ namespace RPGFramework.Core.Tests.GameData
 
             LogAssert.Expect(LogType.Exception, new Regex(MESSAGE));
 
-            m_Report = exporter.Run(exports);
+            m_Report = exporter.Run(exports, false);
         }
 
         [Test]

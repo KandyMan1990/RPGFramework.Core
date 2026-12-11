@@ -74,7 +74,7 @@ namespace RPGFramework.Core.Editor
 
         private void OnExportClicked()
         {
-            if (m_Export.Export())
+            if (m_Export.Export(false))
             {
                 m_Compilation.Request();
             }

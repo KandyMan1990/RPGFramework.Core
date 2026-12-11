@@ -213,8 +213,8 @@ new build. `Tools/unity/editor.sh export-items` exports from the command line.
   left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key`, one of Core's
   effects declared otherwise than Core reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0 —
   and whether
-  the file holds the database as it is. **A player build refuses a file that does not**, an edited icon included, so
-  export after every change.
+  the file holds the database as it is. **A player build writes it again where it does not**, an edited icon included,
+  before it starts, and refuses the database while anything stops its export (*A player build*, below).
 - **Icons are stored as their textures are imported**, read back so a texture need be neither readable nor
   uncompressed. Import them uncompressed to keep their pixels exact, and with Point filtering for pixel art, which the
   file keeps.
@@ -308,7 +308,8 @@ command line.
   cast with no effect, an effect the database does not declare, a name argument left empty, a choice starting on a
   member for a spell not cast on one, a key not written `Sheet/Key`, one of Core's effects declared otherwise than Core
   reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0 — and whether the file holds the
-  database as it is. **A player build refuses a file that does not**, so export after every change.
+  database as it is. **A player build writes it again where it does not**, and refuses the database while anything
+  stops its export.
 
 At run time, **`ISpellDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which keeps it only
 while it needs it. The **`ISpellDatabase`** it gives finds a spell's **`SpellDefinition`** by its name's hash — its
@@ -388,7 +389,8 @@ inspector's **Export** writes it to `Assets/StreamingAssets/Equipment.bin`, whic
 - The inspector shows what stops the export — a kind, slot or piece without a name or sharing one, a slot taking no
   kind or one the database does not declare, a piece of no kind or one not declared, a wearer no character database
   holds or one left empty, a key not written `Sheet/Key` — and whether the file holds the database as it is. **A player
-  build refuses a file that does not**, an edited icon included, so export after every change.
+  build writes it again where it does not**, an edited icon included, and refuses the database while anything stops
+  its export.
 
 At run time, **`IEquipmentDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which keeps it
 only while it needs it and then disposes of it, destroying the icons it made. The **`IEquipmentDatabase`** it gives
@@ -829,12 +831,16 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 - **Edits the Fields tab holds unsaved** are offered a save first, as an export reads what is saved.
 - **A tab whose data has changed since its export** is marked with a dot in the list, where its export can tell: a
   database edited, a song added, a variable moved since the fields were exported.
+- **Only the bundles whose data changed are built again**, the rest kept from the last export, and those no longer
+  listed deleted. **Rebuild All**, beside Export All, runs every export building every bundle afresh, for when
+  something they cannot see has changed, such as a graphics setting deciding which shader variants a bundle keeps.
 
 **An export of your own** is a class implementing `IGameDataExport` in an editor assembly, found as a section is:
 
 ```csharp
 using System;
 using RPGFramework.Core.Editor;
+using UnityEditor;
 
 internal sealed class CardRulesExport : IGameDataExport
 {
@@ -846,17 +852,27 @@ internal sealed class CardRulesExport : IGameDataExport
 
     bool IGameDataExport.IsExported => CardRulesFile.IsCurrent();
 
-    bool IGameDataExport.Export()
+    bool IGameDataExport.Export(bool rebuild)
     {
         CardRulesFile.Write();
 
         return false;
     }
+
+    string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild)
+    {
+        CardRulesFile.Write();
+
+        return Array.Empty<string>();
+    }
 }
 ```
 
-`Export` returns whether it wrote a script, so the window knows to compile. `GameDataExportOrder` names the framework's
-exports' places, a hundred apart; an export whose checks read the fields' names goes after them.
+`Export` returns whether it wrote a script, so the window knows to compile. `BuildForPlayer` is what a player build runs
+(below): it writes what is data, for the build's platform, and returns what refuses the build — what stops it, a
+script that would change. `rebuild` asks both to build afresh what an earlier run left to be reused, as Rebuild All and
+a clean player build do; an export keeping nothing between runs, as this one, ignores it. `GameDataExportOrder` names the framework's exports' places, a hundred apart; an export whose
+checks read the fields' names goes after them.
 
 **An inspector showing its export**, as the Item Database's does — what stops it, whether what it wrote is current,
 and an Export running the same export the window runs — adds `IExportPanelFactory`'s element below its own:
@@ -869,6 +885,24 @@ root.Add(exports.Create(serializedObject, new CardRulesExport(), "The file holds
 ```
 
 It looks again a moment after the asset changes, and asks for a compile when the export wrote a script.
+
+### A player build
+
+**Every player build runs the exports first**, before it starts, in Export All's order, so nothing it ships is stale:
+
+- **What is data is written again for the build's platform**, each file only where it has changed: the item, spell and
+  equipment files, the text's `.locbin` files and manifest, and the music, sound, arena and field bundles, the fields'
+  scripts compiled against the variable map and the opcodes as they are.
+- **What is code is compared**, as a build cannot compile a script it writes: `BattleArenaDatabase.cs`,
+  `FieldDatabase.cs` and a sheet's keys class. **One that would change refuses the build**: Export All, let it compile,
+  then build.
+- **What stops an export refuses the build too** — a database's problems, a field's — every one listed by tab once all
+  have run.
+- **Only the bundles that changed are built again**, the rest kept from the last build, and those no longer listed
+  deleted. **Unity's Clean Build** (the Build Profiles window's Build menu) builds every bundle afresh too.
+- **The bundles are built for the platform being built**, so after building for another than the editor's, Export All
+  again before playing in the editor. Text is built from the master's last Pull on this machine; a machine that has
+  not pulled ships the files it has.
 
 ---
 

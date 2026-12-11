@@ -1,5 +1,6 @@
 using System;
 using RPGFramework.Audio.Editor;
+using UnityEditor;
 using UnityEngine;
 
 namespace RPGFramework.Core.Editor
@@ -55,15 +56,37 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        internal void Export()
+        internal void Export(bool rebuild)
         {
             string[]         paths    = m_Assets.PathsOf(m_ProviderType);
             ScriptableObject provider = Bundled(paths);
 
             if (provider != null && paths.Length == 1)
             {
-                m_Lists.BuildBundles(provider);
+                m_Lists.BuildBundles(provider, EditorUserBuildSettings.activeBuildTarget, rebuild);
             }
+        }
+
+        /// <summary>For a player build: the bundles built for its platform, once nothing stops them.</summary>
+        /// <returns>The problems that refuse the build; empty when nothing does.</returns>
+        internal string[] BuildForPlayer(BuildTarget platform, bool rebuild)
+        {
+            string[] problems = Problems;
+
+            if (problems.Length > 0)
+            {
+                return problems;
+            }
+
+            string[]         paths    = m_Assets.PathsOf(m_ProviderType);
+            ScriptableObject provider = Bundled(paths);
+
+            if (provider != null)
+            {
+                m_Lists.BuildBundles(provider, platform, rebuild);
+            }
+
+            return Array.Empty<string>();
         }
 
         // The first provider, when the project reads its kind from bundles; null when it has none, or no bundles.

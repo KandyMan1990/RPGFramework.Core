@@ -2,6 +2,7 @@ using System;
 using RPGFramework.Audio.Music;
 using RPGFramework.Audio.Sfx;
 using RPGFramework.Localisation.Editor;
+using UnityEditor;
 using UnityEngine;
 
 namespace RPGFramework.Core.Editor
@@ -36,7 +37,7 @@ namespace RPGFramework.Core.Editor
 
                 if (paths.Length > 1)
                 {
-                    return new[] { $"{paths.Length} {TITLE}s in the project ({string.Join(", ", paths)}), where a game has one" };
+                    return Several(paths);
                 }
 
                 return m_Files.GenerateProblems(Master(paths[0]));
@@ -58,11 +59,28 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
             string[] paths = m_Assets.PathsOf(m_Files.MasterType);
 
             return paths.Length == 1 && m_Files.Generate(Master(paths[0]));
+        }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild)
+        {
+            string[] paths = m_Assets.PathsOf(m_Files.MasterType);
+
+            if (paths.Length == 0)
+            {
+                return Array.Empty<string>();
+            }
+
+            return paths.Length > 1 ? Several(paths) : m_Files.GenerateForBuild(Master(paths[0]));
+        }
+
+        private static string[] Several(string[] paths)
+        {
+            return new[] { $"{paths.Length} {TITLE}s in the project ({string.Join(", ", paths)}), where a game has one" };
         }
 
         private ScriptableObject Master(string path) => (ScriptableObject)m_Assets.Load(path, m_Files.MasterType);
@@ -85,12 +103,14 @@ namespace RPGFramework.Core.Editor
 
         bool IGameDataExport.IsExported => m_File.IsExported;
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
             m_File.Export();
 
             return false;
         }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
     }
 
     internal sealed class SpellFileExport : IGameDataExport
@@ -110,12 +130,14 @@ namespace RPGFramework.Core.Editor
 
         bool IGameDataExport.IsExported => m_File.IsExported;
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
             m_File.Export();
 
             return false;
         }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
     }
 
     internal sealed class EquipmentFileExport : IGameDataExport
@@ -135,12 +157,14 @@ namespace RPGFramework.Core.Editor
 
         bool IGameDataExport.IsExported => m_File.IsExported;
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
             m_File.Export();
 
             return false;
         }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
     }
 
     internal sealed class MusicBundlesExport : IGameDataExport
@@ -160,12 +184,14 @@ namespace RPGFramework.Core.Editor
 
         bool IGameDataExport.IsExported => m_Bundles.IsExported;
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
-            m_Bundles.Export();
+            m_Bundles.Export(rebuild);
 
             return false;
         }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_Bundles.BuildForPlayer(platform, rebuild);
     }
 
     internal sealed class SoundEffectBundlesExport : IGameDataExport
@@ -185,11 +211,13 @@ namespace RPGFramework.Core.Editor
 
         bool IGameDataExport.IsExported => m_Bundles.IsExported;
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
-            m_Bundles.Export();
+            m_Bundles.Export(rebuild);
 
             return false;
         }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_Bundles.BuildForPlayer(platform, rebuild);
     }
 }

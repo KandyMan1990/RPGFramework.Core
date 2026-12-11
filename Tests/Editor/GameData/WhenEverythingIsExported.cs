@@ -31,7 +31,7 @@ namespace RPGFramework.Core.Tests.GameData
 
             GameDataExporter exporter = new GameDataExporter(new FakeScriptCompilation(m_Log));
 
-            m_Report = exporter.Run(GameDataExports.Sort(exports));
+            m_Report = exporter.Run(GameDataExports.Sort(exports), false);
         }
 
         [Test]

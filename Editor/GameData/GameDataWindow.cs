@@ -155,16 +155,22 @@ namespace RPGFramework.Core.Editor
         {
             Toolbar toolbar = new Toolbar();
 
-            m_ExportTab = new ToolbarButton(() => Export(GameDataExports.OfTab(m_Exports, m_Tab)))
+            m_ExportTab = new ToolbarButton(() => Export(GameDataExports.OfTab(m_Exports, m_Tab), false))
             {
                 text    = "Export",
                 tooltip = "Write what a player reads of this tab's data"
             };
 
-            ToolbarButton exportAll = new ToolbarButton(() => Export(m_Exports))
+            ToolbarButton exportAll = new ToolbarButton(() => Export(m_Exports, false))
             {
                 text    = "Export All",
                 tooltip = "Write what a player reads of every tab's data, in order: one refused leaves the rest to run"
+            };
+
+            ToolbarButton rebuildAll = new ToolbarButton(() => Export(m_Exports, true))
+            {
+                text    = "Rebuild All",
+                tooltip = "Export All, building every bundle afresh rather than only those whose data changed"
             };
 
             m_Status = new Label();
@@ -173,13 +179,14 @@ namespace RPGFramework.Core.Editor
 
             toolbar.Add(m_ExportTab);
             toolbar.Add(exportAll);
+            toolbar.Add(rebuildAll);
             toolbar.Add(m_Status);
 
             return toolbar;
         }
 
         // An export reads what is saved, so edits a section holds unsaved would be left out.
-        private void Export(IGameDataExport[] exports)
+        private void Export(IGameDataExport[] exports, bool rebuild)
         {
             if (m_Changes.HasUnsavedChanges)
             {
@@ -196,7 +203,7 @@ namespace RPGFramework.Core.Editor
                 }
             }
 
-            GameDataExportReport report  = m_Exporter.Run(exports);
+            GameDataExportReport report  = m_Exporter.Run(exports, rebuild);
             int                  refused = report.RefusedCount;
 
             if (refused > 0)

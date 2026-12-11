@@ -22,7 +22,7 @@ namespace RPGFramework.Core.Tests.GameData
                 new FakeExport(GameDataTabs.FIELDS, GameDataExportOrder.FIELDS, m_Log, Array.Empty<string>(), true, null)
             };
 
-            new GameDataExporter(new FakeScriptCompilation(m_Log)).Run(GameDataExports.OfTab(exports, GameDataTabs.ITEMS));
+            new GameDataExporter(new FakeScriptCompilation(m_Log)).Run(GameDataExports.OfTab(exports, GameDataTabs.ITEMS), false);
         }
 
         [Test]

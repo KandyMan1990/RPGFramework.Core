@@ -69,5 +69,21 @@ namespace RPGFramework.Core.Editor
                 m_Export(AssetDatabase.LoadAssetAtPath<T>(paths[0]));
             }
         }
+
+        /// <summary>For a player build: the file written where it would change, the file being the same on every platform.</summary>
+        /// <returns>The problems that refuse the build; empty when nothing does.</returns>
+        internal string[] BuildForPlayer()
+        {
+            string[] problems = Problems;
+
+            if (problems.Length > 0)
+            {
+                return problems;
+            }
+
+            Export();
+
+            return Array.Empty<string>();
+        }
     }
 }
