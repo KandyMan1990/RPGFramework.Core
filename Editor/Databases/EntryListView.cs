@@ -10,7 +10,8 @@ namespace RPGFramework.Core.Editor
     /// <summary>
     /// A list master–detail: a searchable list of its entries by name, several chosen at once, with Add, Duplicate,
     /// Delete or Remove, Copy and Paste on a toolbar and each row's context menu, and the chosen entry beside it. What
-    /// the list holds and how it changes are the <see cref="IEntryList" />'s; Delete and Remove always ask first.
+    /// the list holds and how it changes are the <see cref="IEntryList" />'s; Delete and Remove always ask first. An
+    /// <see cref="IEntryFilter" /> can narrow it beside the search.
     /// </summary>
     internal sealed class EntryListView : VisualElement
     {
@@ -40,9 +41,12 @@ namespace RPGFramework.Core.Editor
         private readonly ToolbarButton      m_Remove;
         private readonly ToolbarButton      m_Copy;
 
-        private string m_Filter;
-        private int[]  m_Chosen;
-        private int    m_Size;
+        private string       m_SearchText;
+        private IEntryFilter m_Filter;
+        private ToolbarMenu  m_FilterMenu;
+        private int          m_FilterChoice;
+        private int[]        m_Chosen;
+        private int          m_Size;
 
         internal EntryListView(IEntryList entries, IClipboard clipboard, IConfirmDialog dialog)
         {
@@ -58,7 +62,7 @@ namespace RPGFramework.Core.Editor
             m_Duplicate  = new ToolbarButton(Duplicate) { text = DUPLICATE, tooltip = "Copy the chosen entries in place, each given a free name" };
             m_Remove     = new ToolbarButton(Remove) { text = entries.Removal, tooltip = "Take the chosen entries off the list, asking first" };
             m_Copy       = new ToolbarButton(Copy) { text = COPY, tooltip = "Put the chosen entries on the clipboard, to paste into a database of the same type, in this project or another" };
-            m_Filter     = string.Empty;
+            m_SearchText = string.Empty;
             m_Chosen     = Array.Empty<int>();
 
             m_Search.style.flexGrow = 1;
@@ -122,10 +126,39 @@ namespace RPGFramework.Core.Editor
             m_Toolbar.Add(new ToolbarButton(clicked) { text = text, tooltip = tooltip });
         }
 
+        /// <summary>A choice beside the search, its first chosen, narrowing what shows to what it shows.</summary>
+        internal void AddFilter(IEntryFilter filter)
+        {
+            m_Filter     = filter;
+            m_FilterMenu = new ToolbarMenu();
+
+            string[] choices = filter.Choices;
+
+            for (int i = 0; i < choices.Length; i++)
+            {
+                int choice = i;
+
+                m_FilterMenu.menu.AppendAction(choices[i], _ => Filter(choice), _ => m_FilterChoice == choice ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
+            }
+
+            m_Toolbar.Insert(m_Toolbar.IndexOf(m_Search) + 1, m_FilterMenu);
+
+            SetFilter(0);
+            Refresh();
+        }
+
+        /// <summary>Shows only the entries the filter shows under <paramref name="choice" />, as choosing it beside the search would.</summary>
+        internal void Filter(int choice)
+        {
+            SetFilter(choice);
+            Refresh();
+            Choose(ShownOf(m_Chosen));
+        }
+
         /// <summary>Shows only the entries whose names hold <paramref name="text" />, in any case.</summary>
         internal void Search(string text)
         {
-            m_Filter = text ?? string.Empty;
+            m_SearchText = text ?? string.Empty;
 
             Refresh();
             Choose(ShownOf(m_Chosen));
@@ -168,7 +201,7 @@ namespace RPGFramework.Core.Editor
         internal void Add(int kind)
         {
             ClearSearch();
-            Apply(m_Entries.Add(kind, After()));
+            ApplyAdded(m_Entries.Add(kind, After()));
         }
 
         internal void Duplicate()
@@ -179,7 +212,7 @@ namespace RPGFramework.Core.Editor
             }
 
             ClearSearch();
-            Apply(m_Entries.Duplicate(m_Chosen, After()));
+            ApplyAdded(m_Entries.Duplicate(m_Chosen, After()));
         }
 
         /// <summary>Delete, or Remove where the list keeps assets, once the author agrees.</summary>
@@ -197,7 +230,9 @@ namespace RPGFramework.Core.Editor
             int count = m_Entries.Count;
             int next  = first < count ? first : count - 1;
 
-            Apply(next >= 0 ? new[] { next } : Array.Empty<int>());
+            m_Entries.SerializedObject.ApplyModifiedProperties();
+            Refresh();
+            Choose(ShownOf(next >= 0 ? new[] { next } : Array.Empty<int>()));
         }
 
         internal void Copy()
@@ -218,7 +253,7 @@ namespace RPGFramework.Core.Editor
             }
 
             ClearSearch();
-            Apply(m_Entries.Paste(text, After()));
+            ApplyAdded(m_Entries.Paste(text, After()));
         }
 
         private int After() => m_Chosen.Length > 0 ? m_Chosen[m_Chosen.Length - 1] + 1 : m_Entries.Count;
@@ -230,29 +265,37 @@ namespace RPGFramework.Core.Editor
 
             for (int i = 0; i < m_Size; i++)
             {
-                if (Matches(m_Entries.NameAt(i)))
+                if ((m_Filter == null || m_Filter.Shows(m_FilterChoice, i)) && Matches(m_Entries.NameAt(i)))
                 {
                     m_Shown.Add(i);
                 }
             }
 
-            m_List.reorderable = m_Filter.Length == 0;
+            m_List.reorderable = m_SearchText.Length == 0 && m_FilterChoice == 0;
             m_List.RefreshItems();
         }
 
-        private bool Matches(string name) => m_Filter.Length == 0 || (name != null && name.IndexOf(m_Filter, StringComparison.OrdinalIgnoreCase) >= 0);
+        private bool Matches(string name) => m_SearchText.Length == 0 || (name != null && name.IndexOf(m_SearchText, StringComparison.OrdinalIgnoreCase) >= 0);
 
         private void ClearSearch()
         {
-            if (m_Filter.Length == 0)
+            if (m_SearchText.Length == 0)
             {
                 return;
             }
 
             m_Search.SetValueWithoutNotify(string.Empty);
-            m_Filter = string.Empty;
+            m_SearchText = string.Empty;
 
             Refresh();
+        }
+
+        private void SetFilter(int choice)
+        {
+            m_FilterChoice    = choice;
+            m_FilterMenu.text = m_Filter.Choices[choice];
+
+            m_Filter.Choose(choice);
         }
 
         private int[] ShownOf(int[] entries)
@@ -304,6 +347,22 @@ namespace RPGFramework.Core.Editor
 
             Refresh();
             Choose(chosen);
+        }
+
+        // What was just added always shows: one the filter hides, a variable pasted from another bank, turns it back to its first choice.
+        private void ApplyAdded(int[] added)
+        {
+            m_Entries.SerializedObject.ApplyModifiedProperties();
+
+            Refresh();
+
+            if (m_FilterChoice != 0 && ShownOf(added).Length < added.Length)
+            {
+                SetFilter(0);
+                Refresh();
+            }
+
+            Choose(added);
         }
 
         private VisualElement MakeRow()

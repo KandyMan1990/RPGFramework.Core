@@ -42,7 +42,7 @@ namespace RPGFramework.Core.Editor
 
                 if (variable.FindPropertyRelative("m_Name").stringValue == variableName)
                 {
-                    return variable.FindPropertyRelative(VariableDefinitionDrawer.DEFAULT_VALUE);
+                    return variable.FindPropertyRelative(VariableDetail.DEFAULT_VALUE);
                 }
             }
 

@@ -63,6 +63,43 @@ namespace RPGFramework.Core.Tests.Memory
             asset.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>
+        /// A copy before it in the list, sharing its id and offset, as a paste after the variable before it makes one;
+        /// returns the copy's place.
+        /// </summary>
+        internal static int DuplicateBefore(VariableMapAsset map, string name, string copyName)
+        {
+            SerializedObject   asset     = new SerializedObject(map);
+            SerializedProperty variables = asset.FindProperty(VARIABLES);
+            int                index     = IndexOf(asset, name);
+
+            variables.InsertArrayElementAtIndex(index);
+            variables.GetArrayElementAtIndex(index).FindPropertyRelative("m_Name").stringValue = copyName;
+            asset.ApplyModifiedPropertiesWithoutUndo();
+
+            return index;
+        }
+
+        /// <summary>The variable's place in the list.</summary>
+        internal static int PlaceOf(VariableMapAsset map, string name) => IndexOf(new SerializedObject(map), name);
+
+        internal static void Rename(VariableMapAsset map, string name, string newName)
+        {
+            SerializedObject asset = new SerializedObject(map);
+
+            Variable(asset, name).FindPropertyRelative("m_Name").stringValue = newName;
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>The offset as a variable pasted from another map, or a hand-edited one, holds it.</summary>
+        internal static void SetOffset(VariableMapAsset map, string name, int offset)
+        {
+            SerializedObject asset = new SerializedObject(map);
+
+            Variable(asset, name).FindPropertyRelative("m_Offset").intValue = offset;
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         /// <summary>A copy of a record's field after it, sharing its id until the inspector sorts it out.</summary>
         internal static void DuplicateField(VariableMapAsset map, string name, int field, string copyName)
         {

@@ -279,6 +279,41 @@ namespace RPGFramework.Core.Memory
         }
 
         /// <summary>
+        /// Authoring only. Gives each variable at <paramref name="places" /> in the list — just added, duplicated or pasted
+        /// — the next id, whatever id it came with, and the first free offset in its bank at its alignment, and moves no
+        /// other. So a copy pasted before its original cannot take the original's id or place, a variable pasted from
+        /// another map cannot keep an id this one deleted, and one cannot keep an offset past its bank's end.
+        /// </summary>
+        internal void PlaceNew(int[] places)
+        {
+            bool[] placing = new bool[m_Variables.Length];
+
+            for (int i = 0; i < places.Length; i++)
+            {
+                placing[places[i]] = true;
+            }
+
+            for (int i = 0; i < m_Variables.Length; i++)
+            {
+                if (!placing[i] && m_Variables[i].Id > m_LastVariableId)
+                {
+                    m_LastVariableId = m_Variables[i].Id;
+                }
+            }
+
+            for (int i = 0; i < places.Length; i++)
+            {
+                VariableDefinition variable = m_Variables[places[i]];
+
+                variable.AssignId(++m_LastVariableId);
+                variable.AssignMissingFieldIds();
+                variable.MoveTo(FindFreeOffset(variable.Bank, AlignmentOf(variable), variable.EndOffset - variable.Offset, placing));
+
+                placing[places[i]] = false;
+            }
+        }
+
+        /// <summary>
         /// Authoring only. What a record of <paramref name="fields" /> is aligned to: its widest field, as a struct is.
         /// </summary>
         internal static int GetAlignment(IReadOnlyList<VariableRecordField> fields)
@@ -305,13 +340,26 @@ namespace RPGFramework.Core.Memory
         /// </summary>
         internal int FindFreeOffset(MemoryBank bank, int alignment, int size, VariableDefinition moving = null)
         {
+            bool[] free = new bool[m_Variables.Length];
+
+            for (int i = 0; i < m_Variables.Length; i++)
+            {
+                free[i] = m_Variables[i] == moving;
+            }
+
+            return FindFreeOffset(bank, alignment, size, free);
+        }
+
+        // free marks the variables whose bytes count as free: one being moved, or those still to be placed.
+        private int FindFreeOffset(MemoryBank bank, int alignment, int size, bool[] free)
+        {
             List<VariableDefinition> occupied = new List<VariableDefinition>();
 
             for (int i = 0; i < m_Variables.Length; i++)
             {
                 VariableDefinition variable = m_Variables[i];
 
-                if (variable.Bank == bank && variable != moving)
+                if (variable.Bank == bank && !free[i])
                 {
                     occupied.Add(variable);
                 }
@@ -345,44 +393,39 @@ namespace RPGFramework.Core.Memory
         /// </summary>
         internal int RelocateOverlapping()
         {
-            int moved = 0;
+            int[] order = VariableMapValidation.ByPlace(m_Variables);
+            int   moved = 0;
+            int   end   = 0;
 
-            VariableDefinition overlapping = FindLaterOverlapping();
-
-            while (overlapping != null)
+            // Swept in each bank by offset, a variable starting before the furthest end so far overlaps one before it,
+            // and is the later of the two. Its new place overlaps nothing, and its old one is not counted again.
+            for (int i = 0; i < order.Length; i++)
             {
-                int alignment = overlapping.IsRecord ? GetAlignment(overlapping.Fields) : overlapping.Width.GetByteCount();
-                int size      = overlapping.EndOffset - overlapping.Offset;
+                VariableDefinition variable = m_Variables[order[i]];
 
-                overlapping.MoveTo(FindFreeOffset(overlapping.Bank, alignment, size, overlapping));
-                moved++;
+                if (i == 0 || variable.Bank != m_Variables[order[i - 1]].Bank)
+                {
+                    end = int.MinValue;
+                }
 
-                overlapping = FindLaterOverlapping();
+                if (variable.Offset < end)
+                {
+                    variable.MoveTo(FindFreeOffset(variable.Bank, AlignmentOf(variable), variable.EndOffset - variable.Offset, variable));
+                    moved++;
+
+                    continue;
+                }
+
+                if (variable.EndOffset > end)
+                {
+                    end = variable.EndOffset;
+                }
             }
 
             return moved;
         }
 
-        private VariableDefinition FindLaterOverlapping()
-        {
-            for (int i = 0; i < m_Variables.Length; i++)
-            {
-                for (int j = 0; j < m_Variables.Length; j++)
-                {
-                    VariableDefinition variable = m_Variables[i];
-                    VariableDefinition other    = m_Variables[j];
-
-                    bool later = variable.Offset > other.Offset || (variable.Offset == other.Offset && i > j);
-
-                    if (i != j && later && variable.Overlaps(other))
-                    {
-                        return variable;
-                    }
-                }
-            }
-
-            return null;
-        }
+        private static int AlignmentOf(VariableDefinition variable) => variable.IsRecord ? GetAlignment(variable.Fields) : variable.Width.GetByteCount();
 
         private static int Align(int offset, int alignment)
         {

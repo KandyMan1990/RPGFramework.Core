@@ -9,15 +9,14 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// A variable in the map, with its default shown as the variable's own type — a toggle, a number in the
-    /// width's range, or a list when a package knows what the value names — rather than as the bytes it is
-    /// stored as. An array's default is for every element, and particular elements can start at their own. A
-    /// record shows its fields instead, each with the default every record starts with, and particular records' own.
+    /// The chosen variable of the Variable Map's list, with its default shown as the variable's own type — a toggle, a
+    /// number in the width's range, or a list when a package knows what the value names — rather than as the bytes it
+    /// is stored as. An array's default is for every element, and particular elements can start at their own. A record
+    /// shows its fields instead, each with the default every record starts with, and particular records' own.
     /// </summary>
-    [CustomPropertyDrawer(typeof(VariableDefinition))]
-    public sealed class VariableDefinitionDrawer : PropertyDrawer
+    internal static class VariableDetail
     {
-        public const string DEFAULT_VALUE = "m_DefaultValue";
+        internal const string DEFAULT_VALUE = "m_DefaultValue";
 
         private const string ID               = "m_Id";
         private const string NAME             = "m_Name";
@@ -38,41 +37,91 @@ namespace RPGFramework.Core.Editor
         private const float  FIELD_WIDTH      = 90;
         private const float  FIELD_COUNT      = 50;
 
-        public override VisualElement CreatePropertyGUI(SerializedProperty property)
+        private const string TAKEN    = "'{0}' is already declared in this map.";
+        private const string UNUSABLE = "Scripts name variables in text, so use letters, digits and underscores, not starting with a digit.";
+        private const string TEMP     = "Temp is script scratch: each running script has its own, zeroed when it starts. Declare a variable here only if scripts need a named scratch slot; anything that must outlast the script belongs in Session or Persistent.";
+        private const string SETTINGS = "Settings are the player's, not a playthrough's: kept in the settings file through every new game and load, and written when the game commits them. Scripts cannot use them.";
+
+        /// <summary>
+        /// Adds the variable's fields to <paramref name="detail" />: its name, bank, width and count, its id and offset,
+        /// which the map gives, its description and its default, or a record's fields; a note under its name when it is
+        /// taken or scripts cannot use it, and under its bank for Temp and Settings.
+        /// </summary>
+        internal static void Build(VisualElement detail, SerializedProperty variable)
         {
-            SerializedProperty name  = property.FindPropertyRelative(NAME);
-            SerializedProperty bank  = property.FindPropertyRelative(BANK);
-            SerializedProperty width = property.FindPropertyRelative(WIDTH);
-            SerializedProperty count = property.FindPropertyRelative(COUNT);
+            SerializedProperty name  = variable.FindPropertyRelative(NAME);
+            SerializedProperty bank  = variable.FindPropertyRelative(BANK);
+            SerializedProperty width = variable.FindPropertyRelative(WIDTH);
+            SerializedProperty count = variable.FindPropertyRelative(COUNT);
 
-            Foldout foldout = new Foldout { text = name.stringValue, value = false };
-            foldout.TrackPropertyValue(name, changed => foldout.text = changed.stringValue);
-
-            PropertyField id = new PropertyField(property.FindPropertyRelative(ID));
+            PropertyField id = new PropertyField(variable.FindPropertyRelative(ID));
             id.SetEnabled(false);
 
-            PropertyField offset = new PropertyField(property.FindPropertyRelative(OFFSET));
+            PropertyField offset = new PropertyField(variable.FindPropertyRelative(OFFSET));
             offset.SetEnabled(false);
 
             PropertyField widthField  = new PropertyField(width);
             VisualElement defaultSlot = new VisualElement();
+            HelpBox       nameNote    = new HelpBox(string.Empty, HelpBoxMessageType.Warning);
+            HelpBox       bankNote    = new HelpBox(string.Empty, HelpBoxMessageType.Info);
 
-            foldout.Add(new PropertyField(name));
-            foldout.Add(new PropertyField(bank));
-            foldout.Add(widthField);
-            foldout.Add(new PropertyField(count));
-            foldout.Add(id);
-            foldout.Add(offset);
-            foldout.Add(new PropertyField(property.FindPropertyRelative(DESCRIPTION)));
-            foldout.Add(defaultSlot);
+            detail.Add(new PropertyField(name));
+            detail.Add(nameNote);
+            detail.Add(new PropertyField(bank));
+            detail.Add(bankNote);
+            detail.Add(widthField);
+            detail.Add(new PropertyField(count));
+            detail.Add(id);
+            detail.Add(offset);
+            detail.Add(new PropertyField(variable.FindPropertyRelative(DESCRIPTION)));
+            detail.Add(defaultSlot);
 
-            BuildDefault(defaultSlot, property, widthField);
+            ShowNote(nameNote, NameProblem(variable));
+            ShowNote(bankNote, BankNote(variable));
+            BuildDefault(defaultSlot, variable, widthField);
 
-            defaultSlot.TrackPropertyValue(width, _ => BuildDefault(defaultSlot, property, widthField));
-            defaultSlot.TrackPropertyValue(bank,  _ => BuildDefault(defaultSlot, property, widthField));
-            defaultSlot.TrackPropertyValue(count, _ => BuildDefault(defaultSlot, property, widthField));
+            nameNote.TrackPropertyValue(name, _ => ShowNote(nameNote, NameProblem(variable)));
+            bankNote.TrackPropertyValue(bank, _ => ShowNote(bankNote, BankNote(variable)));
+            defaultSlot.TrackPropertyValue(width, _ => BuildDefault(defaultSlot, variable, widthField));
+            defaultSlot.TrackPropertyValue(bank,  _ => BuildDefault(defaultSlot, variable, widthField));
+            defaultSlot.TrackPropertyValue(count, _ => BuildDefault(defaultSlot, variable, widthField));
+        }
 
-            return foldout;
+        private static string NameProblem(SerializedProperty variable)
+        {
+            string name = variable.FindPropertyRelative(NAME).stringValue;
+
+            if (!VariableMapValidation.IsScriptName(name))
+            {
+                return UNUSABLE;
+            }
+
+            SerializedProperty variables = variable.serializedObject.FindProperty(VariableMapAsset.VARIABLES);
+
+            for (int i = 0; i < variables.arraySize; i++)
+            {
+                SerializedProperty other = variables.GetArrayElementAtIndex(i);
+
+                if (other.propertyPath != variable.propertyPath && other.FindPropertyRelative(NAME).stringValue == name)
+                {
+                    return string.Format(TAKEN, name);
+                }
+            }
+
+            return null;
+        }
+
+        private static string BankNote(SerializedProperty variable)
+        {
+            MemoryBank bank = (MemoryBank)variable.FindPropertyRelative(BANK).enumValueFlag;
+
+            return bank == MemoryBank.Temp ? TEMP : bank == MemoryBank.Settings ? SETTINGS : null;
+        }
+
+        private static void ShowNote(HelpBox note, string text)
+        {
+            note.text          = text ?? string.Empty;
+            note.style.display = text == null ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private static void BuildDefault(VisualElement slot, SerializedProperty variable, VisualElement widthField)
@@ -690,7 +739,7 @@ namespace RPGFramework.Core.Editor
             return new VariableValueField(label, width, defaultValue.ulongValue, bits => Write(defaultValue, bits), picker, context);
         }
 
-        public static void Write(SerializedProperty defaultValue, ulong bits)
+        internal static void Write(SerializedProperty defaultValue, ulong bits)
         {
             defaultValue.ulongValue = bits;
             defaultValue.serializedObject.ApplyModifiedProperties();

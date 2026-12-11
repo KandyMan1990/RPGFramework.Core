@@ -31,8 +31,8 @@ namespace RPGFramework.Core.Editor
             }
 
             SerializedObject   asset  = new SerializedObject(map);
-            SerializedProperty roster = VariableDefinitionDrawer.FindVariable(asset, CoreVariables.ROSTER);
-            int                record = roster == null ? -1 : VariableDefinitionDrawer.RecordStartingAt(roster, CoreVariables.ROSTER_CHARACTER, Fnv1a64.Hash(character));
+            SerializedProperty roster = VariableDetail.FindVariable(asset, CoreVariables.ROSTER);
+            int                record = roster == null ? -1 : VariableDetail.RecordStartingAt(roster, CoreVariables.ROSTER_CHARACTER, Fnv1a64.Hash(character));
 
             if (record < 0)
             {
@@ -43,7 +43,7 @@ namespace RPGFramework.Core.Editor
 
             root.Add(new Label(Source(map, record)));
 
-            VariableDefinitionDrawer.AddRecordFields(root, roster, record);
+            VariableDetail.AddRecordFields(root, roster, record);
 
             return root;
         }

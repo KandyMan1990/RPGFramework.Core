@@ -683,6 +683,17 @@ project or another; an asset an entry names, a portrait or an icon, travels by i
 only if it has that asset. Delete always asks first, and its question lists what names an entry: an enemy group its
 enemy, an encounter its group, an equipment piece a character who may wear it. Every change undoes.
 
+**The Variables tab lists the map's variables the same way**, as the Variable Map's own inspector does, beneath the
+banks' sizes, the required variables while any are missing, and **Validate**. Beside the search, a choice of bank —
+**All**, **Persistent**, **Session**, **Temp** or **Settings** — narrows the list, and rows are dragged only under All
+with nothing searched for. **Add** makes a **Value**, a `Byte`, or a **Record** of one field, in the bank shown, and
+the chosen variable shows its name, bank, width and count, its id and offset, its description and its default, or a
+record's fields, with a note under a name that is taken or that scripts cannot use. The map gives every variable
+added, duplicated or pasted the next id and the first gap it fits, and moves no other, so a copy never takes its
+original's id or a deleted variable's. **Delete** never deletes a variable a package requires, and says so; its
+question lists what reads a variable, wherever a package says so through Core's editor's `IVariableReaders`, found by
+type, as your own tools can.
+
 **A list of assets is master–detail too** — the Music tab's songs, the Sound Effects tab's sounds, the Transition
 Database's transitions and Battle's arenas: each named by its asset, and the chosen asset's own inspector on the right,
 or for an arena its prefab and Open Prefab. **Add** makes an asset beside the chosen one's, or in a folder of

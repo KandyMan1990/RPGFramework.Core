@@ -151,6 +151,29 @@ namespace RPGFramework.Core.Memory
             return required;
         }
 
+        /// <summary>The assemblies whose code requires the variable called <paramref name="name" />; none where nothing does.</summary>
+        internal static string[] DeclarersOf(string name)
+        {
+            IRequiredVariables[] sources   = CreateAll<IRequiredVariables>();
+            List<string>         declarers = new List<string>();
+
+            for (int i = 0; i < sources.Length; i++)
+            {
+                IReadOnlyList<RequiredVariable> variables = sources[i].Variables;
+                string                          declarer  = sources[i].GetType().Assembly.GetName().Name;
+
+                for (int j = 0; j < variables.Count; j++)
+                {
+                    if (variables[j].Name == name && !declarers.Contains(declarer))
+                    {
+                        declarers.Add(declarer);
+                    }
+                }
+            }
+
+            return declarers.ToArray();
+        }
+
         internal static IStartModule[] FindStartModules()
         {
             IStartModule[] startModules = CreateAll<IStartModule>();

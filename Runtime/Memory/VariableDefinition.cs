@@ -115,6 +115,11 @@ namespace RPGFramework.Core.Memory
         }
 
 #if UNITY_EDITOR
+        // What the Variable Map's list makes before a pasted variable's JSON fills it.
+        private VariableDefinition()
+        {
+        }
+
         internal VariableDefinition(uint id, string name, MemoryBank bank, VariableWidth width, int count, int offset, string description, ulong defaultValue)
         {
             m_Id           = id;

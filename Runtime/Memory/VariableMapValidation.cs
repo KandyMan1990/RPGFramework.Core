@@ -59,24 +59,75 @@ namespace RPGFramework.Core.Memory
 
                 ValidateRecordFields(variable, problems);
                 ValidateElementDefaults(variable, problems);
-
-                for (int j = i + 1; j < variables.Count; j++)
-                {
-                    VariableDefinition other = variables[j];
-
-                    if (variable.Overlaps(other))
-                    {
-                        problems.Add($"'{variable.Name}' ({variable.Bank} {variable.Offset}..{variable.EndOffset}) overlaps '{other.Name}' ({other.Offset}..{other.EndOffset})");
-                    }
-                }
             }
 
+            ValidateOverlaps(variables, problems);
             ValidateRequiredVariables(variables, requiredVariables, startModules, problems);
 
             string[] found = problems.ToArray();
 
             return found;
         }
+
+        /// <summary>
+        /// The places of <paramref name="variables" /> in the list, ordered by bank, then offset, then place: the order a
+        /// sweep finds overlaps in, as a variable can overlap only those starting before its end.
+        /// </summary>
+        internal static int[] ByPlace(IReadOnlyList<VariableDefinition> variables)
+        {
+            int[] order = new int[variables.Count];
+
+            for (int i = 0; i < order.Length; i++)
+            {
+                order[i] = i;
+            }
+
+            Array.Sort(order, (a, b) =>
+                              {
+                                  int compared = variables[a].Bank.CompareTo(variables[b].Bank);
+
+                                  if (compared == 0)
+                                  {
+                                      compared = variables[a].Offset.CompareTo(variables[b].Offset);
+                                  }
+
+                                  return compared == 0 ? a.CompareTo(b) : compared;
+                              });
+
+            return order;
+        }
+
+        // Each pair named once, the earlier in the list first, as one unnamed is reported for its name alone.
+        private static void ValidateOverlaps(IReadOnlyList<VariableDefinition> variables, List<string> problems)
+        {
+            int[] order = ByPlace(variables);
+
+            for (int i = 0; i < order.Length; i++)
+            {
+                VariableDefinition variable = variables[order[i]];
+
+                for (int j = i + 1; j < order.Length; j++)
+                {
+                    VariableDefinition other = variables[order[j]];
+
+                    if (other.Bank != variable.Bank || other.Offset >= variable.EndOffset)
+                    {
+                        break;
+                    }
+
+                    int first  = Math.Min(order[i], order[j]);
+                    int second = Math.Max(order[i], order[j]);
+
+                    if (variable.Overlaps(other) && !string.IsNullOrWhiteSpace(variables[first].Name))
+                    {
+                        problems.Add(Overlap(variables[first], variables[second]));
+                    }
+                }
+            }
+        }
+
+        private static string Overlap(VariableDefinition variable, VariableDefinition other)
+            => $"'{variable.Name}' ({variable.Bank} {variable.Offset}..{variable.EndOffset}) overlaps '{other.Name}' ({other.Offset}..{other.EndOffset})";
 
         private static void ValidateIds(IReadOnlyList<VariableDefinition> variables, uint lastVariableId, List<string> problems)
         {
