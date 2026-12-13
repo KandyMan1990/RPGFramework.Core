@@ -19,5 +19,11 @@ namespace RPGFramework.Core.Tests.Equipment
         {
             Assert.That(m_Game.Service.CanEquip(m_Game.Database, EquipmentGame.HERO_RECORD, EquipmentGame.WEAPON, EquipmentGame.IRON), Is.False);
         }
+
+        [Test]
+        public void ThenTheMemberCannotWearIt()
+        {
+            Assert.That(m_Game.Service.CanWear(m_Game.Database, EquipmentGame.HERO_RECORD, EquipmentGame.WEAPON, EquipmentGame.IRON), Is.False);
+        }
     }
 }

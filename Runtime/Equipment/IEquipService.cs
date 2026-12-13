@@ -14,9 +14,15 @@ namespace RPGFramework.Core.Equipment
     public interface IEquipService
     {
         /// <summary>
-        /// Whether the member in this roster record can put on this piece in this slot now: the database has it, the slot
-        /// takes its kind, its entry lets the member's character wear it, the equipment inventory holds one, the
-        /// provider allows it, and what comes off has room to go back.
+        /// Whether the member in this roster record could wear this piece in this slot, carried or not, as a shop shows of
+        /// one it sells: the database has it, the slot takes its kind, its entry lets the member's character wear it, and
+        /// the provider allows it.
+        /// </summary>
+        bool CanWear(IEquipmentDatabase equipment, int record, int slot, ulong piece);
+
+        /// <summary>
+        /// Whether the member in this roster record can put on this piece in this slot now: they can wear it, as
+        /// <see cref="CanWear" /> says, the equipment inventory holds one, and what comes off has room to go back.
         /// </summary>
         bool CanEquip(IEquipmentDatabase equipment, int record, int slot, ulong piece);
 
@@ -72,6 +78,8 @@ namespace RPGFramework.Core.Equipment
             m_Saves     = saves;
             m_Trial     = new EquipmentTrial(banks, equipment, provider);
         }
+
+        bool IEquipService.CanWear(IEquipmentDatabase equipment, int record, int slot, ulong piece) => CanWear(equipment, record, slot, piece);
 
         bool IEquipService.CanEquip(IEquipmentDatabase equipment, int record, int slot, ulong piece) => CanEquip(equipment, record, slot, piece);
 
@@ -160,18 +168,19 @@ namespace RPGFramework.Core.Equipment
             return preview;
         }
 
+        private bool CanWear(IEquipmentDatabase equipment, int record, int slot, ulong piece)
+        {
+            return equipment.TryGetDefinition(piece, out EquipmentDefinition definition)
+                   && equipment.Slots[slot].Takes(definition.Kind)
+                   && definition.CanBeWornBy(m_Party.GetCharacter(record))
+                   && m_Provider.CanEquip(record, slot, piece);
+        }
+
         private bool CanEquip(IEquipmentDatabase equipment, int record, int slot, ulong piece)
         {
-            if (!equipment.TryGetDefinition(piece, out EquipmentDefinition definition)
-                || !equipment.Slots[slot].Takes(definition.Kind)
-                || !definition.CanBeWornBy(m_Party.GetCharacter(record))
-                || m_Inventory.GetItemCount(piece) == 0
-                || !m_Provider.CanEquip(record, slot, piece))
-            {
-                return false;
-            }
-
-            return HasRoomFor(m_Equipment.GetEquipped(record, slot), piece);
+            return CanWear(equipment, record, slot, piece)
+                   && m_Inventory.GetItemCount(piece) > 0
+                   && HasRoomFor(m_Equipment.GetEquipped(record, slot), piece);
         }
 
         private bool CanRemove(IEquipmentDatabase equipment, int record, int slot)

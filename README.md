@@ -461,9 +461,11 @@ Core binds one that allows what the data does and gives nothing, so a game witho
 **`IEquipService`**, which Core binds, holds the rules every module shares, each method given the
 `IEquipmentDatabase` its caller loaded:
 
-- **`CanEquip(equipment, record, slot, piece)`**: the database has the piece, the slot takes its kind, its entry lets
-  the member's character wear it, the equipment inventory holds one, your provider allows it, and what comes off has
-  room to go back — onto its own slot, else an empty one, the piece's own counted when it is the last. **`Equip`**
+- **`CanWear(equipment, record, slot, piece)`**: whether the piece suits the member, carried or not, as a shop asks of
+  one it sells: the database has it, the slot takes its kind, its entry lets the member's character wear it, and your
+  provider allows it.
+- **`CanEquip(equipment, record, slot, piece)`**: whether they can put it on now: they can wear it, the equipment
+  inventory holds one, and what comes off has room to go back — onto its own slot, else an empty one, the piece's own counted when it is the last. **`Equip`**
   does only what that allows: one comes out of the equipment inventory, what came off goes back, and the member is
   refreshed.
 - **`CanRemove` and `Remove(equipment, record, slot)`**: a slot that may be empty, holding something with room to go
