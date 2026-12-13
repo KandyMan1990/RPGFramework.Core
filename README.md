@@ -86,10 +86,10 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `ILocationNameStore` | where the player is, as a localisation key's hash |
 | `IBattleMusicStore` | the track every battle plays, as its music asset's name hash; saved |
 | `ISongVolumeStore` | the volume the songs play at, as the scripts last set it, under the player's music volume; saved |
-| `IMoneyStore` | changes the party's money, holding it between none and the game's maximum |
+| `IMoneyStore` | the party's money; changes it, holding it between none and the game's maximum |
 | `IPartyStore` | who is in the party, in order, and each roster record's character and whether they have joined; adds to, removes from and sets the party, and has a character join or leave |
 | `IHitPointStore` | each roster record's HP and its maximum, a member at 0 knocked out; Core's item effects read and write it, and a game whose maximum is worked out as it is asked binds its own |
-| `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them |
+| `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them, and how many more of an item fit |
 | `IEquipmentStore` | what each roster record wears, a piece per equipment slot; read and written as it is, nothing moved or worked out again |
 | `IEquipmentInventoryStore` | the party's equipment not worn, slot by slot, as the items' inventory holds items; adds and takes away pieces, and how many more of a piece fit |
 | `IItemSortOrder` | the order the inventory's sort puts the items in: by kind, then the item database's order, unless your game binds its own |
@@ -204,10 +204,12 @@ new build. `Tools/unity/editor.sh export-items` exports from the command line.
   only where saving is allowed, unless `Anywhere` is ticked). Your own effects take other names — `Battle`, a status
   cure, whatever your items do.
 - **Items**, in order: each a name, which scripts and the variable map write and a save holds as its hash; the keys of
-  its name and its description as the player reads them (`Sheet/Key`); its kind, from a dropdown of the kinds;
-  whether the menu and a battle can use it; its effect, from a dropdown of the effects, or none; whom it is used on —
-  `None`, `One` member or `All` of them — and, for one, whether choosing whom starts on a member it would change; and
-  its two arguments, shown as its effect declares them, such as a heal's amount. A name is stored as its hash.
+  its name and its description as the player reads them (`Sheet/Key`); its kind, from a dropdown of the kinds; its
+  **Price**, what one costs in a shop, and its **Sell Price**, what a shop gives for one, 0 for an item no shop sells or
+  none takes; whether the menu and a battle can use it; its effect, from a dropdown of the effects, or none; whom it is
+  used on — `None`, `One` member or `All` of them — and, for one, whether choosing whom starts on a member it would
+  change; and its two arguments, shown as its effect declares them, such as a heal's amount. A name is stored as its
+  hash.
 - The inspector shows what stops the export — an item, kind or effect without a name or sharing one, an item of a
   kind or with an effect the database does not declare, an item the menu can use with no effect, a name argument
   left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key`, one of Core's
@@ -222,9 +224,9 @@ new build. `Tools/unity/editor.sh export-items` exports from the command line.
 At run time, **`IItemDatabaseLoader`**, which Core binds, reads the file afresh for each caller: a menu or a battle
 loads it as it opens and disposes of it as it closes, so nothing of it stays in memory between them. The
 **`IItemDatabase`** it gives finds an item's **`ItemDefinition`** by its name's hash — its keys' and its kind's hashes,
-where it can be used, its effect's hash, its target and its two arguments, and its place and its kind's in the
-database's order — names the sheets its keys are in, gives an effect's sound, and makes a kind's icon the first time
-it is asked for. What else your game knows of an item — a price, a weight, a model — is a database of your own, keyed
+its two prices, where it can be used, its effect's hash, its target and its two arguments, and its place and its
+kind's in the database's order — names the sheets its keys are in, gives an effect's sound, and makes a kind's icon the
+first time it is asked for. What else your game knows of an item — a weight, a model — is a database of your own, keyed
 by the same hash.
 
 **Using an item** runs Core's code for its three effects, and yours for the rest. For each of your own, write an
@@ -280,6 +282,7 @@ item database's names for each slot's `Item` in a new game's defaults. Code read
   with an item in two slots. **Taking away**, a negative count, empties the slot when
   none are left. A key item is an item like any other, counted in ones, and takes a slot too, so a game with many has
   more slots.
+- **`GetRoom`** is how many more of an item fit: the room on its own slot, or the most a slot holds while one is empty.
 - **Swapping** two slots moves each with your own fields beside it, an empty slot too.
 - **Sorting** puts the items the database has first, in **`IItemSortOrder`**'s order — the kinds as the database
   lists them, and within a kind the items as it lists them — then items it does not have, as a removed content pack
@@ -300,10 +303,11 @@ command line.
   serve spells too**, reading what they read for an item, whoever casts them; **Add Core's Effects** declares them, or
   corrects them, keeping their sounds. `Camp` is an item's alone, so a spell effect of that name is your own.
 - **Spells**, in order: each a name, which a save and your game's lists of who can cast what hold as its hash; the keys
-  of its name and its description (`Sheet/Key`); whether the menu and a battle can cast it; its effect, from a dropdown
-  of the effects, or none; whom it is cast on — `None`, `One` member or `All` of them, an `ItemTarget` as an item's
-  is — and, for one, whether choosing whom starts on a member it would change; and its two arguments, shown as its
-  effect declares them. Spells have no kinds and no icons.
+  of its name and its description (`Sheet/Key`); its **Price** and its **Sell Price** in a shop, 0 for a spell no shop
+  sells or takes (*Shops*), what casting it costs being your game's; whether the menu and a battle can cast it; its
+  effect, from a dropdown of the effects, or none; whom it is cast on — `None`, `One` member or `All` of them, an
+  `ItemTarget` as an item's is — and, for one, whether choosing whom starts on a member it would change; and its two
+  arguments, shown as its effect declares them. Spells have no kinds and no icons.
 - The inspector shows what stops the export — a spell or effect without a name or sharing one, a spell the menu can
   cast with no effect, an effect the database does not declare, a name argument left empty, a choice starting on a
   member for a spell not cast on one, a key not written `Sheet/Key`, one of Core's effects declared otherwise than Core
@@ -313,9 +317,9 @@ command line.
 
 At run time, **`ISpellDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which keeps it only
 while it needs it. The **`ISpellDatabase`** it gives finds a spell's **`SpellDefinition`** by its name's hash — its
-keys' hashes, where it can be cast, its effect's hash, its target, its two arguments and its place in the database's
-order — names the sheets its keys are in and gives an effect's sound. What else your game knows of a spell — what it
-does in battle, who can learn it — is a database of your own, keyed by the same hash. In the editor,
+keys' hashes, its two prices, where it can be cast, its effect's hash, its target, its two arguments and its place in
+the database's order — names the sheets its keys are in and gives an effect's sound. What else your game knows of a
+spell — what it does in battle, who can learn it — is a database of your own, keyed by the same hash. In the editor,
 **`ISpellNames`** (`new SpellNames()`) lists the project's spells by name, for a picker of your own.
 
 **What each member can cast is your game's**: bind an **`ISpellProvider`** (`RPGFramework.Core.Spells`) in your global
@@ -383,9 +387,10 @@ inspector's **Export** writes it to `Assets/StreamingAssets/Equipment.bin`, whic
   dropdown of the kinds; whether it may be left empty, so what it holds can be taken off; and the sound a piece going
   on in it plays, or none for Confirm.
 - **Pieces**: each a name, which a save holds as its hash; the keys of its name and its description (`Sheet/Key`); its
-  kind; and who may wear it, each picked from the characters in the project's character databases, none meaning
-  anyone. **Anything else that decides whether a member may wear a piece** — a level, a story flag, what else they
-  wear — is your game's code, which narrows what the database allows and never widens it.
+  kind; its **Price** and **Sell Price**, as an item's; and who may wear it, each picked from the characters in the
+  project's character databases, none meaning anyone. **Anything else that decides whether a member may wear a piece** —
+  a level, a story flag, what else they wear — is your game's code, which narrows what the database allows and never
+  widens it.
 - The inspector shows what stops the export — a kind, slot or piece without a name or sharing one, a slot taking no
   kind or one the database does not declare, a piece of no kind or one not declared, a wearer no character database
   holds or one left empty, a key not written `Sheet/Key` — and whether the file holds the database as it is. **A player
@@ -396,10 +401,10 @@ At run time, **`IEquipmentDatabaseLoader`**, which Core binds, reads the file af
 only while it needs it and then disposes of it, destroying the icons it made. The **`IEquipmentDatabase`** it gives
 lists the **`Slots`** in order, each an `EquipSlotDefinition` — its name's and key's hashes, whether it `Takes` a kind,
 whether it `CanBeEmpty`, and its `Sound` — and finds a piece's **`EquipmentDefinition`** by its name's hash: its keys'
-hashes, its kind's, and whether a character `CanBeWornBy` it, by the character's name hash. It names the sheets its
-keys are in and gives a kind's icon. What a piece gives its wearer is your game's own, keyed by the same hash. In the
-editor, **`IEquipmentNames`** (`new EquipmentNames()`) lists the project's pieces and slots by name, for a picker of
-your own.
+hashes, its kind's, its two prices, and whether a character `CanBeWornBy` it, by the character's name hash. It names the
+sheets its keys are in and gives a kind's icon. What a piece gives its wearer is your game's own, keyed by the same
+hash. In the editor, **`IEquipmentNames`** (`new EquipmentNames()`) lists the project's pieces and slots by name, for a
+picker of your own.
 
 **What a member wears** is the roster's `Equipment` field, an element per slot in the database's order, so a save
 holds it; the Variable Map offers the database's pieces for each element of a new game's defaults. Give it as many
@@ -474,6 +479,152 @@ works slot by slot, in order, trying what is worn, each piece the member could p
 slot may be emptied, and keeps what your provider's `Rate` scores highest, a tie keeping what is worn. Bind your own
 for another measure of best — a leaning toward attack or magic, a set chosen whole — equipping through
 `IEquipService` so the equipment inventory's rules hold.
+
+---
+
+## Shops
+
+Your game's shops are a **Shop Database** (Create > RPG Framework > Core > Shop Database), one in the project and none
+for a game where nothing is bought or sold. It is made as the item database is: an editor asset whose inspector's
+**Export** writes every shop to one file, `Assets/StreamingAssets/Shops.bin`, which a player reads.
+`Tools/unity/editor.sh export-shops` exports from the command line.
+
+- **Trade Sound**, picked by name: what plays as something is bought or sold, in every shop, or none for Confirm.
+- **Shops**: each a name, which whatever opens it gives; the key of its name as the player reads it (`Sheet/Key`); and
+  its **wares**, in order, as many as you like.
+- **A ware** is one item, piece of equipment or spell, or one of your game's own goods, picked from them all at once —
+  `Items/Potion`, `Equipment/IronSword`, `Spells/Mend` — so an item and a piece may share a name. **What it costs is its
+  own entry's Price**, the same in every shop unless your game changes it, and **one priced 0 is not offered**, as no shop
+  sells it.
+- **Shown When** names Bool variables that must all hold for a ware to be on sale: a chapter reached, a quest done, an
+  ability learned. With none it is always on sale.
+- The inspector shows what stops the export — a shop without a name or sharing one, a key not written `Sheet/Key`, a
+  ware left empty, one the project does not have, one listed twice in a shop or one with no price, a Shown When
+  naming anything but a single Bool of the variable map outside Temp — and whether the file holds the database as it is.
+  **A player build writes it again where it does not**, and refuses the database while anything stops its export.
+
+At run time, **`IShopDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which lets it go once
+it is done. The **`IShopDatabase`** it gives finds a **`ShopDefinition`** by its name's hash — its name key's hash and its
+`Wares` — names the sheets the shops' names are in, and gives the trade sound. A **`ShopWare`** has its `Source`, the hash
+of the name of the goods it is one of (`GoodsSources.Items`), its own name's hash among them, `Goods`, and the variables
+it is `ShownWhen`, by name. In the editor, **`IShopNames`** (`new ShopNames()`) lists the project's shops by name, for a
+picker of your own.
+
+### Buying and selling
+
+**`IShopService`** (`RPGFramework.Core.Shops`), which Core binds, holds the rules of a trade, whatever shows the shop:
+
+- **`Providers`** is every kind of goods there is, the items, the equipment, then your game's, and
+  **`TryGetProvider(source, …)`** finds a ware's. Whatever opens a shop awaits the `LoadAsync` of those it needs, looks
+  up each ware with `TryGetDefinition`, and calls `Unload` as it closes.
+- What that answers is an **`IGoodsDefinition`** — the source, the name, the two keys, the kind and the two prices — the
+  same of an `ItemDefinition`, an `EquipmentDefinition`, a `SpellDefinition` and your own.
+- **`GetPrice(shop, goods)`** and **`GetSellPrice(shop, goods)`** are what one costs and fetches there now, 0 for goods no
+  shop sells or takes.
+- **`GetMostToBuy(shop, goods, record)`** is as many as the party's money pays for and there is room for, and
+  **`GetMostToSell(shop, goods)`** all the party has, or 0 for goods the shop does not take. The record is the member
+  goods are bought for, -1 for goods bought for no one, as items are.
+- **`Buy(shop, goods, record, count)`** and **`Sell(shop, goods, count)`** trade, answering whether they did: asked for
+  more than the most, they do nothing. Money past your game's maximum is lost. A piece being worn is not in the equipment
+  inventory, so it cannot be sold.
+
+**A shop's prices are your game's to change**: bind an **`IShopProvider`** in your global installer, given the shop, the
+goods and what their entry says. A discount returns less, a price below 1 being taken as 1. Giving 0 for a sale makes
+that shop refuse it, so an armourer can take weapons and nothing else. Core binds one that changes nothing.
+
+### Selling spells, and goods of your own
+
+Core sells the items and the equipment itself. **What it is to have a spell is your game's**, so a game selling them
+writes an **`IGoodsProvider`**: what each is, how many more a member can take, and giving them. Here each member learns a
+spell once, kept in a store of the game's own:
+
+```csharp
+internal sealed class LearnedSpellGoods : IGoodsProvider
+{
+    private readonly ISpellDatabaseLoader m_Loader;
+    private readonly ILearnedSpellStore   m_Learned;
+
+    private ISpellDatabase m_Spells;
+
+    internal LearnedSpellGoods(ISpellDatabaseLoader loader, ILearnedSpellStore learned)
+    {
+        m_Loader  = loader;
+        m_Learned = learned;
+    }
+
+    ulong IGoodsProvider.Source => GoodsSources.Spells;
+
+    GoodsPurchase IGoodsProvider.Purchase => GoodsPurchase.Member;
+
+    string[] IGoodsProvider.SheetNames => m_Spells.SheetNames;
+
+    async Task IGoodsProvider.LoadAsync()
+    {
+        m_Spells = await m_Loader.LoadAsync();
+    }
+
+    void IGoodsProvider.Unload()
+    {
+        m_Spells = null;
+    }
+
+    bool IGoodsProvider.TryGetDefinition(ulong goods, out IGoodsDefinition definition)
+    {
+        bool found = m_Spells.TryGetDefinition(goods, out SpellDefinition spell);
+
+        definition = spell;
+
+        return found;
+    }
+
+    Sprite IGoodsProvider.GetKindIcon(ulong kind) => null;
+
+    int IGoodsProvider.GetCount(ulong goods) => 0;
+
+    int IGoodsProvider.GetRoom(ulong goods, int record) => m_Learned.CanLearn(record, goods) ? 1 : 0;
+
+    void IGoodsProvider.Add(ulong goods, int record, int count)
+    {
+        m_Learned.Learn(record, goods);
+    }
+
+    ulong[] IGoodsProvider.GetCarried() => Array.Empty<ulong>();
+}
+```
+
+- **`Purchase` is what the shop asks**: `HowMany`, as for items; `Member`, who it is for, choosing them buying one; or
+  `MemberThenHowMany`, as for a stock of a spell, its `GetRoom` the room left in that member's.
+- **Bind an `IGoodsProviderDatabase`** whose `Providers` holds each, in the order Sell lists them after the items and the
+  equipment. Core binds one holding none. A ware whose goods have no provider is left out of its shop, and in the editor
+  the first time it is asked for a warning says so; another warns of one under the name of Core's items or equipment,
+  which Core's own answer.
+- **`GetCarried` is what Sell lists**, asked before the provider is loaded, so goods the party has none of need not be.
+  Number what is carried as you like: two of one name, one worth more for how it has grown, can be two numbers, each with
+  a definition and a price of its own.
+
+**A kind of goods that is all your own** — runes, a night at an inn — is a provider whose `Source` is the hash of a name
+you choose, its definitions a class of yours implementing `IGoodsDefinition`. Beside it, in your game's editor code, an
+**`IGoodsNames`** (`RPGFramework.Core.Editor`) lists the names for the wares' picker and what each costs, so the export
+still refuses one with no price. Core finds it by type, so it needs a public parameterless constructor and nothing to
+register it:
+
+```csharp
+internal sealed class RuneNames : IGoodsNames
+{
+    private readonly string[] m_Names;
+
+    public RuneNames()
+    {
+        m_Names = new[] { "Fire", "Frost" };
+    }
+
+    string IGoodsNames.Source => "Runes";
+
+    IReadOnlyList<string> IGoodsNames.Names => m_Names;
+
+    uint IGoodsNames.GetPrice(string name) => name == "Frost" ? 800u : 600u;
+}
+```
 
 ---
 
@@ -657,6 +808,7 @@ Unity's Undo. Each package brings its own tabs, so you see those of the packages
 | Items | the Item Database | Core |
 | Spells | the Spell Database | Core |
 | Equipment | the Equipment Database | Core |
+| Shops | the Shop Database | Core |
 | Enemies | the Enemy Database | Battle |
 | Enemy Groups | the Enemy Group Database | Battle |
 | Encounters | the Encounter Database (Battle), then the Encounter Config (Field) | Battle, Field |
@@ -673,15 +825,15 @@ in `Assets/RPG Framework` where a player build can load it, such as the Variable
 picker above the inspector chooses which to show. An asset is found by its type wherever it is, so one moved elsewhere,
 or a sample's, is still the project's. The window opens on the tab it was last on.
 
-**A database lists its entries master–detail** — the Item, Spell, Equipment and Character Databases, the Dialogue Text
-Styles, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the search field above them,
-and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and **Paste** are on the
-toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves its entry while
-nothing is searched for. A name is an entry's identity, so Add, Duplicate and Paste give a free one, a number added
-(`IronSword2`). Copy puts the entries on the clipboard as text, to paste into a database of the same type, in this
-project or another; an asset an entry names, a portrait or an icon, travels by its GUID, so another project shows it
-only if it has that asset. Delete always asks first, and its question lists what names an entry: an enemy group its
-enemy, an encounter its group, an equipment piece a character who may wear it. Every change undoes.
+**A database lists its entries master–detail** — the Item, Spell, Equipment, Shop and Character Databases, the Dialogue
+Text Styles, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the
+search field above them, and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and
+**Paste** are on the toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves
+its entry while nothing is searched for. A name is an entry's identity, so Add, Duplicate and Paste give a free one, a
+number added (`IronSword2`). Copy puts the entries on the clipboard as text, to paste into a database of the same type,
+in this project or another; an asset an entry names, a portrait or an icon, travels by its GUID, so another project
+shows it only if it has that asset. Delete always asks first, and its question lists what names an entry: an enemy group
+its enemy, an encounter its group, an equipment piece a character who may wear it. Every change undoes.
 
 **The Variables tab lists the map's variables the same way**, as the Variable Map's own inspector does, beneath the
 banks' sizes, the required variables while any are missing, and **Validate**. Beside the search, a choice of bank —
@@ -691,8 +843,8 @@ the chosen variable shows its name, bank, width and count, its id and offset, it
 record's fields, with a note under a name that is taken or that scripts cannot use. The map gives every variable
 added, duplicated or pasted the next id and the first gap it fits, and moves no other, so a copy never takes its
 original's id or a deleted variable's. **Delete** never deletes a variable a package requires, and says so; its
-question lists what reads a variable, wherever a package says so through Core's editor's `IVariableReaders`, found by
-type, as your own tools can.
+question lists what reads a variable, such as a shop's ware shown only while it holds, wherever a package says so
+through Core's editor's `IVariableReaders`, found by type, as your own tools can.
 
 **A list of assets is master–detail too** — the Music tab's songs, the Sound Effects tab's sounds, the Transition
 Database's transitions and Battle's arenas: each named by its asset, and the chosen asset's own inspector on the right,
@@ -828,7 +980,7 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 | Tab | What its export writes |
 | --- | --- |
 | Text | the `.locbin` files, the manifest and any keys classes, from the master's last Pull (Generate files) |
-| Items, Spells, Equipment | the database's file in `StreamingAssets` |
+| Items, Spells, Equipment, Shops | the database's file in `StreamingAssets` |
 | Music, Sound Effects | a bundle per song or sound, once the project reads them from bundles: build them first with the provider's Build bundles |
 | Battle Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
 | Fields | `FieldDatabase.cs` and a bundle per field, its scripts compiled into it |
@@ -901,9 +1053,9 @@ It looks again a moment after the asset changes, and asks for a compile when the
 
 **Every player build runs the exports first**, before it starts, in Export All's order, so nothing it ships is stale:
 
-- **What is data is written again for the build's platform**, each file only where it has changed: the item, spell and
-  equipment files, the text's `.locbin` files and manifest, and the music, sound, arena and field bundles, the fields'
-  scripts compiled against the variable map and the opcodes as they are.
+- **What is data is written again for the build's platform**, each file only where it has changed: the item, spell,
+  equipment and shop files, the text's `.locbin` files and manifest, and the music, sound, arena and field bundles, the
+  fields' scripts compiled against the variable map and the opcodes as they are.
 - **What is code is compared**, as a build cannot compile a script it writes: `BattleArenaDatabase.cs`,
   `FieldDatabase.cs` and a sheet's keys class. **One that would change refuses the build**: Export All, let it compile,
   then build.

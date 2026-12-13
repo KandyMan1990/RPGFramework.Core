@@ -8,8 +8,9 @@ namespace RPGFramework.Core.Tests.Databases
     /// <summary>
     /// Equipment databases written as an author writes them, through the asset's serialized properties. The usual one has
     /// three kinds, Sword with an icon, Rod and Armour without; two slots, Weapon taking swords and rods, never empty, with
-    /// its own sound, and Body taking armour, which may be empty; and three pieces: an IronSword the Hero wears, an OakRod
-    /// the Mage wears, keyed in a sheet of its own with no description, and ChainMail anyone wears.
+    /// its own sound, and Body taking armour, which may be empty; and three pieces: an IronSword the Hero wears, priced, an
+    /// OakRod the Mage wears, keyed in a sheet of its own with no description and no price, and ChainMail anyone wears,
+    /// priced.
     /// </summary>
     internal static class EquipmentAuthoring
     {
@@ -34,6 +35,11 @@ namespace RPGFramework.Core.Tests.Databases
         internal const string OAK_ROD_NAME           = "Gear/OakRod";
         internal const string CHAIN_MAIL_NAME        = "Equipment/ChainMail";
         internal const string CHAIN_MAIL_DESCRIPTION = "Equipment/ChainMailHelp";
+
+        internal const uint IRON_SWORD_PRICE      = 300;
+        internal const uint IRON_SWORD_SELL_PRICE = 75;
+        internal const uint CHAIN_MAIL_PRICE      = 500;
+        internal const uint CHAIN_MAIL_SELL_PRICE = 250;
 
         internal const string HERO = "Hero";
         internal const string MAGE = "Mage";
@@ -60,6 +66,9 @@ namespace RPGFramework.Core.Tests.Databases
             AddPiece(database, IRON_SWORD, IRON_SWORD_NAME, IRON_SWORD_DESCRIPTION, SWORD, new[] { HERO });
             AddPiece(database, OAK_ROD, OAK_ROD_NAME, string.Empty, ROD, new[] { MAGE });
             AddPiece(database, CHAIN_MAIL, CHAIN_MAIL_NAME, CHAIN_MAIL_DESCRIPTION, ARMOUR, Array.Empty<string>());
+
+            SetPrices(database, IRON_SWORD_PIECE, IRON_SWORD_PRICE, IRON_SWORD_SELL_PRICE);
+            SetPrices(database, CHAIN_MAIL_PIECE, CHAIN_MAIL_PRICE, CHAIN_MAIL_SELL_PRICE);
 
             return database;
         }
@@ -147,6 +156,17 @@ namespace RPGFramework.Core.Tests.Databases
             SerializedObject asset = new SerializedObject(database);
 
             Piece(asset, index).FindPropertyRelative(field).stringValue = value;
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Sets what a shop asks for one of a piece, and what it gives for one.</summary>
+        internal static void SetPrices(EquipmentDatabaseAsset database, int index, uint price, uint sellPrice)
+        {
+            SerializedObject asset = new SerializedObject(database);
+
+            Piece(asset, index).FindPropertyRelative(EquipmentEntry.PRICE).uintValue      = price;
+            Piece(asset, index).FindPropertyRelative(EquipmentEntry.SELL_PRICE).uintValue = sellPrice;
 
             asset.ApplyModifiedPropertiesWithoutUndo();
         }

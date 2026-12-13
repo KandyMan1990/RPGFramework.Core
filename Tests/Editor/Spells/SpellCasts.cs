@@ -42,7 +42,7 @@ namespace RPGFramework.Core.Tests.Spells
         /// <summary>Mend, healing with this target, castable in the menu or not.</summary>
         internal static SpellDefinition Mend(ItemTarget target, bool usableInMenu)
         {
-            return new SpellDefinition(MEND, 0, 0, usableInMenu, true, HEAL, target, false, 50, 0, 0);
+            return new SpellDefinition(MEND, 0, 0, 0, 0, usableInMenu, true, HEAL, target, false, 50, 0, 0);
         }
 
         /// <summary>A spell naming one of Core's effects, castable in the menu, with this target and these arguments.</summary>
@@ -50,7 +50,7 @@ namespace RPGFramework.Core.Tests.Spells
         {
             ulong hash = Fnv1a64.Hash(effect);
 
-            return new SpellDefinition(MEND, 0, 0, true, true, hash, target, false, first, second, 0);
+            return new SpellDefinition(MEND, 0, 0, 0, 0, true, true, hash, target, false, first, second, 0);
         }
 
         internal sealed class EffectDatabase : ISpellEffectDatabase

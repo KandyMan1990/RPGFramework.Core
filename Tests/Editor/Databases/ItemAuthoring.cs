@@ -10,7 +10,7 @@ namespace RPGFramework.Core.Tests.Databases
     /// Item databases written as an author writes them, through the asset's serialized properties. The usual one has two
     /// kinds, Recovery with an icon and Key without; Core's Heal, with its sound, an Amount and a Percent, and Core's
     /// Camp, with no sound and Anywhere; and three items: a Potion that heals one member 50 and a Tent that camps all of
-    /// them, both Recovery, their names in two sheets, and a Key with no description and no effect.
+    /// them, both Recovery, priced, their names in two sheets, and a Key with no description, no effect and no price.
     /// </summary>
     internal static class ItemAuthoring
     {
@@ -36,6 +36,11 @@ namespace RPGFramework.Core.Tests.Databases
         internal const ulong HEAL_SOUND  = 0x5EA1;
         internal const long  HEAL_AMOUNT = 50;
 
+        internal const uint POTION_PRICE      = 100;
+        internal const uint POTION_SELL_PRICE = 40;
+        internal const uint TENT_PRICE        = 800;
+        internal const uint TENT_SELL_PRICE   = 200;
+
         internal static ItemDatabaseAsset Usual(Sprite icon)
         {
             ItemDatabaseAsset database = ScriptableObject.CreateInstance<ItemDatabaseAsset>();
@@ -54,6 +59,9 @@ namespace RPGFramework.Core.Tests.Databases
             SetItemNumber(database, 0, ItemEntry.FIRST_ARGUMENT, HEAL_AMOUNT);
             SetItemEffect(database, 1, CAMP, ItemTarget.All, false);
 
+            SetItemPrices(database, 0, POTION_PRICE, POTION_SELL_PRICE);
+            SetItemPrices(database, 1, TENT_PRICE, TENT_SELL_PRICE);
+
             return database;
         }
 
@@ -71,6 +79,18 @@ namespace RPGFramework.Core.Tests.Databases
             item.FindPropertyRelative(ItemEntry.EFFECT).stringValue     = effect;
             item.FindPropertyRelative(ItemEntry.TARGET).intValue        = (int)target;
             item.FindPropertyRelative(ItemEntry.FINDS_TARGET).boolValue = findsTarget;
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Sets what a shop asks for one of an item, and what it gives for one.</summary>
+        internal static void SetItemPrices(ItemDatabaseAsset database, int index, uint price, uint sellPrice)
+        {
+            SerializedObject   asset = new SerializedObject(database);
+            SerializedProperty item  = asset.FindProperty(ItemDatabaseAsset.ITEMS).GetArrayElementAtIndex(index);
+
+            item.FindPropertyRelative(ItemEntry.PRICE).uintValue      = price;
+            item.FindPropertyRelative(ItemEntry.SELL_PRICE).uintValue = sellPrice;
 
             asset.ApplyModifiedPropertiesWithoutUndo();
         }

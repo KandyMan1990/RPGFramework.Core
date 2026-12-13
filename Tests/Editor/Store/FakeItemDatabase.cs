@@ -4,17 +4,23 @@ using UnityEngine;
 
 namespace RPGFramework.Core.Tests.Store
 {
-    /// <summary>Items held in memory, with no sheets and no icons.</summary>
+    /// <summary>Items held in memory, their text in one sheet, with no icons; whether they were let go.</summary>
     internal sealed class FakeItemDatabase : IItemDatabase
     {
+        internal const string SHEET = "Items";
+
         private readonly ItemDefinition[] m_Items;
         private readonly string[]         m_SheetNames;
 
         internal FakeItemDatabase(ItemDefinition[] items)
         {
             m_Items      = items;
-            m_SheetNames = Array.Empty<string>();
+            m_SheetNames = new[] { SHEET };
+
+            Disposed = false;
         }
+
+        internal bool Disposed { get; private set; }
 
         string[] IItemDatabase.SheetNames => m_SheetNames;
 
@@ -39,6 +45,7 @@ namespace RPGFramework.Core.Tests.Store
 
         void IDisposable.Dispose()
         {
+            Disposed = true;
         }
     }
 }

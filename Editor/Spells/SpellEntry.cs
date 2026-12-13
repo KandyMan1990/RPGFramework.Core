@@ -7,15 +7,17 @@ namespace RPGFramework.Core.Editor
 {
     /// <summary>
     /// One of the game's spells as an author writes it: the name the game's code and the variable map name it by, its
-    /// name and its description as the player reads them, where it can be cast, and what casting it does — its effect,
-    /// whom it is cast on, and the two arguments the effect reads.
+    /// name and its description as the player reads them, what a shop asks and gives for it, where it can be cast, and
+    /// what casting it does — its effect, whom it is cast on, and the two arguments the effect reads.
     /// </summary>
     [Serializable]
-    internal sealed class SpellEntry : IUsableEntry
+    internal sealed class SpellEntry : IUsableEntry, IGoodsEntry
     {
         internal const string NAME             = nameof(m_Name);
         internal const string NAME_KEY         = nameof(m_NameKey);
         internal const string DESCRIPTION_KEY  = nameof(m_DescriptionKey);
+        internal const string PRICE            = nameof(m_Price);
+        internal const string SELL_PRICE       = nameof(m_SellPrice);
         internal const string USABLE_IN_MENU   = nameof(m_UsableInMenu);
         internal const string USABLE_IN_BATTLE = nameof(m_UsableInBattle);
         internal const string EFFECT           = nameof(m_Effect);
@@ -32,6 +34,12 @@ namespace RPGFramework.Core.Editor
 
         [SerializeField, LocalisationKey, Tooltip("What the spell does, as the menus' help line shows it")]
         private string m_DescriptionKey;
+
+        [SerializeField, Tooltip("What the spell costs in a shop; 0 for one no shop sells. What casting it costs is the game's own")]
+        private uint m_Price;
+
+        [SerializeField, Tooltip("What a shop gives for the spell; 0 for one no shop takes")]
+        private uint m_SellPrice;
 
         [SerializeField, Tooltip("Whether the menu can cast the spell")]
         private bool m_UsableInMenu;
@@ -75,5 +83,11 @@ namespace RPGFramework.Core.Editor
         EffectArgument IUsableEntry.FirstArgument => m_FirstArgument;
 
         EffectArgument IUsableEntry.SecondArgument => m_SecondArgument;
+
+        string IGoodsEntry.Name => m_Name;
+
+        uint IGoodsEntry.Price => m_Price;
+
+        uint IGoodsEntry.SellPrice => m_SellPrice;
     }
 }

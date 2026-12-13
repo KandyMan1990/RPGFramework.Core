@@ -29,6 +29,11 @@ namespace RPGFramework.Core.Store
         /// </summary>
         void AddItem(ulong item, int count);
 
+        /// <summary>
+        /// How many more of an item fit: the room on its own slot, else the most a slot holds while one is empty, else 0.
+        /// </summary>
+        int GetRoom(ulong item);
+
         /// <summary>Swaps two slots, an empty one too, each with its game's own fields.</summary>
         void SwapSlots(int first, int second);
 
@@ -68,6 +73,8 @@ namespace RPGFramework.Core.Store
         {
             m_Slots.Add(item, count);
         }
+
+        int IInventoryStore.GetRoom(ulong item) => m_Slots.RoomFor(item);
 
         void IInventoryStore.SwapSlots(int first, int second)
         {

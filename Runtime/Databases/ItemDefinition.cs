@@ -2,15 +2,18 @@ namespace RPGFramework.Core.Databases
 {
     /// <summary>
     /// One of the game's items as its database's file holds it: the hashes of its name, of the keys of its name and its
-    /// description as the player reads them, and of its kind; where it can be used; the effect using it has, whom it is
-    /// used on and the two arguments the effect reads; and where it and its kind come in the database's order.
+    /// description as the player reads them, and of its kind; what a shop asks and gives for it; where it can be used; the
+    /// effect using it has, whom it is used on and the two arguments the effect reads; and where it and its kind come in
+    /// the database's order.
     /// </summary>
-    public sealed class ItemDefinition
+    public sealed class ItemDefinition : IGoodsDefinition
     {
         private readonly ulong      m_Item;
         private readonly ulong      m_NameKey;
         private readonly ulong      m_DescriptionKey;
         private readonly ulong      m_Kind;
+        private readonly uint       m_Price;
+        private readonly uint       m_SellPrice;
         private readonly bool       m_UsableInMenu;
         private readonly bool       m_UsableInBattle;
         private readonly ulong      m_Effect;
@@ -25,6 +28,8 @@ namespace RPGFramework.Core.Databases
                                 ulong      nameKey,
                                 ulong      descriptionKey,
                                 ulong      kind,
+                                uint       price,
+                                uint       sellPrice,
                                 bool       usableInMenu,
                                 bool       usableInBattle,
                                 ulong      effect,
@@ -39,6 +44,8 @@ namespace RPGFramework.Core.Databases
             m_NameKey        = nameKey;
             m_DescriptionKey = descriptionKey;
             m_Kind           = kind;
+            m_Price          = price;
+            m_SellPrice      = sellPrice;
             m_UsableInMenu   = usableInMenu;
             m_UsableInBattle = usableInBattle;
             m_Effect         = effect;
@@ -61,6 +68,12 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>The hash of the item's kind, one of the kinds its database declares.</summary>
         public ulong Kind => m_Kind;
+
+        /// <summary>What one costs in a shop, before the game changes it; 0 for an item no shop sells.</summary>
+        public uint Price => m_Price;
+
+        /// <summary>What a shop gives for one, before the game changes it; 0 for an item no shop takes.</summary>
+        public uint SellPrice => m_SellPrice;
 
         /// <summary>Whether the menu can use the item.</summary>
         public bool UsableInMenu => m_UsableInMenu;
@@ -91,5 +104,19 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>Where the database lists the item's kind among its kinds, from 0.</summary>
         public int KindOrder => m_KindOrder;
+
+        ulong IGoodsDefinition.Source => GoodsSources.Items;
+
+        ulong IGoodsDefinition.Name => m_Item;
+
+        ulong IGoodsDefinition.NameKey => m_NameKey;
+
+        ulong IGoodsDefinition.DescriptionKey => m_DescriptionKey;
+
+        ulong IGoodsDefinition.Kind => m_Kind;
+
+        uint IGoodsDefinition.Price => m_Price;
+
+        uint IGoodsDefinition.SellPrice => m_SellPrice;
     }
 }

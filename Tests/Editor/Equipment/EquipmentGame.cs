@@ -143,12 +143,12 @@ namespace RPGFramework.Core.Tests.Equipment
 
             EquipmentDefinition[] pieces =
             {
-                new EquipmentDefinition(BRONZE, 0, 0, SWORD, new[] { HERO }),
-                new EquipmentDefinition(IRON, 0, 0, SWORD, Array.Empty<ulong>()),
-                new EquipmentDefinition(COPPER, 0, 0, SWORD, Array.Empty<ulong>()),
-                new EquipmentDefinition(STAFF, 0, 0, SWORD, new[] { MAGE }),
-                new EquipmentDefinition(LEATHER, 0, 0, MAIL, Array.Empty<ulong>()),
-                new EquipmentDefinition(CHAIN, 0, 0, MAIL, Array.Empty<ulong>())
+                new EquipmentDefinition(BRONZE, 0, 0, SWORD, 0, 0, new[] { HERO }),
+                new EquipmentDefinition(IRON, 0, 0, SWORD, 0, 0, Array.Empty<ulong>()),
+                new EquipmentDefinition(COPPER, 0, 0, SWORD, 0, 0, Array.Empty<ulong>()),
+                new EquipmentDefinition(STAFF, 0, 0, SWORD, 0, 0, new[] { MAGE }),
+                new EquipmentDefinition(LEATHER, 0, 0, MAIL, 0, 0, Array.Empty<ulong>()),
+                new EquipmentDefinition(CHAIN, 0, 0, MAIL, 0, 0, Array.Empty<ulong>())
             };
 
             return new FakeEquipmentDatabase(slots, pieces);

@@ -10,9 +10,9 @@ using UnityEngine;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// What the item, spell and equipment databases' exports share (<see cref="DatabaseFile" />): finding the project's
-    /// database, the problems of names, keys, kinds and effects, writing the sheets, the kinds and their icons, the
-    /// effects and an entry's use of one, the header, and telling a current file from a stale one.
+    /// What the item, spell, equipment and shop databases' exports share (<see cref="DatabaseFile" />): finding the
+    /// project's database, the problems of names, keys, kinds and effects, writing the sheets, the kinds and their icons,
+    /// the effects and an entry's use of one, an entry's prices, the header, and telling a current file from a stale one.
     /// </summary>
     internal static class DatabaseExport
     {
@@ -233,6 +233,13 @@ namespace RPGFramework.Core.Editor
             writer.Write(Flags(entry));
             writer.Write(Argument(entry.FirstArgument, effect == null ? null : effect.First));
             writer.Write(Argument(entry.SecondArgument, effect == null ? null : effect.Second));
+        }
+
+        /// <summary>What a shop asks for one of an entry, then what it gives for one.</summary>
+        internal static void WritePrices(BinaryWriter writer, IGoodsEntry entry)
+        {
+            writer.Write(entry.Price);
+            writer.Write(entry.SellPrice);
         }
 
         /// <summary>A file's beginning: its format's version, and its description's length and the description.</summary>

@@ -167,6 +167,33 @@ namespace RPGFramework.Core.Editor
         string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
     }
 
+    internal sealed class ShopFileExport : IGameDataExport
+    {
+        private readonly DatabaseFileExport<ShopDatabaseAsset> m_File;
+
+        public ShopFileExport()
+        {
+            m_File = new DatabaseFileExport<ShopDatabaseAsset>(ShopExport.TITLE, ShopExport.FILE_PATH, ShopExport.ProjectProblems, ShopExport.IsExported, ShopExport.Export);
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.SHOPS;
+
+        int IGameDataExport.Order => GameDataExportOrder.SHOPS;
+
+        string[] IGameDataExport.Problems => m_File.Problems;
+
+        bool IGameDataExport.IsExported => m_File.IsExported;
+
+        bool IGameDataExport.Export(bool rebuild)
+        {
+            m_File.Export();
+
+            return false;
+        }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
+    }
+
     internal sealed class MusicBundlesExport : IGameDataExport
     {
         private readonly AudioBundleExport m_Bundles;

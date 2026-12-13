@@ -88,6 +88,7 @@ namespace RPGFramework.Core.Editor
 
                 DatabaseExport.WriteNames(writer, item);
                 writer.Write(Fnv1a64.Hash(item.Kind));
+                DatabaseExport.WritePrices(writer, item);
                 DatabaseExport.WriteUse(writer, item, effects);
             }
 

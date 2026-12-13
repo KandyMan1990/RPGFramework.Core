@@ -67,6 +67,24 @@ namespace RPGFramework.Core.Tests.Store
             Assert.AreEqual(1000u + int.MaxValue, Money);
         }
 
+        [Test]
+        public void ThenAnAmountPastTheLargestSumStopsAtTheMaximum()
+        {
+            Maximum = 1200;
+
+            m_Store.AddMoney(long.MaxValue);
+
+            Assert.AreEqual(1200, Money);
+        }
+
+        [Test]
+        public void ThenWhatThePartyHasIsRead()
+        {
+            m_Store.AddMoney(250);
+
+            Assert.AreEqual(1250, m_Store.Money);
+        }
+
         private uint Money
         {
             get => m_Memory.ReadUint(MemoryBank.Persistent, MONEY);

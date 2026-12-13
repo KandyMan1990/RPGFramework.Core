@@ -5,16 +5,19 @@ using Unity.Mathematics;
 namespace RPGFramework.Core.Store
 {
     /// <summary>
-    /// What changes the party's money, so the game's maximum is held in one place. Anything showing the money reads
+    /// The party's money, and what changes it, so the game's maximum is held in one place. A script or a layout reads
     /// <see cref="CoreVariables.MONEY" />.
     /// </summary>
     public interface IMoneyStore
     {
+        /// <summary>What the party has.</summary>
+        uint Money { get; }
+
         /// <summary>
         /// Changes the party's money by an amount, negative to take some away, holding it between none and the game's
         /// maximum.
         /// </summary>
-        void AddMoney(int amount);
+        void AddMoney(long amount);
     }
 
     /// <summary>
@@ -37,14 +40,20 @@ namespace RPGFramework.Core.Store
             m_MaximumAddress = (ushort)maximum.Offset;
         }
 
-        void IMoneyStore.AddMoney(int amount)
+        uint IMoneyStore.Money => Money;
+
+        void IMoneyStore.AddMoney(long amount)
         {
             uint maximum = m_MemoryService.ReadUint(MemoryBank.Session, m_MaximumAddress);
-            uint money   = m_MemoryService.ReadUint(MemoryBank.Persistent, m_MoneyAddress);
+            long money   = Money;
             long limit   = maximum == 0 ? uint.MaxValue : maximum;
-            long changed = math.clamp((long)money + amount, 0L, limit);
 
-            m_MemoryService.WriteUint(MemoryBank.Persistent, m_MoneyAddress, (uint)changed);
+            // The amount is held to what there is room for, not the sum, which could pass a long.
+            long change = math.clamp(amount, -money, limit - money);
+
+            m_MemoryService.WriteUint(MemoryBank.Persistent, m_MoneyAddress, (uint)(money + change));
         }
+
+        private uint Money => m_MemoryService.ReadUint(MemoryBank.Persistent, m_MoneyAddress);
     }
 }

@@ -90,6 +90,17 @@ namespace RPGFramework.Core.Tests.Databases
         }
 
         /// <summary>Writes a number into one of a spell's arguments, by the argument's serialized name.</summary>
+        internal static void SetSpellPrices(SpellDatabaseAsset database, int index, uint price, uint sellPrice)
+        {
+            SerializedObject   asset = new SerializedObject(database);
+            SerializedProperty spell = Spell(asset, index);
+
+            spell.FindPropertyRelative(SpellEntry.PRICE).uintValue      = price;
+            spell.FindPropertyRelative(SpellEntry.SELL_PRICE).uintValue = sellPrice;
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         internal static void SetSpellNumber(SpellDatabaseAsset database, int index, string argument, long number)
         {
             SerializedObject asset = new SerializedObject(database);

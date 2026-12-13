@@ -47,6 +47,8 @@ namespace RPGFramework.Core.Databases
                 ulong spell          = reader.ReadUInt64();
                 ulong nameKey        = reader.ReadUInt64();
                 ulong descriptionKey = reader.ReadUInt64();
+                uint  price          = reader.ReadUInt32();
+                uint  sellPrice      = reader.ReadUInt32();
                 ulong effect         = reader.ReadUInt64();
                 byte  flags          = reader.ReadByte();
                 long  firstArgument  = reader.ReadInt64();
@@ -57,7 +59,7 @@ namespace RPGFramework.Core.Databases
                 bool       findsTarget    = (flags & DatabaseFile.FINDS_TARGET)     != 0;
                 ItemTarget target         = (ItemTarget)(flags >> DatabaseFile.TARGET_SHIFT);
 
-                spells[i] = new SpellDefinition(spell, nameKey, descriptionKey, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i);
+                spells[i] = new SpellDefinition(spell, nameKey, descriptionKey, price, sellPrice, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i);
             }
 
             return new SpellDatabase(sheetNames, spells, effects);

@@ -97,5 +97,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>The order of the Debug Room tab's first section.</summary>
         public const int DEBUG_ROOM_ORDER = 1500;
+
+        /// <summary>The shops and what each sells.</summary>
+        public const string SHOPS = "Shops";
+
+        /// <summary>The order of the Shops tab's first section.</summary>
+        public const int SHOPS_ORDER = 1600;
     }
 }

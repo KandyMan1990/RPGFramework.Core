@@ -50,6 +50,8 @@ namespace RPGFramework.Core.Databases
                 ulong nameKey        = reader.ReadUInt64();
                 ulong descriptionKey = reader.ReadUInt64();
                 ulong kind           = reader.ReadUInt64();
+                uint  price          = reader.ReadUInt32();
+                uint  sellPrice      = reader.ReadUInt32();
                 ulong effect         = reader.ReadUInt64();
                 byte  flags          = reader.ReadByte();
                 long  firstArgument  = reader.ReadInt64();
@@ -61,7 +63,7 @@ namespace RPGFramework.Core.Databases
                 ItemTarget target         = (ItemTarget)(flags >> DatabaseFile.TARGET_SHIFT);
                 int        kindOrder      = kinds.IndexOf(kind);
 
-                items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i, kindOrder);
+                items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, price, sellPrice, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i, kindOrder);
             }
 
             DatabaseFile.ReadKindIcons(reader, kinds);

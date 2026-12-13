@@ -3,8 +3,8 @@ namespace RPGFramework.Core.Databases
     /// <summary>
     /// The game's spells, by their names' hashes, as the file the Spell Database's export wrote holds them. Loaded
     /// through <see cref="ISpellDatabaseLoader" /> by whatever lists or casts spells, and let go once it is done with
-    /// them. What else a game knows of a spell — what it costs, who can learn it — is the game's own, keyed by the same
-    /// hash.
+    /// them. What else a game knows of a spell — what casting it costs, who can learn it — is the game's own, keyed by
+    /// the same hash.
     /// </summary>
     public interface ISpellDatabase
     {

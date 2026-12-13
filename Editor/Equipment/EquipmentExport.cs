@@ -151,6 +151,7 @@ namespace RPGFramework.Core.Editor
                 writer.Write(DatabaseExport.HashOrNone(piece.NameKey));
                 writer.Write(DatabaseExport.HashOrNone(piece.DescriptionKey));
                 writer.Write(Fnv1a64.Hash(piece.Kind));
+                DatabaseExport.WritePrices(writer, piece);
                 WriteHashes(writer, piece.WornBy);
             }
 

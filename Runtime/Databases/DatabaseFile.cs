@@ -4,8 +4,8 @@ using UnityEngine;
 namespace RPGFramework.Core.Databases
 {
     /// <summary>
-    /// What the item, spell and equipment files share: after the version and the description's length, the sheets their
-    /// keys are in; the kinds the item and equipment files declare, with their icons after everything else; the effects
+    /// What the item, spell, equipment and shop files share: after the version and the description's length, the sheets
+    /// their keys are in; the kinds the item and equipment files declare, with their icons after everything else; the effects
     /// the item and spell files declare with their sounds, and each entry's flags — where it can be used, whether
     /// choosing whom finds a member it would change, and whom it is used on.
     /// </summary>

@@ -9,6 +9,7 @@ using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.SaveData;
 using RPGFramework.Core.Settings;
 using RPGFramework.Core.SharedTypes;
+using RPGFramework.Core.Shops;
 using RPGFramework.Core.Spells;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.StreamingAssets;
@@ -256,6 +257,10 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IEquipmentProvider, NullEquipmentProvider>();
             container.BindSingletonIfNotRegistered<IEquipService, EquipService>();
             container.BindSingletonIfNotRegistered<IEquipmentOptimiser, EquipmentOptimiser>();
+            container.BindSingletonFromInstanceIfNotRegistered<IShopDatabaseLoader>(new ShopDatabaseLoader(PlatformStreamingAssets(), ShopFile.Location));
+            container.BindSingletonIfNotRegistered<IGoodsProviderDatabase, NullGoodsProviderDatabase>();
+            container.BindSingletonIfNotRegistered<IShopProvider, NullShopProvider>();
+            container.BindSingletonIfNotRegistered<IShopService, ShopService>();
         }
 
         private static IStreamingAssetLoader PlatformStreamingAssets()

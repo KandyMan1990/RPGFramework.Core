@@ -62,9 +62,11 @@ namespace RPGFramework.Core.Databases
                 ulong   nameKey        = reader.ReadUInt64();
                 ulong   descriptionKey = reader.ReadUInt64();
                 ulong   kind           = reader.ReadUInt64();
+                uint    price          = reader.ReadUInt32();
+                uint    sellPrice      = reader.ReadUInt32();
                 ulong[] wornBy         = ReadHashes(reader);
 
-                pieces[i] = new EquipmentDefinition(piece, nameKey, descriptionKey, kind, wornBy);
+                pieces[i] = new EquipmentDefinition(piece, nameKey, descriptionKey, kind, price, sellPrice, wornBy);
             }
 
             DatabaseFile.ReadKindIcons(reader, kinds);

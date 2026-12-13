@@ -2,14 +2,17 @@ namespace RPGFramework.Core.Databases
 {
     /// <summary>
     /// One of the game's spells as its database's file holds it: the hashes of its name and of the keys of its name and
-    /// its description as the player reads them; where it can be cast; the effect casting it has, whom it is cast on and
-    /// the two arguments the effect reads; and where it comes in the database's order.
+    /// its description as the player reads them; what a shop asks and gives for it; where it can be cast; the effect
+    /// casting it has, whom it is cast on and the two arguments the effect reads; and where it comes in the database's
+    /// order.
     /// </summary>
-    public sealed class SpellDefinition
+    public sealed class SpellDefinition : IGoodsDefinition
     {
         private readonly ulong      m_Spell;
         private readonly ulong      m_NameKey;
         private readonly ulong      m_DescriptionKey;
+        private readonly uint       m_Price;
+        private readonly uint       m_SellPrice;
         private readonly bool       m_UsableInMenu;
         private readonly bool       m_UsableInBattle;
         private readonly ulong      m_Effect;
@@ -22,6 +25,8 @@ namespace RPGFramework.Core.Databases
         internal SpellDefinition(ulong      spell,
                                  ulong      nameKey,
                                  ulong      descriptionKey,
+                                 uint       price,
+                                 uint       sellPrice,
                                  bool       usableInMenu,
                                  bool       usableInBattle,
                                  ulong      effect,
@@ -34,6 +39,8 @@ namespace RPGFramework.Core.Databases
             m_Spell          = spell;
             m_NameKey        = nameKey;
             m_DescriptionKey = descriptionKey;
+            m_Price          = price;
+            m_SellPrice      = sellPrice;
             m_UsableInMenu   = usableInMenu;
             m_UsableInBattle = usableInBattle;
             m_Effect         = effect;
@@ -52,6 +59,12 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>The hash of the key of what the spell does, as the menus' help line shows it; 0 for none.</summary>
         public ulong DescriptionKey => m_DescriptionKey;
+
+        /// <summary>What the spell costs in a shop, before the game changes it; 0 for one no shop sells.</summary>
+        public uint Price => m_Price;
+
+        /// <summary>What a shop gives for the spell, before the game changes it; 0 for one no shop takes.</summary>
+        public uint SellPrice => m_SellPrice;
 
         /// <summary>Whether the menu can cast the spell.</summary>
         public bool UsableInMenu => m_UsableInMenu;
@@ -76,5 +89,19 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>Where the database lists the spell among its spells, from 0.</summary>
         public int Order => m_Order;
+
+        ulong IGoodsDefinition.Source => GoodsSources.Spells;
+
+        ulong IGoodsDefinition.Name => m_Spell;
+
+        ulong IGoodsDefinition.NameKey => m_NameKey;
+
+        ulong IGoodsDefinition.DescriptionKey => m_DescriptionKey;
+
+        ulong IGoodsDefinition.Kind => 0;
+
+        uint IGoodsDefinition.Price => m_Price;
+
+        uint IGoodsDefinition.SellPrice => m_SellPrice;
     }
 }

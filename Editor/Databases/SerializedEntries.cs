@@ -24,6 +24,8 @@ namespace RPGFramework.Core.Editor
         private const string DELETE_NAMED   = "\n\nSomething names what you are deleting, and will name nothing once it is gone:\n\n";
         private const string NAMED_BY       = " is named by ";
 
+        private const float FOLDOUT_ARROW = 12f;
+
         private readonly SerializedObject              m_SerializedObject;
         private readonly string                        m_Path;
         private readonly string                        m_NameField;
@@ -184,6 +186,8 @@ namespace RPGFramework.Core.Editor
                 detail.Add(new PropertyField(field.Copy()));
             }
 
+            // A foldout's arrow is drawn to the left of its fields.
+            detail.style.paddingLeft = FOLDOUT_ARROW;
             detail.Bind(m_SerializedObject);
 
             if (m_More != null)

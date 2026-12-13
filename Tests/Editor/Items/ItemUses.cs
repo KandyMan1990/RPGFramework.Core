@@ -59,13 +59,13 @@ namespace RPGFramework.Core.Tests.Items
         {
             ulong hash = Fnv1a64.Hash(effect);
 
-            return new ItemDefinition(Inventories.POTION, 0, 0, 0, true, false, hash, target, false, first, second, 0, 0);
+            return new ItemDefinition(Inventories.POTION, 0, 0, 0, 0, 0, true, false, hash, target, false, first, second, 0, 0);
         }
 
         /// <summary>A Potion healing with this target, usable in the menu or not.</summary>
         internal static ItemDefinition Potion(ItemTarget target, bool usableInMenu)
         {
-            return new ItemDefinition(Inventories.POTION, 0, 0, 0, usableInMenu, false, HEAL, target, false, 50, 0, 0, 0);
+            return new ItemDefinition(Inventories.POTION, 0, 0, 0, 0, 0, usableInMenu, false, HEAL, target, false, 50, 0, 0, 0);
         }
 
         private sealed class EffectDatabase : IItemEffectDatabase
