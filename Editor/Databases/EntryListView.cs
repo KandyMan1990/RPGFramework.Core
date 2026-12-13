@@ -11,13 +11,19 @@ namespace RPGFramework.Core.Editor
     /// A list master–detail: a searchable list of its entries by name, several chosen at once, with Add, Duplicate,
     /// Delete or Remove, Copy and Paste on a toolbar and each row's context menu, and the chosen entry beside it. What
     /// the list holds and how it changes are the <see cref="IEntryList" />'s; Delete and Remove always ask first. An
-    /// <see cref="IEntryFilter" /> can narrow it beside the search.
+    /// <see cref="IEntryFilter" /> can narrow it beside the search. In the Game Data window it takes the height its page
+    /// has left.
     /// </summary>
     internal sealed class EntryListView : VisualElement
     {
-        private const float HEIGHT     = 420f;
-        private const float LIST_WIDTH = 240f;
-        private const float ROW_HEIGHT = 20f;
+        private const float HEIGHT         = 420f;
+        private const float LEAST_HEIGHT   = 280f;
+        private const float LIST_WIDTH     = 240f;
+        private const float ROW_HEIGHT     = 20f;
+        private const float DETAIL_PADDING = 4f;
+
+        // Unity's name for the element a field's label takes its share of the width of; it has no public constant.
+        private const string LABEL_WIDTH_CONTEXT = "unity-inspector-main-container";
 
         private const string NONE    = "Choose an entry, or Add one.";
         private const string SEVERAL = " entries chosen: Duplicate, {0} and Copy take them all.";
@@ -76,8 +82,13 @@ namespace RPGFramework.Core.Editor
             m_List.itemIndexChanged       += OnMoved;
             m_List.AddManipulator(new ContextualMenuManipulator(OnListMenu));
 
-            m_Detail.style.paddingLeft  = 4;
-            m_Detail.style.paddingRight = 4;
+            // Laid out as an inspector of its own, or its labels are sized by the width of the one the whole list is in.
+            m_Detail.AddToClassList(InspectorElement.ussClassName);
+            m_Detail.AddToClassList(LABEL_WIDTH_CONTEXT);
+
+            // Inside what scrolls: an inspector's fields run past their own edge, which would bring up a scrollbar.
+            m_Detail.contentContainer.style.paddingLeft  = DETAIL_PADDING;
+            m_Detail.contentContainer.style.paddingRight = DETAIL_PADDING;
 
             m_Toolbar.Add(m_Search);
             m_Toolbar.Add(new ToolbarButton(OnAddClicked) { text = ADD, tooltip = "Add an entry after the chosen ones, given a free name" });
@@ -92,7 +103,9 @@ namespace RPGFramework.Core.Editor
 
             TwoPaneSplitView split = new TwoPaneSplitView(0, LIST_WIDTH, TwoPaneSplitViewOrientation.Horizontal);
 
-            split.style.flexGrow = 1;
+            // Its height is what is left to it, never what it holds, which each side scrolls.
+            split.style.flexGrow  = 1;
+            split.style.flexBasis = 0;
             split.Add(m_List);
             split.Add(m_Detail);
 
@@ -102,6 +115,8 @@ namespace RPGFramework.Core.Editor
             Add(split);
 
             this.TrackSerializedObjectValue(entries.SerializedObject, _ => OnChanged());
+
+            RegisterCallback<AttachToPanelEvent>(_ => FillPage());
 
             // An asset renamed in the project renames its row.
             RegisterCallback<AttachToPanelEvent>(_ => EditorApplication.projectChanged += OnProjectChanged);
@@ -516,6 +531,21 @@ namespace RPGFramework.Core.Editor
         }
 
         private void OnProjectChanged() => m_List.RefreshItems();
+
+        private void FillPage()
+        {
+            GameDataPage page = GetFirstAncestorOfType<GameDataPage>();
+
+            if (page == null)
+            {
+                return;
+            }
+
+            style.height    = StyleKeyword.Auto;
+            style.minHeight = LEAST_HEIGHT;
+
+            page.Fill(this);
+        }
 
         private sealed class RowButton
         {

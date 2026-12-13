@@ -29,9 +29,7 @@ namespace RPGFramework.Core.Editor
                 return filled;
             }
 
-            ScrollView page = new ScrollView(ScrollViewMode.Vertical);
-
-            page.style.flexGrow = 1;
+            GameDataPage page = new GameDataPage();
 
             if (sections.Length == 1)
             {

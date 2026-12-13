@@ -969,7 +969,8 @@ Sections naming one tab share its page, each under its title, in `Order`; the ta
 go on System, or before or after another on its tab. A section's content is made the first time its tab is shown.
 
 - **A page scrolls**, unless its tab has one section marked **`[GameDataFillsTab]`**, which is given the tab's whole
-  height to lay itself out over, scrolling where it needs to, as the Fields tab is.
+  height to lay itself out over, scrolling where it needs to, as the Fields tab is. A database's list takes the height
+  the rest of its page leaves, so the page scrolls only in a window too short for it.
 - **A section holding edits it has not saved** — the Fields tab holds a field's prefab as a copy until you save it —
   implements **`IGameDataSectionChanges`**: whether it has any, Save and Discard. The window asks before it closes with
   any, as Unity asks of any window, and lets every such section go as it closes.
@@ -994,8 +995,9 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 - **The arena and field scripts go where their assets say**: the arena database's Script Folder and Script Namespace,
   and the same two beside the Field Designer's list of fields, set once.
 - **Edits the Fields tab holds unsaved** are offered a save first, as an export reads what is saved.
-- **A tab whose data has changed since its export** is marked with a dot in the list, where its export can tell: a
-  database edited, a song added, a variable moved since the fields were exported.
+- **A tab whose data has changed since its export** is marked with a yellow dot in the list, where its export can tell:
+  a database edited, a song added, a variable moved since the fields were exported. Hovering the tab says so too, and
+  Export clears it.
 - **Only the bundles whose data changed are built again**, the rest kept from the last export, and those no longer
   listed deleted. **Rebuild All**, beside Export All, runs every export building every bundle afresh, for when
   something they cannot see has changed, such as a graphics setting deciding which shader variants a bundle keeps.

@@ -18,7 +18,7 @@ namespace RPGFramework.Core.Editor
         private const string TITLE          = "Game Data";
         private const string SPLIT_KEY      = "GameDataSplit";
         private const string MARK           = "Mark";
-        private const string STALE          = "Changed since it was last exported";
+        private const string STALE          = "The dot: changed since it was last exported, so what the game reads is out of date. Export writes it, and so does a player build";
         private const float  TAB_LIST_WIDTH = 160f;
         private const float  TAB_HEIGHT     = 22f;
         private const float  PADDING        = 6f;
@@ -296,11 +296,7 @@ namespace RPGFramework.Core.Editor
         // A dot rather than a character, as the editor's font draws few symbols.
         private static VisualElement MakeMark()
         {
-            VisualElement mark = new VisualElement
-            {
-                name    = MARK,
-                tooltip = STALE
-            };
+            VisualElement mark = new VisualElement { name = MARK };
 
             mark.style.width                   = MARK_SIZE;
             mark.style.height                  = MARK_SIZE;
@@ -320,6 +316,7 @@ namespace RPGFramework.Core.Editor
             VisualElement mark  = row.Q(MARK);
 
             label.text         = m_Tabs[index].Name;
+            row.tooltip        = m_Stale[index] ? STALE : string.Empty;
             mark.style.display = m_Stale[index] ? DisplayStyle.Flex : DisplayStyle.None;
         }
     }
