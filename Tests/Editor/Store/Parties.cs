@@ -6,7 +6,7 @@ namespace RPGFramework.Core.Tests.Store
 {
     /// <summary>
     /// A roster of four records — the first two joined and in the party's first two slots, the third not joined, the
-    /// fourth free or worn by a character not joined — and a party of three, its last slot empty.
+    /// fourth free or worn by a character not joined, none locked — and a party of three, its last slot empty.
     /// </summary>
     internal static class Parties
     {
@@ -18,14 +18,15 @@ namespace RPGFramework.Core.Tests.Store
 
         private const ushort PARTY  = 0;
         private const ushort ROSTER = 8;
-        private const int    RECORD = 9;
+        private const int    RECORD = 10;
 
         internal static IPartyStore Make(bool lastRecordFree)
         {
             VariableRecordField[] fields =
             {
                 new VariableRecordField(CoreVariables.ROSTER_CHARACTER, VariableWidth.ULong, 1, 0),
-                new VariableRecordField(CoreVariables.ROSTER_JOINED, VariableWidth.Bool, 1, 0)
+                new VariableRecordField(CoreVariables.ROSTER_JOINED, VariableWidth.Bool, 1, 0),
+                new VariableRecordField(CoreVariables.ROSTER_LOCKED, VariableWidth.Bool, 1, 0)
             };
 
             TestVariableMap map = new TestVariableMap().Add(CoreVariables.PARTY, MemoryBank.Persistent, VariableWidth.Byte, PARTY, 255, 3)

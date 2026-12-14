@@ -35,6 +35,19 @@ namespace RPGFramework.Core.Memory
         public const string SAVE_ENABLED = "SaveEnabled";
 
         /// <summary>
+        /// Whether the party menu offers party select right now. Its default is the game's policy: false to change the
+        /// party only where a script allows it, such as at a save point, true to change it anywhere a script has not
+        /// forbidden. A module resets it to that default on entering a place.
+        /// </summary>
+        public const string PARTY_SELECT_ENABLED = "PartySelectEnabled";
+
+        /// <summary>
+        /// Whether party select may be left with a slot empty that a member out of the party could fill: the game's
+        /// policy. Only its default is used, so every new game and load takes the current build's.
+        /// </summary>
+        public const string PARTY_MAY_BE_SHORT = "PartyMayBeShort";
+
+        /// <summary>
         /// How long the playthrough has been played, in whole seconds, counted by the framework in every module.
         /// </summary>
         public const string PLAY_TIME = "PlayTime";
@@ -88,7 +101,8 @@ namespace RPGFramework.Core.Memory
 
         /// <summary>
         /// Every playable character the game has, a record each from a new game on: who the record is
-        /// (<see cref="ROSTER_CHARACTER" />), whether they have joined (<see cref="ROSTER_JOINED" />), their HP
+        /// (<see cref="ROSTER_CHARACTER" />), whether they have joined (<see cref="ROSTER_JOINED" />), whether party select
+        /// keeps them where they are (<see cref="ROSTER_LOCKED" />), their HP
         /// (<see cref="ROSTER_HP" />) and its maximum (<see cref="ROSTER_MAX_HP" />), what they wear
         /// (<see cref="ROSTER_EQUIPMENT" />), and the game's own fields beside them — a level, MP, whatever its menus and
         /// battles show. Its count is the game's.
@@ -100,6 +114,12 @@ namespace RPGFramework.Core.Memory
 
         /// <summary>Whether a <see cref="ROSTER" /> record's character is with the party now, and so may be put in it.</summary>
         public const string ROSTER_JOINED = "Joined";
+
+        /// <summary>
+        /// Whether party select keeps a <see cref="ROSTER" /> record's character where they are: in the party, in their
+        /// own slot, or out of it. Scripts still move them.
+        /// </summary>
+        public const string ROSTER_LOCKED = "Locked";
 
         /// <summary>A <see cref="ROSTER" /> record's HP now; at 0 they are knocked out.</summary>
         public const string ROSTER_HP = "Hp";
@@ -227,6 +247,8 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(CURRENT_MODULE,        MemoryBank.Persistent, VariableWidth.Byte,  "The module the playthrough is in. Its default is the module a new game begins in"),
             new RequiredVariable(LOADED_FROM_SAVE,      MemoryBank.Session,    VariableWidth.Bool,  "Set when a save is loaded, and cleared once the player is back where it was made. Its default is not used"),
             new RequiredVariable(SAVE_ENABLED,          MemoryBank.Session,    VariableWidth.Bool,  "Whether the player can save from the party menu. Its default is the game's policy: false to save only where a script allows it, true to save anywhere"),
+            new RequiredVariable(PARTY_SELECT_ENABLED,  MemoryBank.Session,    VariableWidth.Bool,  "Whether the party menu offers party select. Its default is the game's policy: false to change the party only where a script allows it, true to change it anywhere"),
+            new RequiredVariable(PARTY_MAY_BE_SHORT,    MemoryBank.Session,    VariableWidth.Bool,  "Whether party select may be left with a slot empty that a member out of the party could fill. Only its default is used: the game's policy, false to fill the party as far as its members allow"),
             new RequiredVariable(PLAY_TIME,             MemoryBank.Persistent, VariableWidth.UInt,  "How long the playthrough has been played, in whole seconds. Counted by the framework"),
             new RequiredVariable(COUNTDOWN,             MemoryBank.Persistent, VariableWidth.UInt,  "The countdown's seconds left, counted down whenever it is above zero. Set by scripts; its default is a new game's"),
             new RequiredVariable(COUNTDOWN_SHOWN,       MemoryBank.Persistent, VariableWidth.Bool,  "Whether the countdown is on screen. Set by scripts; its default is a new game's"),
@@ -242,6 +264,7 @@ namespace RPGFramework.Core.Memory
                                                                 {
                                                                     new VariableRecordField(ROSTER_CHARACTER, VariableWidth.ULong, 1,               0),
                                                                     new VariableRecordField(ROSTER_JOINED,    VariableWidth.Bool,  1,               0),
+                                                                    new VariableRecordField(ROSTER_LOCKED,    VariableWidth.Bool,  1,               0),
                                                                     new VariableRecordField(ROSTER_HP,        VariableWidth.UInt,  1,               0),
                                                                     new VariableRecordField(ROSTER_MAX_HP,    VariableWidth.UInt,  1,               0),
                                                                     new VariableRecordField(ROSTER_EQUIPMENT, VariableWidth.ULong, EQUIPMENT_SLOTS, 0)
@@ -249,7 +272,7 @@ namespace RPGFramework.Core.Memory
                                  new[] { ROSTER_EQUIPMENT },
                                  ROSTER_COUNT,
                                  true,
-                                 "Every playable character, a record each: who it is, whether they have joined, their HP, 0 when knocked out, and its maximum, which the game keeps current, what they wear, a piece's name hash per equipment slot, and the game's own fields beside them. Its count and its equipment's are the game's, and its defaults a new game's"),
+                                 "Every playable character, a record each: who it is, whether they have joined, whether party select keeps them where they are, their HP, 0 when knocked out, and its maximum, which the game keeps current, what they wear, a piece's name hash per equipment slot, and the game's own fields beside them. Its count and its equipment's are the game's, and its defaults a new game's"),
             new RequiredVariable(INVENTORY, MemoryBank.Persistent, new[]
                                                                    {
                                                                        new VariableRecordField(INVENTORY_ITEM,  VariableWidth.ULong,  1, 0),

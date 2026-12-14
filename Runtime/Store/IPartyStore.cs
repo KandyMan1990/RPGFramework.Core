@@ -25,6 +25,9 @@ namespace RPGFramework.Core.Store
         /// <summary>Whether a roster record's character has joined, and so may be put in the party.</summary>
         bool HasJoined(int record);
 
+        /// <summary>Whether party select keeps a roster record's character where they are, in the party or out of it.</summary>
+        bool IsLocked(int record);
+
         /// <summary>The roster record a character holds; -1 for a character no record names.</summary>
         int FindRecord(ulong character);
 
@@ -43,11 +46,20 @@ namespace RPGFramework.Core.Store
         /// <summary>Fills the party's slots in order with <paramref name="characters" />, each joining, and empties the rest.</summary>
         void SetParty(ulong[] characters);
 
+        /// <summary>Puts a roster record in a party slot, -1 emptying it, as party select writes the party it leaves.</summary>
+        void SetRecordInSlot(int slot, int record);
+
         /// <summary>
         /// A character joins, or leaves and so leaves the party too, their record kept either way. One no record names
         /// takes the first record no one wears.
         /// </summary>
         void SetJoined(ulong character, bool joined);
+
+        /// <summary>
+        /// Has party select keep a character where they are, or no longer; one no record names changes nothing. Scripts
+        /// still move them.
+        /// </summary>
+        void SetLocked(ulong character, bool locked);
     }
 
     /// <summary>
@@ -64,6 +76,7 @@ namespace RPGFramework.Core.Store
         private readonly int            m_RecordSize;
         private readonly int            m_CharacterOffset;
         private readonly int            m_JoinedOffset;
+        private readonly int            m_LockedOffset;
 
         public PartyStore(IMemoryService memoryService, IVariableMap variableMap)
         {
@@ -78,6 +91,7 @@ namespace RPGFramework.Core.Store
             m_RecordSize      = roster.ElementSize;
             m_CharacterOffset = roster.GetFieldOffset(CoreVariables.ROSTER_CHARACTER);
             m_JoinedOffset    = roster.GetFieldOffset(CoreVariables.ROSTER_JOINED);
+            m_LockedOffset    = roster.GetFieldOffset(CoreVariables.ROSTER_LOCKED);
         }
 
         int IPartyStore.PartySize => m_PartySize;
@@ -89,6 +103,8 @@ namespace RPGFramework.Core.Store
         ulong IPartyStore.GetCharacter(int record) => CharacterOf(record);
 
         bool IPartyStore.HasJoined(int record) => m_MemoryService.ReadBool(MemoryBank.Persistent, (ushort)(RecordAt(record) + m_JoinedOffset));
+
+        bool IPartyStore.IsLocked(int record) => m_MemoryService.ReadBool(MemoryBank.Persistent, (ushort)(RecordAt(record) + m_LockedOffset));
 
         int IPartyStore.FindRecord(ulong character) => FindRecord(character);
 
@@ -131,6 +147,8 @@ namespace RPGFramework.Core.Store
             }
         }
 
+        void IPartyStore.SetRecordInSlot(int slot, int record) => WriteSlot(slot, record);
+
         void IPartyStore.SetJoined(ulong character, bool joined)
         {
             if (joined)
@@ -149,6 +167,16 @@ namespace RPGFramework.Core.Store
             m_MemoryService.WriteBool(MemoryBank.Persistent, (ushort)(RecordAt(record) + m_JoinedOffset), false);
 
             LeaveParty(record);
+        }
+
+        void IPartyStore.SetLocked(ulong character, bool locked)
+        {
+            int record = FindRecord(character);
+
+            if (record >= 0)
+            {
+                m_MemoryService.WriteBool(MemoryBank.Persistent, (ushort)(RecordAt(record) + m_LockedOffset), locked);
+            }
         }
 
         // The record a character joins with, taking the first no one wears when none names them; -1 when none is free.

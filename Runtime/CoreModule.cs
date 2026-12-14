@@ -227,6 +227,7 @@ namespace RPGFramework.Core
 
             container.BindSingletonIfNotRegistered<ICurrentModuleStore, CurrentModuleStore>();
             container.BindSingletonIfNotRegistered<ISaveEnabledStore, SaveEnabledStore>();
+            container.BindSingletonIfNotRegistered<IPartySelectStore, PartySelectStore>();
             container.BindSingletonIfNotRegistered<ILocationNameStore, LocationNameStore>();
             container.BindSingletonIfNotRegistered<IBattleMusicStore, BattleMusicStore>();
             container.BindSingletonIfNotRegistered<ISongVolumeStore, SongVolumeStore>();

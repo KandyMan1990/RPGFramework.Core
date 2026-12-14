@@ -61,6 +61,7 @@ namespace RPGFramework.Core.Tests.Memory
             {
                 new VariableRecordField(CoreVariables.ROSTER_CHARACTER, VariableWidth.ULong, 1, 0),
                 new VariableRecordField(CoreVariables.ROSTER_JOINED, VariableWidth.Bool, 1, 0),
+                new VariableRecordField(CoreVariables.ROSTER_LOCKED, VariableWidth.Bool, 1, 0),
                 new VariableRecordField(CoreVariables.ROSTER_HP, VariableWidth.UInt, 1, 0),
                 new VariableRecordField(CoreVariables.ROSTER_MAX_HP, VariableWidth.UInt, maxHpCount, 0),
                 new VariableRecordField(CoreVariables.ROSTER_EQUIPMENT, equipmentWidth, equipmentCount, 0)
