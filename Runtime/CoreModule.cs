@@ -233,6 +233,7 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<ISongVolumeStore, SongVolumeStore>();
             container.BindSingletonIfNotRegistered<IMoneyStore, MoneyStore>();
             container.BindSingletonIfNotRegistered<IPartyStore, PartyStore>();
+            container.BindSingletonIfNotRegistered<IChosenNameStore, ChosenNameStore>();
             container.BindSingletonIfNotRegistered<IHitPointStore, HitPointStore>();
             container.BindSingletonIfNotRegistered<IInventoryStore, InventoryStore>();
             container.BindSingletonIfNotRegistered<IEquipmentStore, EquipmentStore>();

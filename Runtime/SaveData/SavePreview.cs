@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
 
@@ -79,6 +80,44 @@ namespace RPGFramework.Core.SaveData
                        VariableWidth.ULong  => BinaryPrimitives.ReadUInt64LittleEndian(bytes),
                        _                    => BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(bytes))
                    };
+        }
+
+        /// <summary>
+        /// The name the player chose for a character, given as the hash of the name the Character Database knows them by;
+        /// null when they chose none, so the character goes by their own key.
+        /// </summary>
+        public string ReadChosenName(ulong character)
+        {
+            m_VariableMap.TryGetVariable(CoreVariables.CHOSEN_NAMES, out VariableDefinition names);
+
+            int characterOffset = names.GetFieldOffset(CoreVariables.CHOSEN_NAME_CHARACTER);
+            int nameOffset      = names.GetFieldOffset(CoreVariables.CHOSEN_NAME);
+            int nameBytes       = names.GetFieldCount(CoreVariables.CHOSEN_NAME);
+
+            for (int i = 0; i < names.Count; i++)
+            {
+                int   record = names.GetElementOffset(i);
+                ulong named  = MemoryMarshal.Read<ulong>(m_Persistent.AsSpan(record + characterOffset));
+
+                if (named == character)
+                {
+                    return ReadText(m_Persistent.AsSpan(record + nameOffset, nameBytes));
+                }
+            }
+
+            return null;
+        }
+
+        private static string ReadText(ReadOnlySpan<byte> bytes)
+        {
+            int                end        = bytes.IndexOf((byte)0);
+            ReadOnlySpan<byte> text       = end < 0 ? bytes : bytes.Slice(0, end);
+            char[]             characters = new char[text.Length];
+
+            // Not flushed, the decoder leaves out a last letter cut short, as a field made smaller since the save cuts it.
+            int length = Encoding.UTF8.GetDecoder().GetChars(text, characters, false);
+
+            return length == 0 ? null : new string(characters, 0, length);
         }
 
         private int Locate(string path, out VariableWidth width)

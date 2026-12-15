@@ -221,6 +221,20 @@ namespace RPGFramework.Core.Memory
             return fieldOffset;
         }
 
+        /// <summary>How many elements a record's field holds; zero for a name no field has.</summary>
+        internal int GetFieldCount(string fieldName)
+        {
+            for (int i = 0; i < m_Fields.Length; i++)
+            {
+                if (m_Fields[i].Name == fieldName)
+                {
+                    return m_Fields[i].Count;
+                }
+            }
+
+            return 0;
+        }
+
 #if UNITY_EDITOR
         /// <summary>
         /// Find a record's field by the name scripts use, and where it starts within each record.

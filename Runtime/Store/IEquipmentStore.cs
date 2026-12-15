@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
 
@@ -43,7 +42,7 @@ namespace RPGFramework.Core.Store
             m_RosterOffset    = roster.Offset;
             m_RecordSize      = roster.ElementSize;
             m_EquipmentOffset = roster.GetFieldOffset(CoreVariables.ROSTER_EQUIPMENT);
-            m_SlotCount       = SlotsIn(roster);
+            m_SlotCount       = roster.GetFieldCount(CoreVariables.ROSTER_EQUIPMENT);
         }
 
         int IEquipmentStore.SlotCount => m_SlotCount;
@@ -53,21 +52,6 @@ namespace RPGFramework.Core.Store
         void IEquipmentStore.SetEquipped(int record, int slot, ulong piece)
         {
             m_MemoryService.WriteUlong(MemoryBank.Persistent, SlotOf(record, slot), piece);
-        }
-
-        private static int SlotsIn(VariableDefinition roster)
-        {
-            IReadOnlyList<VariableRecordField> fields = roster.Fields;
-
-            for (int i = 0; i < fields.Count; i++)
-            {
-                if (fields[i].Name == CoreVariables.ROSTER_EQUIPMENT)
-                {
-                    return fields[i].Count;
-                }
-            }
-
-            return 0;
         }
 
         private ushort SlotOf(int record, int slot) => (ushort)(m_RosterOffset + record * m_RecordSize + m_EquipmentOffset + slot * PIECE_BYTES);

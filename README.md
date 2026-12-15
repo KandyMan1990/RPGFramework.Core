@@ -89,6 +89,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `ISongVolumeStore` | the volume the songs play at, as the scripts last set it, under the player's music volume; saved |
 | `IMoneyStore` | the party's money; changes it, holding it between none and the game's maximum |
 | `IPartyStore` | who is in the party, in order, and each roster record's character, whether they have joined and whether party select keeps them where they are; adds to, removes from and sets the party, puts a record in a slot, has a character join or leave, and locks or unlocks one |
+| `IChosenNameStore` | the names the player chose, by character: sets one, clears it, and says how many bytes one can take; read through a save's preview |
 | `IHitPointStore` | each roster record's HP and its maximum, a member at 0 knocked out; Core's item effects read and write it, and a game whose maximum is worked out as it is asked binds its own |
 | `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them, and how many more of an item fit |
 | `IEquipmentStore` | what each roster record wears, a piece per equipment slot; read and written as it is, nothing moved or worked out again |
@@ -162,6 +163,7 @@ Core requires these:
 | `ItemCountMaximum` | Session | the most of one item, or of one piece of equipment, a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
 | `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Locked`, whether party select keeps them where they are, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
+| `ChosenNames` | Persistent | the names the player chose, a record each: `Character`, whose, as their name's hash, zero for a free record, and `Name`, UTF-8 text; a character with none goes by their own key. As many records as your game has characters to name, 8 in a new map, and `Name` as many bytes as a name can take, 27 in a new map: nine letters of three bytes, the size of most Japanese and Chinese ones |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.5 and 52.5 as added, the slowest above zero and no faster than the fastest |
 | `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
 | `MessageWindowSeconds` | Session | the seconds a dialogue window takes to open, and to close, zero for at once; only its default is used, 0.25 as added, and not below zero |
@@ -645,7 +647,7 @@ internal sealed class RuneNames : IGoodsNames
   or any other saved value with the game in progress untouched. `SavePreview.Read` and `ReadNumber` take a value's
   name as scripts write it: `Money`, `Items[3]`, `Roster[0].Level`. `PreviewPlaythrough` reads the game in progress
   the same way, as a save made now would hold it, so a menu shows the playthrough's values as a save slot shows a
-  save's.
+  save's. `ReadChosenName` takes a character and gives the name the player chose for them, null for none.
 - **Files are checksummed and written safely**: a write that is cut short leaves the previous file whole.
 - **A save records its layout**, so it still loads after the variable map has changed: a variable added since takes its
   default, a renamed or moved one keeps its value, and a deleted one is dropped.

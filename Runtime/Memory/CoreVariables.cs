@@ -146,6 +146,23 @@ namespace RPGFramework.Core.Memory
         public const byte EMPTY_PARTY_SLOT = 255;
 
         /// <summary>
+        /// The names the player chose, a record each: whose (<see cref="CHOSEN_NAME_CHARACTER" />) and the name
+        /// (<see cref="CHOSEN_NAME" />). By character rather than on the <see cref="ROSTER" />, so a record another
+        /// character wears never shows the wrong name, and a pet or a summon no record holds can be named. A character
+        /// with none goes by their own key. Its count is the game's.
+        /// </summary>
+        public const string CHOSEN_NAMES = "ChosenNames";
+
+        /// <summary>Whose name a <see cref="CHOSEN_NAMES" /> record holds, as their name's hash; zero for a free record.</summary>
+        public const string CHOSEN_NAME_CHARACTER = "Character";
+
+        /// <summary>
+        /// A <see cref="CHOSEN_NAMES" /> record's name, as UTF-8 text, zero after it. Its count, the most bytes a name can
+        /// take, is the game's.
+        /// </summary>
+        public const string CHOSEN_NAME = "Name";
+
+        /// <summary>
         /// The party's items, a slot each in the player's order: the item (<see cref="INVENTORY_ITEM" />), how many
         /// (<see cref="INVENTORY_COUNT" />), and the game's own fields beside them. Its count is the game's.
         /// </summary>
@@ -238,6 +255,10 @@ namespace RPGFramework.Core.Memory
         private const int INVENTORY_SLOTS     = 100;
         private const int ITEMS_IN_A_SLOT     = 100;
         private const int EQUIPMENT_SLOTS     = 3;
+        private const int CHOSEN_NAME_COUNT   = 8;
+
+        // Nine letters of three bytes each, a kana's size and nearly every Chinese character's.
+        private const int CHOSEN_NAME_BYTES = 27;
 
         /// <summary>The party's size in a new map, which a game's map sets for itself; a package's record a slot is made at it.</summary>
         public const int PARTY_COUNT = 3;
@@ -273,6 +294,15 @@ namespace RPGFramework.Core.Memory
                                  ROSTER_COUNT,
                                  true,
                                  "Every playable character, a record each: who it is, whether they have joined, whether party select keeps them where they are, their HP, 0 when knocked out, and its maximum, which the game keeps current, what they wear, a piece's name hash per equipment slot, and the game's own fields beside them. Its count and its equipment's are the game's, and its defaults a new game's"),
+            new RequiredVariable(CHOSEN_NAMES, MemoryBank.Persistent, new[]
+                                                                      {
+                                                                          new VariableRecordField(CHOSEN_NAME_CHARACTER, VariableWidth.ULong, 1,                 0),
+                                                                          new VariableRecordField(CHOSEN_NAME,           VariableWidth.Byte,  CHOSEN_NAME_BYTES, 0)
+                                                                      },
+                                 new[] { CHOSEN_NAME },
+                                 CHOSEN_NAME_COUNT,
+                                 true,
+                                 "The names the player chose, a record each: whose, as their name's hash, zero for a free record, and the name, as UTF-8 text. Its count is how many the game lets the player name, and its name's count the most bytes one can take. Its defaults are not used"),
             new RequiredVariable(INVENTORY, MemoryBank.Persistent, new[]
                                                                    {
                                                                        new VariableRecordField(INVENTORY_ITEM,  VariableWidth.ULong,  1, 0),
