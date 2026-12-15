@@ -170,6 +170,7 @@ Core requires these:
 | `SfxVolume` | Settings | the player's sound effects' volume, 0 to 1 |
 | `BattleMessageSpeed` | Settings | how fast battle messages appear, 0 the slowest to 1 the fastest |
 | `FieldMessageSpeed` | Settings | how fast the field's dialogue types, 0 to 1 across the range `MessageSpeedSlowest` to `MessageSpeedFastest` |
+| `InputBindings` | Settings | the player's own bindings, set on Menu's Controls page: a record a binding, its id and the control it is bound to instead; its defaults are none |
 
 **The party** is those two variables. A record holds everything your game keeps of a character — a level, MP,
 experience, whatever its menus and battles show — as fields you add beside `Character`, `Joined`, `Locked`, `Hp` and `MaxHp`, so
@@ -195,8 +196,8 @@ memory belongs to whatever runs a script, so each script has its own.
 
 Your game's items are an **Item Database** (Create > RPG Framework > Core > Item Database), one in the project. It is
 an editor asset, never part of a build: its inspector's **Export** writes it to
-`Assets/StreamingAssets/Items.bin`, which a player reads. So a changed item or icon is a redeployed file, not a
-new build. `Tools/unity/editor.sh export-items` exports from the command line.
+`Assets/StreamingAssets/Items.bin`, which a player reads, as the Game Data window's Items tab does (*The Game Data
+window*). So a changed item or icon is a redeployed file, not a new build.
 
 - **Kinds** come first, in order: each a name its items pick — `Recovery`, `Key`, `Ammunition`, whatever your game has —
   and the icon those items show. The framework knows no kind: a key item is an item of the kind you call `Key`.
@@ -300,8 +301,7 @@ item database's names for each slot's `Item` in a new game's defaults. Code read
 
 Your game's spells are a **Spell Database** (Create > RPG Framework > Core > Spell Database), one in the project and
 none for a game without magic. It is made as the item database is: an editor asset whose inspector's **Export** writes
-it to `Assets/StreamingAssets/Spells.bin`, which a player reads. `Tools/unity/editor.sh export-spells` exports from the
-command line.
+it to `Assets/StreamingAssets/Spells.bin`, which a player reads.
 
 - **Effects**, declared as an item database's are: each a name the code answers to, its sound, and what it reads from a
   spell's two arguments. An effect named the same in both databases is the same hash. **Core's `Heal` and `Revive`
@@ -383,7 +383,6 @@ the first time it is asked a warning names the effect's hash.
 Your game's equipment is an **Equipment Database** (Create > RPG Framework > Core > Equipment Database), one in the
 project and none for a game where nothing is worn. It is made as the item database is: an editor asset whose
 inspector's **Export** writes it to `Assets/StreamingAssets/Equipment.bin`, which a player reads.
-`Tools/unity/editor.sh export-equipment` exports from the command line.
 
 - **Kinds**, declared as an item database's are: each a name its pieces pick — `Sword`, `Armour`, `Accessory` — and the
   icon those pieces show. They are equipment's own: an item database's kinds are its items'.
@@ -494,7 +493,6 @@ for another measure of best — a leaning toward attack or magic, a set chosen w
 Your game's shops are a **Shop Database** (Create > RPG Framework > Core > Shop Database), one in the project and none
 for a game where nothing is bought or sold. It is made as the item database is: an editor asset whose inspector's
 **Export** writes every shop to one file, `Assets/StreamingAssets/Shops.bin`, which a player reads.
-`Tools/unity/editor.sh export-shops` exports from the command line.
 
 - **Trade Sound**, picked by name: what plays as something is bought or sold, in every shop, or none for Confirm.
 - **Shops**: each a name, which whatever opens it gives; the key of its name as the player reads it (`Sheet/Key`); and
