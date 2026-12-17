@@ -33,14 +33,13 @@ namespace RPGFramework.Core
         private readonly IDIContainer         m_GlobalContainer;
         private readonly IDIResolver          m_GlobalResolver;
         private readonly ModuleStack          m_Modules;
+        private readonly ModuleChangeQueue    m_Changes;
         private readonly byte                 m_InitialModuleId;
         private readonly AudioListenerHandOff m_AudioListeners;
 
-        private ISceneDatabase     m_SceneDatabase;
         private IModuleDatabase    m_ModuleDatabase;
         private IModuleRouter      m_Router;
         private ITransitionService m_Transitions;
-        private Task               m_Changing;
 
         private CoreModule(byte initialModuleId)
         {
@@ -49,9 +48,9 @@ namespace RPGFramework.Core
             m_GlobalContainer = diContainer;
             m_GlobalResolver  = diContainer;
             m_Modules         = new ModuleStack(this);
+            m_Changes         = new ModuleChangeQueue();
             m_InitialModuleId = initialModuleId;
             m_AudioListeners  = new AudioListenerHandOff();
-            m_Changing        = Task.CompletedTask;
 
             Application.quitting += OnApplicationQuit;
         }
@@ -72,7 +71,6 @@ namespace RPGFramework.Core
 
             await globalInstaller.Bootstrap(core.m_GlobalResolver);
 
-            core.m_SceneDatabase  = core.m_GlobalResolver.Resolve<ISceneDatabase>();
             core.m_ModuleDatabase = core.m_GlobalResolver.Resolve<IModuleDatabase>();
             core.m_Router         = core.m_GlobalResolver.Resolve<IModuleRouter>();
             core.m_Transitions    = core.m_GlobalResolver.Resolve<ITransitionService>();
@@ -82,48 +80,42 @@ namespace RPGFramework.Core
 
         Task ICoreModule.StartAsync()
         {
-            Task started = m_Modules.ApplyAsync(ModuleChange.Clear(m_InitialModuleId));
-
-            m_Changing = started;
-
-            return started;
+            return m_Changes.RunAsync(EnterFirstAsync);
         }
 
         Task ICoreModule.RequestModuleChangeAsync(byte outcome)
         {
-            Task change = ChangeAfterAsync(m_Changing, outcome);
-
-            m_Changing = change;
-
-            return change;
+            return m_Changes.RunAsync(() => ChangeAsync(outcome));
         }
 
-        private async Task ChangeAfterAsync(Task previous, byte outcome)
+        private Task EnterFirstAsync()
         {
-            await Task.WhenAny(previous);
+            return m_Modules.ApplyAsync(ModuleChange.Clear(m_InitialModuleId));
+        }
 
+        private Task ChangeAsync(byte outcome)
+        {
             ModuleChange change = m_Router.Route(m_Modules.TopModuleId, outcome);
 
-            await m_Modules.ApplyAsync(change);
+            return m_Modules.ApplyAsync(change);
         }
 
         async Task<StackedModule> IModuleHost.LoadAsync(byte moduleId, bool alone)
         {
-            Type   moduleType = m_ModuleDatabase.GetModuleType(moduleId);
-            string sceneName  = m_SceneDatabase.GetSceneNameForModule(moduleType);
+            ModuleDefinition definition = m_ModuleDatabase.GetModule(moduleId);
 
             if (alone)
             {
                 m_AudioListeners.ForgetAll();
 
-                await SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+                await SceneManager.LoadSceneAsync(definition.Scene, LoadSceneMode.Single);
             }
             else
             {
-                await m_AudioListeners.LoadOverAsync(sceneName);
+                await m_AudioListeners.LoadOverAsync(definition.Scene);
             }
 
-            Scene        scene          = SceneManager.GetSceneByName(sceneName);
+            Scene        scene          = SceneManager.GetSceneByName(definition.Scene);
             DIContainer  diContainer    = new DIContainer();
             IDIContainer sceneContainer = diContainer;
             IDIResolver  sceneResolver  = diContainer;
@@ -134,7 +126,7 @@ namespace RPGFramework.Core
             FindModuleBindings(scene).Bind(sceneContainer);
             sceneContainer.BuildNonLazy();
 
-            IModule       module  = (IModule)sceneResolver.Resolve(moduleType);
+            IModule       module  = (IModule)sceneResolver.Resolve(definition.ModuleType);
             StackedModule stacked = new StackedModule(moduleId, module, scene, sceneContainer);
 
             return stacked;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using RPGFramework.Core.SharedTypes;
@@ -9,12 +10,14 @@ namespace RPGFramework.Core.Tests.Modules
     {
         private readonly List<string> m_Log;
 
-        private bool m_RevealsOvertaken;
+        private bool   m_RevealsOvertaken;
+        private Action m_OnExit;
 
         internal FakeModuleHost()
         {
             m_Log              = new List<string>();
             m_RevealsOvertaken = false;
+            m_OnExit           = null;
         }
 
         internal IReadOnlyList<string> Log => m_Log;
@@ -23,6 +26,12 @@ namespace RPGFramework.Core.Tests.Modules
         internal void OvertakeReveals()
         {
             m_RevealsOvertaken = true;
+        }
+
+        /// <summary>What every module does as it exits, from now on.</summary>
+        internal void AsModulesExit(Action action)
+        {
+            m_OnExit = action;
         }
 
         internal void ClearLog()
@@ -34,7 +43,7 @@ namespace RPGFramework.Core.Tests.Modules
         {
             m_Log.Add($"load {moduleId} {(alone ? "alone" : "beside")}");
 
-            StackedModule stacked = new StackedModule(moduleId, new FakeModule(moduleId, m_Log), default, null);
+            StackedModule stacked = new StackedModule(moduleId, new FakeModule(moduleId, this), default, null);
 
             return Task.FromResult(stacked);
         }
@@ -62,13 +71,13 @@ namespace RPGFramework.Core.Tests.Modules
 
         private sealed class FakeModule : IModule
         {
-            private readonly byte         m_ModuleId;
-            private readonly List<string> m_Log;
+            private readonly byte           m_ModuleId;
+            private readonly FakeModuleHost m_Host;
 
-            internal FakeModule(byte moduleId, List<string> log)
+            internal FakeModule(byte moduleId, FakeModuleHost host)
             {
                 m_ModuleId = moduleId;
-                m_Log      = log;
+                m_Host     = host;
             }
 
             Task IModule.OnEnterAsync(byte entry)
@@ -78,7 +87,11 @@ namespace RPGFramework.Core.Tests.Modules
 
             Task IModule.OnExitAsync()
             {
-                return Record("exit");
+                Task recorded = Record("exit");
+
+                m_Host.m_OnExit?.Invoke();
+
+                return recorded;
             }
 
             Task IModule.OnSuspendAsync()
@@ -98,7 +111,7 @@ namespace RPGFramework.Core.Tests.Modules
 
             private Task Record(string call)
             {
-                m_Log.Add($"{m_ModuleId} {call}");
+                m_Host.m_Log.Add($"{m_ModuleId} {call}");
 
                 return Task.CompletedTask;
             }

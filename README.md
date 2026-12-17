@@ -16,11 +16,24 @@ pipeline: its transitions are drawn with UI Toolkit, though the Subtractive Tran
 
 ## Modules
 
-A module is a scene and its `IModule`, which a component in that scene binds. Each has a byte id. Your game supplies
-two databases:
+A module is a scene and its `IModule`, which a component in that scene binds. Each has a byte id. Your game supplies an
+**`IModuleDatabase`**, giving each id its module's interface and the name of its scene, which must be in the build's scene
+list:
 
-- an **`IModuleDatabase`**, mapping each id to its module's interface;
-- an **`ISceneDatabase`**, mapping each module to its scene.
+```csharp
+public sealed class GameModuleDatabase : IModuleDatabase
+{
+    ModuleDefinition IModuleDatabase.GetModule(byte moduleId)
+    {
+        return moduleId switch
+               {
+                   FieldConstants.MODULE_ID => new ModuleDefinition(typeof(IFieldModule), "FieldModule"),
+                   MenuConstants.MODULE_ID  => new ModuleDefinition(typeof(IMenuModule), "MenuModule"),
+                   _                        => throw new ArgumentOutOfRangeException(nameof(moduleId), moduleId, null)
+               };
+    }
+}
+```
 
 Start the game from a component in your first scene:
 
@@ -104,7 +117,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 service and the stores above, after your global installer and each only where it bound nothing, so binding one of their interfaces yourself
 replaces Core's. **Your global installer binds**:
 
-- the two databases, and a module router;
+- the module database, and a module router;
 - your **Character Database**, as `ICharacterDatabase`, which the menus show each party member's name and portrait from;
 - your **variable map**, as `IVariableMap`, `IMemoryServiceArgs` and `ITempMemoryArgs`;
 - a **Transition Config** (Create > RPG Framework > Transitions), as `ITransitionConfig`: the panel the transitions
