@@ -45,7 +45,7 @@ namespace RPGFramework.Core.Tests.Saves
                 Field("gone", VariableWidth.Byte, 1, 0, 3)
             };
 
-            TestVariableMap map = new TestVariableMap().Add("gil", P, VariableWidth.UInt, 0, 0)
+            TestVariableMap map = new TestVariableMap().Add("gold", P, VariableWidth.UInt, 0, 0)
                                                        .Add("flag", P, VariableWidth.Bool, 4, 0)
                                                        .Add("deleted", P, VariableWidth.Byte, 5, 0)
                                                        .Add("counter", P, VariableWidth.Byte, 6, 0)
@@ -83,9 +83,9 @@ namespace RPGFramework.Core.Tests.Saves
         }
 
         /// <summary>
-        /// The next version: gil renamed and moved, deleted gone, counter wider, items longer, party's fields reordered,
-        /// widened, one dropped and one added and a record fewer, narrow and ratio narrower, kind now a record, and a
-        /// variable added.
+        /// The next version: gold renamed and moved, deleted gone, counter wider, items longer, party's fields
+        /// reordered, widened, one dropped and one added and a record fewer, narrow and ratio narrower, kind now a
+        /// record, and a variable added.
         /// </summary>
         internal static TestVariableMap Version2()
         {

@@ -8,7 +8,7 @@ namespace RPGFramework.Core.Tests.Databases
 {
     internal sealed class WhenNoRosterRecordNamesACharacter
     {
-        private const string RINOA = "Rinoa";
+        private const string RANGER = "Ranger";
 
         private VariableMapAsset m_Map;
         private VisualElement    m_Values;
@@ -17,7 +17,7 @@ namespace RPGFramework.Core.Tests.Databases
         public void SetUp()
         {
             m_Map    = TestRoster.Map();
-            m_Values = CharacterStartingValues.Create(m_Map, RINOA);
+            m_Values = CharacterStartingValues.Create(m_Map, RANGER);
         }
 
         [TearDown]
@@ -29,7 +29,7 @@ namespace RPGFramework.Core.Tests.Databases
         [Test]
         public void ThenItSaysSo()
         {
-            StringAssert.Contains(RINOA, m_Values.Q<HelpBox>().text);
+            StringAssert.Contains(RANGER, m_Values.Q<HelpBox>().text);
         }
 
         [Test]

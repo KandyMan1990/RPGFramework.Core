@@ -12,7 +12,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [SetUp]
         public void SetUp()
         {
-            TestVariableMap map = new TestVariableMap().Add("Gil", MemoryBank.Persistent, VariableWidth.Byte, 0, 7)
+            TestVariableMap map = new TestVariableMap().Add("Gold", MemoryBank.Persistent, VariableWidth.Byte, 0, 7)
                                                        .Add("Steps", MemoryBank.Session, VariableWidth.Byte, 0, 9);
 
             IPersistentValues values = new PersistentValues(map, new FakeMemoryArgs(4));

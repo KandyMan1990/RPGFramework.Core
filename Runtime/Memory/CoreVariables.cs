@@ -90,7 +90,7 @@ namespace RPGFramework.Core.Memory
 
         /// <summary>
         /// The party's money, a whole number. Its default is what a new game starts with; what it is called is the
-        /// game's text, so one game's gil is another's dollars.
+        /// game's text, so one game's gold is another's dollars.
         /// </summary>
         public const string MONEY = "Money";
 

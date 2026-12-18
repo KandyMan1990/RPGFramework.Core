@@ -7,13 +7,13 @@ using UnityEngine.UIElements;
 
 namespace RPGFramework.Core.Tests.Databases
 {
-    /// <summary>A map whose Roster has two records, each a character and a level, the second starting as Squall at level 7.</summary>
+    /// <summary>A map whose Roster has two records, each a character and a level, the second starting as Knight at level 7.</summary>
     internal static class TestRoster
     {
-        internal const string SQUALL        = "Squall";
+        internal const string KNIGHT        = "Knight";
         internal const string LEVEL         = "Level";
-        internal const int    SQUALLS       = 1;
-        internal const int    SQUALLS_LEVEL = 7;
+        internal const int    KNIGHTS       = 1;
+        internal const int    KNIGHTS_LEVEL = 7;
 
         internal static VariableMapAsset Map()
         {
@@ -27,8 +27,8 @@ namespace RPGFramework.Core.Tests.Databases
 
             map.AllocateRecord(CoreVariables.ROSTER, MemoryBank.Persistent, fields, 2, string.Empty);
 
-            MapAuthoring.AddElementDefault(map, CoreVariables.ROSTER, SQUALLS, CoreVariables.ROSTER_CHARACTER, 0, Fnv1a64.Hash(SQUALL));
-            MapAuthoring.AddElementDefault(map, CoreVariables.ROSTER, SQUALLS, LEVEL, 0, SQUALLS_LEVEL);
+            MapAuthoring.AddElementDefault(map, CoreVariables.ROSTER, KNIGHTS, CoreVariables.ROSTER_CHARACTER, 0, Fnv1a64.Hash(KNIGHT));
+            MapAuthoring.AddElementDefault(map, CoreVariables.ROSTER, KNIGHTS, LEVEL, 0, KNIGHTS_LEVEL);
 
             return map;
         }

@@ -16,10 +16,10 @@ namespace RPGFramework.Core.Tests.Databases
         [SetUp]
         public void SetUp()
         {
-            m_Map    = TestVariables.Map("Gil", "Potions");
+            m_Map    = TestVariables.Map("Gold", "Potions");
             m_Dialog = new FakeConfirmDialog(true);
 
-            EntryListView list = TestVariables.List(m_Map, m_Dialog, new FakeVariableReaders("Gil", READER));
+            EntryListView list = TestVariables.List(m_Map, m_Dialog, new FakeVariableReaders("Gold", READER));
 
             list.Choose(0);
             list.Remove();
@@ -34,7 +34,7 @@ namespace RPGFramework.Core.Tests.Databases
         [Test]
         public void ThenTheQuestionSaysWhatReadsIt()
         {
-            StringAssert.Contains("Gil is read by " + READER, m_Dialog.Message);
+            StringAssert.Contains("Gold is read by " + READER, m_Dialog.Message);
         }
     }
 }

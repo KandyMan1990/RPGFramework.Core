@@ -14,7 +14,7 @@ namespace RPGFramework.Core.Tests.Saves
         [SetUp]
         public void SetUp()
         {
-            TestVariableMap  map   = new TestVariableMap().Add("Gil", MemoryBank.Persistent, VariableWidth.UInt, 0, 300)
+            TestVariableMap  map   = new TestVariableMap().Add("Gold", MemoryBank.Persistent, VariableWidth.UInt, 0, 300)
                                                        .Add(CoreVariables.LOADED_FROM_SAVE, MemoryBank.Session, VariableWidth.Bool, 0, 0);
             ISaveDataService saves = SaveFiles.Service(map, new FakeSaveStorage(), out m_Memory);
 
@@ -27,7 +27,7 @@ namespace RPGFramework.Core.Tests.Saves
         [Test]
         public void ThenItReadsTheValuesAsTheyAreNow()
         {
-            Assert.AreEqual(750, m_Preview.Read<uint>("Gil"));
+            Assert.AreEqual(750, m_Preview.Read<uint>("Gold"));
         }
 
         [Test]
@@ -35,7 +35,7 @@ namespace RPGFramework.Core.Tests.Saves
         {
             m_Memory.WriteUint(MemoryBank.Persistent, 0, 900);
 
-            Assert.AreEqual(750, m_Preview.Read<uint>("Gil"));
+            Assert.AreEqual(750, m_Preview.Read<uint>("Gold"));
         }
 
         [Test]

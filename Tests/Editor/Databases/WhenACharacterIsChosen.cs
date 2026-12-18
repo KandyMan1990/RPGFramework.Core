@@ -21,7 +21,7 @@ namespace RPGFramework.Core.Tests.Databases
         public void SetUp()
         {
             m_Map    = TestRoster.Map();
-            m_Values = CharacterStartingValues.Create(m_Map, TestRoster.SQUALL);
+            m_Values = CharacterStartingValues.Create(m_Map, TestRoster.KNIGHT);
             m_Window = EditorWindow.GetWindow<ScopePanel.PanelWindow>();
 
             m_Window.rootVisualElement.Add(m_Values);
@@ -37,7 +37,7 @@ namespace RPGFramework.Core.Tests.Databases
         [Test]
         public void ThenItsRosterRecordsValuesShow()
         {
-            Assert.AreEqual(TestRoster.SQUALLS_LEVEL, TestRoster.Field(m_Values, TestRoster.LEVEL).value);
+            Assert.AreEqual(TestRoster.KNIGHTS_LEVEL, TestRoster.Field(m_Values, TestRoster.LEVEL).value);
         }
 
         [Test]
@@ -45,7 +45,7 @@ namespace RPGFramework.Core.Tests.Databases
         {
             TestRoster.Field(m_Values, TestRoster.LEVEL).value = LEVEL_SET;
 
-            Assert.AreEqual(LEVEL_SET, TestRoster.DefaultOf(m_Map, TestRoster.SQUALLS, TestRoster.LEVEL));
+            Assert.AreEqual(LEVEL_SET, TestRoster.DefaultOf(m_Map, TestRoster.KNIGHTS, TestRoster.LEVEL));
         }
     }
 }

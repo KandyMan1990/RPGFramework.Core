@@ -20,7 +20,7 @@ namespace RPGFramework.Core.Tests.Tooling
                 SaveLayouts.Field("items", VariableWidth.Byte, 2, 0, 2)
             };
 
-            TestVariableMap map = new TestVariableMap().Add("Gil", MemoryBank.Persistent, VariableWidth.UInt, 0, 100)
+            TestVariableMap map = new TestVariableMap().Add("Gold", MemoryBank.Persistent, VariableWidth.UInt, 0, 100)
                                                        .Add("Steps", MemoryBank.Session, VariableWidth.Byte, 0, 0)
                                                        .Add("Flags", MemoryBank.Persistent, VariableWidth.Bool, 4, 0, 3)
                                                        .AddRecord("Party", MemoryBank.Persistent, 8, 2, party);
@@ -56,14 +56,14 @@ namespace RPGFramework.Core.Tests.Tooling
             Assert.AreEqual(9, bank[15]);
         }
 
-        [TestCase("Gil", 100UL)]
+        [TestCase("Gold", 100UL)]
         [TestCase("Party[1].hp", 50UL)]
         public void ThenEachValueStartsAtItsDefault(string label, ulong expected)
         {
             Assert.AreEqual(expected, Find(label).Default);
         }
 
-        [TestCase("Gil", true)]
+        [TestCase("Gold", true)]
         [TestCase("Flags[0]", false)]
         [TestCase("Party[0].hp", false)]
         public void ThenOnlyAWholeVariableIsOneValue(string label, bool expected)

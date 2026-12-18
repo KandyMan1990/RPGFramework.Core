@@ -13,7 +13,7 @@ namespace RPGFramework.Core.Tests.Saves
         [SetUp]
         public void SetUp()
         {
-            TestVariableMap map = new TestVariableMap().Add("Gil", MemoryBank.Persistent, VariableWidth.UInt, 0, 300)
+            TestVariableMap map = new TestVariableMap().Add("Gold", MemoryBank.Persistent, VariableWidth.UInt, 0, 300)
                                                        .Add(CoreVariables.LOADED_FROM_SAVE, MemoryBank.Session, VariableWidth.Bool, 0, 0);
 
             m_Storage = new FakeSaveStorage();
