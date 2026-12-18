@@ -655,7 +655,8 @@ internal sealed class RuneNames : IGoodsNames
 A journal, a quest log and a bestiary are one thing: entries in categories, each shown once something has happened.
 Your game's are a **Codex Database** (Create > RPG Framework > Core > Codex Database, or the Game Data window's Codex
 tab), one in the project and none for a game without them. Its **Export** writes it to one file,
-`Assets/StreamingAssets/Codex.bin`, which a player reads.
+`Assets/StreamingAssets/Codex.bin`, which a player reads. A project with none still writes the file, a codex holding
+nothing, as every battle reads it for its bestiary (RPGFramework.Battle's README).
 
 - **Categories**: each a name, which the screen showing the codex lists its entries by; an **Array**, a Persistent
   Byte array of the variable map holding each of its entries' states, an element an entry; and **State Names**, the

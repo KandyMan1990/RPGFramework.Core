@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
@@ -60,13 +61,30 @@ namespace RPGFramework.Core.Editor
         /// </summary>
         internal static byte[] Describe(CodexDatabaseAsset database, IIconEncoder icons)
         {
-            IReadOnlyList<CodexCategoryEntry> categories = database.Categories;
-            IReadOnlyList<CodexEntry>         entries    = database.Entries;
+            return Describe(database.Categories, database.Entries, icons);
+        }
 
+        /// <summary>The file a player reads: the description, then each entry's picture.</summary>
+        internal static byte[] Write(CodexDatabaseAsset database, IIconEncoder icons)
+        {
+            return Write(database.Categories, database.Entries, icons);
+        }
+
+        /// <summary>
+        /// The file a project with no Codex Database ships: a codex holding nothing, so whatever reads the codex, as every
+        /// battle does, finds no entry rather than no file, and a missing file still means one not exported.
+        /// </summary>
+        internal static byte[] WriteEmpty(IIconEncoder icons)
+        {
+            return Write(Array.Empty<CodexCategoryEntry>(), Array.Empty<CodexEntry>(), icons);
+        }
+
+        private static byte[] Describe(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, IIconEncoder icons)
+        {
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, SheetNames(database));
+            DatabaseExport.WriteSheetNames(writer, SheetNames(categories, entries));
             WriteCategories(writer, categories);
             DatabaseExport.WriteIcons(writer, EntryNames(entries), Pictures(entries), icons);
 
@@ -82,16 +100,15 @@ namespace RPGFramework.Core.Editor
             return stream.ToArray();
         }
 
-        /// <summary>The file a player reads: the description, then each entry's picture.</summary>
-        internal static byte[] Write(CodexDatabaseAsset database, IIconEncoder icons)
+        private static byte[] Write(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, IIconEncoder icons)
         {
-            byte[] description = Describe(database, icons);
+            byte[] description = Describe(categories, entries, icons);
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
             DatabaseExport.WriteHeader(writer, CodexFile.VERSION, description);
-            DatabaseExport.WriteIconImages(writer, Pictures(database.Entries), icons);
+            DatabaseExport.WriteIconImages(writer, Pictures(entries), icons);
 
             writer.Flush();
 
@@ -121,6 +138,28 @@ namespace RPGFramework.Core.Editor
         internal static bool Export(CodexDatabaseAsset database)
         {
             byte[] file = Write(database, new IconEncoder());
+
+            return DatabaseExport.WriteIfChanged(FILE_PATH, file);
+        }
+
+        /// <summary>Whether the project's file holds the empty codex, as a project with no Codex Database ships.</summary>
+        internal static bool IsEmptyExported()
+        {
+            if (!File.Exists(FILE_PATH))
+            {
+                return false;
+            }
+
+            byte[] file  = File.ReadAllBytes(FILE_PATH);
+            byte[] empty = Describe(Array.Empty<CodexCategoryEntry>(), Array.Empty<CodexEntry>(), new IconEncoder());
+
+            return DatabaseExport.IsCurrent(file, CodexFile.VERSION, empty);
+        }
+
+        /// <summary>Writes the empty codex to the project's file, only where it holds something else; true when it was written.</summary>
+        internal static bool ExportEmpty()
+        {
+            byte[] file = WriteEmpty(new IconEncoder());
 
             return DatabaseExport.WriteIfChanged(FILE_PATH, file);
         }
@@ -321,12 +360,9 @@ namespace RPGFramework.Core.Editor
             return -1;
         }
 
-        private static List<string> SheetNames(CodexDatabaseAsset database)
+        private static List<string> SheetNames(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries)
         {
             List<string> sheets = new List<string>();
-
-            IReadOnlyList<CodexCategoryEntry> categories = database.Categories;
-            IReadOnlyList<CodexEntry>         entries    = database.Entries;
 
             for (int i = 0; i < categories.Count; i++)
             {

@@ -209,16 +209,36 @@ namespace RPGFramework.Core.Editor
 
         string[] IGameDataExport.Problems => m_File.Problems;
 
-        bool IGameDataExport.IsExported => m_File.IsExported;
+        // A project with no Codex Database still writes a codex, an empty one, as every battle reads it.
+        bool IGameDataExport.IsExported => HasDatabase ? m_File.IsExported : CodexExport.IsEmptyExported();
 
         bool IGameDataExport.Export(bool rebuild)
         {
-            m_File.Export();
+            if (HasDatabase)
+            {
+                m_File.Export();
+            }
+            else
+            {
+                CodexExport.ExportEmpty();
+            }
 
             return false;
         }
 
-        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild)
+        {
+            if (HasDatabase)
+            {
+                return m_File.BuildForPlayer();
+            }
+
+            CodexExport.ExportEmpty();
+
+            return Array.Empty<string>();
+        }
+
+        private static bool HasDatabase => CodexExport.ProjectDatabasePaths().Length > 0;
     }
 
     internal sealed class MusicBundlesExport : IGameDataExport
