@@ -14,9 +14,9 @@ namespace RPGFramework.Core.Equipment
     public interface IEquipService
     {
         /// <summary>
-        /// Whether the member in this roster record could wear this piece in this slot, carried or not, as a shop shows of
-        /// one it sells: the database has it, the slot takes its kind, its entry lets the member's character wear it, and
-        /// the provider allows it.
+        /// Whether the member in this roster record could wear this piece, one the database has, in this slot, carried or
+        /// not, as a shop shows of one it sells: the slot takes its kind, its entry lets the member's character wear it,
+        /// and the provider allows it.
         /// </summary>
         bool CanWear(IEquipmentDatabase equipment, int record, int slot, ulong piece);
 
@@ -170,8 +170,9 @@ namespace RPGFramework.Core.Equipment
 
         private bool CanWear(IEquipmentDatabase equipment, int record, int slot, ulong piece)
         {
-            return equipment.TryGetDefinition(piece, out EquipmentDefinition definition)
-                   && equipment.Slots[slot].Takes(definition.Kind)
+            equipment.TryGetDefinition(piece, out EquipmentDefinition definition);
+
+            return equipment.Slots[slot].Takes(definition.Kind)
                    && definition.CanBeWornBy(m_Party.GetCharacter(record))
                    && m_Provider.CanEquip(record, slot, piece);
         }

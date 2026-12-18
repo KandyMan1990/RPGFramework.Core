@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Memory;
@@ -85,9 +86,18 @@ namespace RPGFramework.Core.Tests.Codex
 
         internal static CodexEntryDefinition Entry(ICodexDatabase database, string name)
         {
-            database.TryGetEntry(Fnv1a64.Hash(name), out CodexEntryDefinition entry);
+            ulong                               hash    = Fnv1a64.Hash(name);
+            IReadOnlyList<CodexEntryDefinition> entries = database.Entries;
 
-            return entry;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Entry == hash)
+                {
+                    return entries[i];
+                }
+            }
+
+            return null;
         }
 
         internal static void AddCategory(CodexDatabaseAsset database, string name, string array, params string[] stateKeys)

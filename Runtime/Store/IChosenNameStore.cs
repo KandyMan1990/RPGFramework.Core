@@ -1,3 +1,6 @@
+#if UNITY_EDITOR
+using System;
+#endif
 using System.Text;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
@@ -58,13 +61,12 @@ namespace RPGFramework.Core.Store
                 record = FindRecord(0);
             }
 
+#if UNITY_EDITOR
             if (record < 0)
             {
-#if UNITY_EDITOR
-                UnityEngine.Debug.LogWarning($"{CoreVariables.CHOSEN_NAMES} has no record for character {character:X16}'s name, as every record holds another's: give it more records");
-#endif
-                return;
+                throw new InvalidOperationException($"{CoreVariables.CHOSEN_NAMES} has no record for character {character:X16}'s name, as every record holds another's: give it more records");
             }
+#endif
 
             byte[] text = Encoding.UTF8.GetBytes(name);
 

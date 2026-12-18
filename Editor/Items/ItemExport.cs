@@ -20,8 +20,14 @@ namespace RPGFramework.Core.Editor
             return DatabaseExport.ProjectDatabasePaths<ItemDatabaseAsset>();
         }
 
-        /// <summary>What stops the database being exported; empty when nothing does.</summary>
-        internal static string[] Problems(ItemDatabaseAsset database)
+        /// <summary>What stops the project's database being exported; empty when nothing does.</summary>
+        internal static string[] ProjectProblems(ItemDatabaseAsset database)
+        {
+            return Problems(database, new ProjectSheetKeys());
+        }
+
+        /// <summary>What stops the database being exported, its keys checked against these sheets; empty when nothing does.</summary>
+        internal static string[] Problems(ItemDatabaseAsset database, ISheetKeys sheets)
         {
             List<string> problems = new List<string>();
 
@@ -51,7 +57,7 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{item.Name} is of kind '{item.Kind}', which the database does not declare");
                 }
 
-                DatabaseExport.AddKeyProblems(problems, item);
+                DatabaseExport.AddKeyProblems(problems, item, sheets);
 
                 if (DatabaseExport.AddEffectProblems(problems, item, effects) != null)
                 {

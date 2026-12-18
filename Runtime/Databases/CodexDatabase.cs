@@ -24,34 +24,17 @@ namespace RPGFramework.Core.Databases
 
         IReadOnlyList<CodexEntryDefinition> ICodexDatabase.Entries => m_Entries;
 
-        bool ICodexDatabase.TryGetCategory(ulong category, out CodexCategoryDefinition definition)
+        CodexCategoryDefinition ICodexDatabase.GetCategory(ulong category)
         {
             for (int i = 0; i < m_Categories.Length; i++)
             {
                 if (m_Categories[i].Category == category)
                 {
-                    definition = m_Categories[i];
-                    return true;
+                    return m_Categories[i];
                 }
             }
 
-            definition = null;
-            return false;
-        }
-
-        bool ICodexDatabase.TryGetEntry(ulong entry, out CodexEntryDefinition definition)
-        {
-            for (int i = 0; i < m_Entries.Length; i++)
-            {
-                if (m_Entries[i].Entry == entry)
-                {
-                    definition = m_Entries[i];
-                    return true;
-                }
-            }
-
-            definition = null;
-            return false;
+            return null;
         }
 
         Sprite ICodexDatabase.GetPicture(ulong entry)

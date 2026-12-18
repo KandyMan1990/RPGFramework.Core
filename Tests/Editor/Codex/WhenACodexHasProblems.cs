@@ -172,6 +172,6 @@ namespace RPGFramework.Core.Tests.Codex
             Assert.That(Problems(), Is.EqualTo(new[] { "Arrival's paragraph 2 shows from state 3 to 2, which is none" }));
         }
 
-        private string[] Problems() => CodexExport.Problems(m_Asset, m_Map);
+        private string[] Problems() => CodexExport.Problems(m_Asset, m_Map, new Tooling.EveryKey());
     }
 }

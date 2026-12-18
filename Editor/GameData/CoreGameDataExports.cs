@@ -92,7 +92,7 @@ namespace RPGFramework.Core.Editor
 
         public ItemFileExport()
         {
-            m_File = new DatabaseFileExport<ItemDatabaseAsset>(ItemExport.TITLE, ItemExport.FILE_PATH, ItemExport.Problems, ItemExport.IsExported, ItemExport.Export);
+            m_File = new DatabaseFileExport<ItemDatabaseAsset>(ItemExport.TITLE, ItemExport.FILE_PATH, ItemExport.ProjectProblems, ItemExport.IsExported, ItemExport.Export);
         }
 
         string IGameDataExport.Tab => GameDataTabs.ITEMS;
@@ -119,7 +119,7 @@ namespace RPGFramework.Core.Editor
 
         public SpellFileExport()
         {
-            m_File = new DatabaseFileExport<SpellDatabaseAsset>(SpellExport.TITLE, SpellExport.FILE_PATH, SpellExport.Problems, SpellExport.IsExported, SpellExport.Export);
+            m_File = new DatabaseFileExport<SpellDatabaseAsset>(SpellExport.TITLE, SpellExport.FILE_PATH, SpellExport.ProjectProblems, SpellExport.IsExported, SpellExport.Export);
         }
 
         string IGameDataExport.Tab => GameDataTabs.SPELLS;

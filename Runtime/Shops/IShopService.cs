@@ -3,6 +3,7 @@ using RPGFramework.Core.Databases;
 using RPGFramework.Core.Store;
 using Unity.Mathematics;
 #if UNITY_EDITOR
+using System;
 using UnityEngine;
 #endif
 
@@ -22,8 +23,8 @@ namespace RPGFramework.Core.Shops
         /// </summary>
         IReadOnlyList<IGoodsProvider> Providers { get; }
 
-        /// <summary>The provider of the goods of this name; false where the game has none, so a shop leaves their wares out.</summary>
-        bool TryGetProvider(ulong source, out IGoodsProvider provider);
+        /// <summary>The provider of the goods of this name, which the game gives for whatever its shops sell.</summary>
+        IGoodsProvider GetProvider(ulong source);
 
         /// <summary>What one costs in this shop now, at least 1; 0 for goods no shop sells.</summary>
         uint GetPrice(ulong shop, IGoodsDefinition goods);
@@ -61,11 +62,6 @@ namespace RPGFramework.Core.Shops
         private readonly IShopProvider    m_Prices;
         private readonly IMoneyStore      m_Money;
 
-#if UNITY_EDITOR
-        // Authoring only: each goods a shop names that the game has no provider for, logged the first time it is asked.
-        private readonly HashSet<ulong> m_Unbound;
-#endif
-
         internal ShopService(IItemDatabaseLoader      items,
                              IInventoryStore          inventory,
                              IEquipmentDatabaseLoader equipment,
@@ -84,14 +80,13 @@ namespace RPGFramework.Core.Shops
 
             games.CopyTo(m_Providers, 2);
 #if UNITY_EDITOR
-            m_Unbound = new HashSet<ulong>();
             WarnOfCoresNames(games);
 #endif
         }
 
         IReadOnlyList<IGoodsProvider> IShopService.Providers => m_Providers;
 
-        bool IShopService.TryGetProvider(ulong source, out IGoodsProvider provider) => TryGetProvider(source, out provider);
+        IGoodsProvider IShopService.GetProvider(ulong source) => ProviderOf(source);
 
         uint IShopService.GetPrice(ulong shop, IGoodsDefinition goods) => PriceOf(shop, goods);
 
@@ -103,7 +98,7 @@ namespace RPGFramework.Core.Shops
 
         bool IShopService.Buy(ulong shop, IGoodsDefinition goods, int record, int count)
         {
-            if (count < 1 || count > MostToBuy(shop, goods, record) || !TryGetProvider(goods.Source, out IGoodsProvider provider))
+            if (count < 1 || count > MostToBuy(shop, goods, record))
             {
                 return false;
             }
@@ -111,46 +106,41 @@ namespace RPGFramework.Core.Shops
             long total = (long)PriceOf(shop, goods) * count;
 
             m_Money.AddMoney(-total);
-            provider.Add(goods.Name, record, count);
+            ProviderOf(goods.Source).Add(goods.Name, record, count);
 
             return true;
         }
 
         bool IShopService.Sell(ulong shop, IGoodsDefinition goods, int count)
         {
-            if (count < 1 || count > MostToSell(shop, goods) || !TryGetProvider(goods.Source, out IGoodsProvider provider))
+            if (count < 1 || count > MostToSell(shop, goods))
             {
                 return false;
             }
 
             long total = (long)SellPriceOf(shop, goods) * count;
 
-            provider.Add(goods.Name, NO_MEMBER, -count);
+            ProviderOf(goods.Source).Add(goods.Name, NO_MEMBER, -count);
             m_Money.AddMoney(total);
 
             return true;
         }
 
-        private bool TryGetProvider(ulong source, out IGoodsProvider provider)
+        private IGoodsProvider ProviderOf(ulong source)
         {
             for (int i = 0; i < m_Providers.Length; i++)
             {
                 if (m_Providers[i].Source == source)
                 {
-                    provider = m_Providers[i];
-                    return true;
+                    return m_Providers[i];
                 }
             }
 
 #if UNITY_EDITOR
-            if (m_Unbound.Add(source))
-            {
-                Debug.LogWarning($"A shop names goods, {Describe(source)}, with no {nameof(IGoodsProvider)} in the game's {nameof(IGoodsProviderDatabase)}, so it sells none of them: give the game one for them");
-            }
+            throw new InvalidOperationException($"A shop names goods, {Describe(source)}, with no {nameof(IGoodsProvider)} in the game's {nameof(IGoodsProviderDatabase)}: give the game one for them");
+#else
+            return null;
 #endif
-
-            provider = null;
-            return false;
         }
 
         private uint PriceOf(ulong shop, IGoodsDefinition goods)
@@ -167,25 +157,25 @@ namespace RPGFramework.Core.Shops
         {
             uint price = PriceOf(shop, goods);
 
-            if (price == 0 || !TryGetProvider(goods.Source, out IGoodsProvider provider))
+            if (price == 0)
             {
                 return 0;
             }
 
             uint affordable = m_Money.Money / price;
-            int  room       = provider.GetRoom(goods.Name, record);
+            int  room       = ProviderOf(goods.Source).GetRoom(goods.Name, record);
 
             return affordable < room ? (int)affordable : room;
         }
 
         private int MostToSell(ulong shop, IGoodsDefinition goods)
         {
-            if (SellPriceOf(shop, goods) == 0 || !TryGetProvider(goods.Source, out IGoodsProvider provider))
+            if (SellPriceOf(shop, goods) == 0)
             {
                 return 0;
             }
 
-            return provider.GetCount(goods.Name);
+            return ProviderOf(goods.Source).GetCount(goods.Name);
         }
 
 #if UNITY_EDITOR

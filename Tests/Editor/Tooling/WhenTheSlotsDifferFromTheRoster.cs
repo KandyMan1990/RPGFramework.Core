@@ -15,7 +15,7 @@ namespace RPGFramework.Core.Tests.Tooling
         public void SetUp()
         {
             m_Asset    = EquipmentAuthoring.Usual(null);
-            m_Problems = EquipmentExport.Problems(m_Asset, EquipmentAuthoring.Characters(), EquipmentAuthoring.SLOT_COUNT + 1);
+            m_Problems = EquipmentExport.Problems(m_Asset, EquipmentAuthoring.Characters(), EquipmentAuthoring.SLOT_COUNT + 1, new EveryKey());
         }
 
         [TearDown]

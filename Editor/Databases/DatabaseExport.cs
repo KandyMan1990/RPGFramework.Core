@@ -89,18 +89,25 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>Each of an entry's keys not written <c>Sheet/Key</c>.</summary>
-        internal static void AddKeyProblems(List<string> problems, IUsableEntry entry)
+        internal static void AddKeyProblems(List<string> problems, IUsableEntry entry, ISheetKeys sheets)
         {
-            AddKeyProblem(problems, entry.Name, "name key", entry.NameKey);
-            AddKeyProblem(problems, entry.Name, "description key", entry.DescriptionKey);
+            AddKeyProblem(problems, entry.Name, "name key", entry.NameKey, sheets);
+            AddKeyProblem(problems, entry.Name, "description key", entry.DescriptionKey, sheets);
         }
 
-        /// <summary>A key not written <c>Sheet/Key</c>, named as its owner's, by what it is for: name key, description key.</summary>
-        internal static void AddKeyProblem(List<string> problems, string owner, string label, string key)
+        /// <summary>
+        /// A key not written <c>Sheet/Key</c>, or one no sheet holds, named as its owner's, by what it is for: name key,
+        /// description key. A player's text is then read with no check of its own.
+        /// </summary>
+        internal static void AddKeyProblem(List<string> problems, string owner, string label, string key, ISheetKeys sheets)
         {
             if (!IsKeyOrEmpty(key))
             {
                 problems.Add($"{owner}'s {label} '{key}' is not written Sheet/Key");
+            }
+            else if (!string.IsNullOrEmpty(key) && !sheets.Holds(key))
+            {
+                problems.Add($"{owner}'s {label} '{key}' is in no sheet: add it to the spreadsheet, then pull and generate the text");
             }
         }
 

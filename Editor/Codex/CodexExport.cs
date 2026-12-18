@@ -26,13 +26,13 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the codex being exported, its arrays checked against the project's variable map.</summary>
         internal static string[] ProjectProblems(CodexDatabaseAsset database)
         {
-            return Problems(database, ProjectMap());
+            return Problems(database, ProjectMap(), new ProjectSheetKeys());
         }
 
         /// <summary>What stops the codex being exported; empty when nothing does.</summary>
         /// <param name="database">The codex.</param>
         /// <param name="map">The map its categories' arrays are in; null for a project with none.</param>
-        internal static string[] Problems(CodexDatabaseAsset database, IVariableMap map)
+        internal static string[] Problems(CodexDatabaseAsset database, IVariableMap map, ISheetKeys sheets)
         {
             List<string> problems = new List<string>();
 
@@ -43,12 +43,12 @@ namespace RPGFramework.Core.Editor
 
             for (int i = 0; i < categories.Count; i++)
             {
-                counts[i] = AddCategoryProblems(problems, categories, i, map);
+                counts[i] = AddCategoryProblems(problems, categories, i, map, sheets);
             }
 
             for (int i = 0; i < entries.Count; i++)
             {
-                AddEntryProblems(problems, categories, counts, entries, i);
+                AddEntryProblems(problems, categories, counts, entries, i, sheets);
             }
 
             return problems.ToArray();
@@ -148,7 +148,7 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <returns>How many elements the category's array has; 0 where it names none the map holds.</returns>
-        private static int AddCategoryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int index, IVariableMap map)
+        private static int AddCategoryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int index, IVariableMap map, ISheetKeys sheets)
         {
             CodexCategoryEntry category = categories[index];
             string             name     = category.Name;
@@ -158,7 +158,7 @@ namespace RPGFramework.Core.Editor
                 return 0;
             }
 
-            AddStateKeyProblems(problems, category);
+            AddStateKeyProblems(problems, category, sheets);
 
             if (string.IsNullOrEmpty(category.Array))
             {
@@ -190,7 +190,7 @@ namespace RPGFramework.Core.Editor
             return array.Count;
         }
 
-        private static void AddStateKeyProblems(List<string> problems, CodexCategoryEntry category)
+        private static void AddStateKeyProblems(List<string> problems, CodexCategoryEntry category, ISheetKeys sheets)
         {
             IReadOnlyList<string> keys = category.StateKeys;
             int                   last = LastNamedState(keys);
@@ -202,7 +202,7 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{category.Name}'s state {i + 1} has no name, where a later state has one");
                 }
 
-                DatabaseExport.AddKeyProblem(problems, category.Name, $"state {i + 1}'s key", keys[i]);
+                DatabaseExport.AddKeyProblem(problems, category.Name, $"state {i + 1}'s key", keys[i], sheets);
             }
 
             if (keys.Count > byte.MaxValue)
@@ -211,7 +211,7 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        private static void AddEntryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int[] counts, IReadOnlyList<CodexEntry> entries, int index)
+        private static void AddEntryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int[] counts, IReadOnlyList<CodexEntry> entries, int index, ISheetKeys sheets)
         {
             CodexEntry entry = entries[index];
             string     name  = entry.Name;
@@ -233,7 +233,7 @@ namespace RPGFramework.Core.Editor
                 problems.Add($"{name} has no title");
             }
 
-            DatabaseExport.AddKeyProblem(problems, name, "title key", entry.TitleKey);
+            DatabaseExport.AddKeyProblem(problems, name, "title key", entry.TitleKey, sheets);
 
             IReadOnlyList<CodexParagraphEntry> paragraphs = entry.Paragraphs;
 
@@ -246,7 +246,7 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{name}'s paragraph {i + 1} has no text");
                 }
 
-                DatabaseExport.AddKeyProblem(problems, name, $"paragraph {i + 1}'s key", paragraph.TextKey);
+                DatabaseExport.AddKeyProblem(problems, name, $"paragraph {i + 1}'s key", paragraph.TextKey, sheets);
 
                 if (paragraph.From > paragraph.To)
                 {

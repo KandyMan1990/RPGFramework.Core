@@ -86,7 +86,7 @@ namespace RPGFramework.Core.Tests.Databases
         {
             IGoodsNames[] goods = { new SpellGoodsNames(m_Asset.Spells) };
 
-            return ShopExport.Problems(m_Shops, goods, Array.Empty<string>());
+            return ShopExport.Problems(m_Shops, goods, Array.Empty<string>(), new Tooling.EveryKey());
         }
     }
 }

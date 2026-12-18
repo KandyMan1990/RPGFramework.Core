@@ -15,7 +15,7 @@ namespace RPGFramework.Core.Tests.Shops
         public void SetUp()
         {
             m_Game = new ShopGame();
-            m_Game.Service.TryGetProvider(GoodsSources.Items, out m_Items);
+            m_Items = m_Game.Service.GetProvider(GoodsSources.Items);
             m_Items.LoadAsync().GetAwaiter().GetResult();
         }
 

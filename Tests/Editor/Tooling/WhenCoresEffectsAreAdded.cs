@@ -83,7 +83,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheDatabaseHasNoProblems()
         {
-            string[] problems = ItemExport.Problems(m_Asset);
+            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.Empty);
         }

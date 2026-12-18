@@ -1,7 +1,5 @@
-using System.Text.RegularExpressions;
+using System;
 using NUnit.Framework;
-using UnityEngine;
-using UnityEngine.TestTools;
 
 namespace RPGFramework.Core.Tests.Store
 {
@@ -19,13 +17,9 @@ namespace RPGFramework.Core.Tests.Store
         }
 
         [Test]
-        public void ThenNothingIsKept()
+        public void ThenTheEditorThrows()
         {
-            LogAssert.Expect(LogType.Warning, new Regex("no record for character"));
-
-            m_Names.Store.SetName(ChosenNames.RIVAL, "Max");
-
-            Assert.IsNull(m_Names.Read(ChosenNames.RIVAL));
+            Assert.Throws<InvalidOperationException>(() => m_Names.Store.SetName(ChosenNames.RIVAL, "Max"));
         }
 
         [Test]

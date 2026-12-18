@@ -28,14 +28,14 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the database being exported in this project, checked against its characters and its variable map.</summary>
         internal static string[] ProjectProblems(EquipmentDatabaseAsset database)
         {
-            return Problems(database, new CharacterNames(), RosterSlotsInProject());
+            return Problems(database, new CharacterNames(), RosterSlotsInProject(), new ProjectSheetKeys());
         }
 
         /// <summary>
         /// What stops the database being exported, its wearers checked against <paramref name="characters" /> and its slots
         /// against the <paramref name="rosterSlots" /> each record wears; empty when nothing does.
         /// </summary>
-        internal static string[] Problems(EquipmentDatabaseAsset database, ICharacterNames characters, int rosterSlots)
+        internal static string[] Problems(EquipmentDatabaseAsset database, ICharacterNames characters, int rosterSlots, ISheetKeys sheets)
         {
             List<string> problems = new List<string>();
 
@@ -62,7 +62,7 @@ namespace RPGFramework.Core.Editor
                     continue;
                 }
 
-                DatabaseExport.AddKeyProblem(problems, slot.Name, "name key", slot.NameKey);
+                DatabaseExport.AddKeyProblem(problems, slot.Name, "name key", slot.NameKey, sheets);
                 AddSlotKindProblems(problems, slot, kinds);
             }
 
@@ -84,8 +84,8 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{piece.Name} is of kind '{piece.Kind}', which the database does not declare");
                 }
 
-                DatabaseExport.AddKeyProblem(problems, piece.Name, "name key", piece.NameKey);
-                DatabaseExport.AddKeyProblem(problems, piece.Name, "description key", piece.DescriptionKey);
+                DatabaseExport.AddKeyProblem(problems, piece.Name, "name key", piece.NameKey, sheets);
+                DatabaseExport.AddKeyProblem(problems, piece.Name, "description key", piece.DescriptionKey, sheets);
                 AddWearerProblems(problems, piece, characters.Names);
             }
 

@@ -34,7 +34,7 @@ namespace RPGFramework.Core.Tests.Shops
 
         private ulong[] Carried(ulong source)
         {
-            m_Game.Service.TryGetProvider(source, out IGoodsProvider provider);
+            IGoodsProvider provider = m_Game.Service.GetProvider(source);
 
             return provider.GetCarried();
         }

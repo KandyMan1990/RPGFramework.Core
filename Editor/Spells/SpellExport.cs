@@ -19,8 +19,14 @@ namespace RPGFramework.Core.Editor
             return DatabaseExport.ProjectDatabasePaths<SpellDatabaseAsset>();
         }
 
-        /// <summary>What stops the database being exported; empty when nothing does.</summary>
-        internal static string[] Problems(SpellDatabaseAsset database)
+        /// <summary>What stops the project's database being exported; empty when nothing does.</summary>
+        internal static string[] ProjectProblems(SpellDatabaseAsset database)
+        {
+            return Problems(database, new ProjectSheetKeys());
+        }
+
+        /// <summary>What stops the database being exported, its keys checked against these sheets; empty when nothing does.</summary>
+        internal static string[] Problems(SpellDatabaseAsset database, ISheetKeys sheets)
         {
             List<string> problems = new List<string>();
 
@@ -37,7 +43,7 @@ namespace RPGFramework.Core.Editor
                     continue;
                 }
 
-                DatabaseExport.AddKeyProblems(problems, spells[i]);
+                DatabaseExport.AddKeyProblems(problems, spells[i], sheets);
 
                 if (DatabaseExport.AddEffectProblems(problems, spells[i], effects) != null)
                 {

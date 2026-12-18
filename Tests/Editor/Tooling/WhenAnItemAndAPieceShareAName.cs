@@ -37,7 +37,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenEachCanBeSold()
         {
-            string[] problems = ShopExport.Problems(m_Asset, ShopAuthoring.Goods(m_Items, m_Equipment), ShopAuthoring.Bools());
+            string[] problems = ShopExport.Problems(m_Asset, ShopAuthoring.Goods(m_Items, m_Equipment), ShopAuthoring.Bools(), new EveryKey());
 
             Assert.That(problems, Is.Empty);
         }

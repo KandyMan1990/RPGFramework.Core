@@ -17,11 +17,8 @@ namespace RPGFramework.Core.Databases
         /// <summary>Every entry, in the order its category lists them.</summary>
         IReadOnlyList<CodexEntryDefinition> Entries { get; }
 
-        /// <summary>The category this name's hash names; false for one the codex does not declare.</summary>
-        bool TryGetCategory(ulong category, out CodexCategoryDefinition definition);
-
-        /// <summary>The entry this name's hash names; false for one the codex does not have.</summary>
-        bool TryGetEntry(ulong entry, out CodexEntryDefinition definition);
+        /// <summary>The category this name's hash names, as each entry's names one the codex declares.</summary>
+        CodexCategoryDefinition GetCategory(ulong category);
 
         /// <summary>The entry's picture, made the first time it is asked for; null for an entry with none, or one the codex does not have.</summary>
         Sprite GetPicture(ulong entry);

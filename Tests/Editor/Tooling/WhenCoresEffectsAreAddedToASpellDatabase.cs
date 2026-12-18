@@ -57,7 +57,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheDatabaseHasNoProblems()
         {
-            Assert.That(SpellExport.Problems(m_Asset), Is.Empty);
+            Assert.That(SpellExport.Problems(m_Asset, new EveryKey()), Is.Empty);
         }
     }
 }

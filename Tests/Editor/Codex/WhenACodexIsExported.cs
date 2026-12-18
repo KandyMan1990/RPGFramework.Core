@@ -52,7 +52,7 @@ namespace RPGFramework.Core.Tests.Codex
         [Test]
         public void ThenItsCategoriesKeepTheirStates()
         {
-            m_Database.TryGetCategory(Fnv1a64.Hash(CodexAuthoring.QUESTS), out CodexCategoryDefinition quests);
+            CodexCategoryDefinition quests = m_Database.GetCategory(Fnv1a64.Hash(CodexAuthoring.QUESTS));
 
             ulong[] states = { quests.GetStateKey(1), quests.GetStateKey(2), quests.GetStateKey(3), quests.GetStateKey(4) };
             ulong[] keys   = { Fnv1a64.Hash(CodexAuthoring.STARTED), Fnv1a64.Hash(CodexAuthoring.DONE), Fnv1a64.Hash(CodexAuthoring.FAILED), 0UL };

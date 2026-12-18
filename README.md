@@ -233,7 +233,8 @@ window*). So a changed item or icon is a redeployed file, not a new build.
   hash.
 - The inspector shows what stops the export — an item, kind or effect without a name or sharing one, an item of a
   kind or with an effect the database does not declare, an item the menu can use with no effect, a name argument
-  left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key`, one of Core's
+  left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key` or one no
+  localisation sheet holds (every database's export refuses that, as the menus read a key with nothing to fall back on), one of Core's
   effects declared otherwise than Core reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0 —
   and whether
   the file holds the database as it is. **A player build writes it again where it does not**, an edited icon included,
@@ -535,8 +536,9 @@ picker of your own.
 **`IShopService`** (`RPGFramework.Core.Shops`), which Core binds, holds the rules of a trade, whatever shows the shop:
 
 - **`Providers`** is every kind of goods there is, the items, the equipment, then your game's, and
-  **`TryGetProvider(source, …)`** finds a ware's. Whatever opens a shop awaits the `LoadAsync` of those it needs, looks
-  up each ware with `TryGetDefinition`, and calls `Unload` as it closes.
+  **`GetProvider(source)`** gives a ware's, which your game must bind for any goods of its own a shop sells: in the
+  editor, goods with none throw. Whatever opens a shop awaits the `LoadAsync` of those it needs, looks up each ware
+  with `TryGetDefinition`, and calls `Unload` as it closes.
 - What that answers is an **`IGoodsDefinition`** — the source, the name, the two keys, the kind and the two prices — the
   same of an `ItemDefinition`, an `EquipmentDefinition`, a `SpellDefinition` and your own.
 - **`GetPrice(shop, goods)`** and **`GetSellPrice(shop, goods)`** are what one costs and fetches there now, 0 for goods no
@@ -678,9 +680,10 @@ tab), one in the project and none for a game without them. Its **Export** writes
   array from the Variable Map names the category reading it first.
 
 At run time, **`ICodexDatabaseLoader`**, which Core binds, reads the file afresh for each caller. The
-**`ICodexDatabase`** it gives lists the `Entries` in the database's order, finds a **`CodexEntryDefinition`** by its
-name's hash — its `Category`, its `TitleKey`, its `Paragraphs`, and whether a state `IsListed` — and a
-**`CodexCategoryDefinition`** by its own, whose `GetStateKey(state)` is a state's name key, 0 for none. A
+**`ICodexDatabase`** it gives lists the `Entries` in the database's order, each a **`CodexEntryDefinition`** — its
+`Entry`, the hash of its name, its `Category`, its `TitleKey`, its `Paragraphs`, and whether a state `IsListed` — and
+gives an entry's **`CodexCategoryDefinition`** by its category's hash, whose `GetStateKey(state)` is a state's name key,
+0 for none. A
 **`CodexParagraph`** has its `TextKey` and `Shows(state)`. `GetPicture` makes an entry's picture once, destroyed with
 the database, and `SheetNames` names every sheet the codex's keys are in.
 
@@ -690,9 +693,14 @@ which leaves a higher state as it is, so a battle may raise an enemy to met afte
 ```csharp
 using (ICodexDatabase codex = await m_CodexLoader.LoadAsync())
 {
-    if (codex.TryGetEntry(Fnv1a64.Hash("Slime"), out CodexEntryDefinition slime))
+    IReadOnlyList<CodexEntryDefinition> entries = codex.Entries;
+
+    for (int i = 0; i < entries.Count; i++)
     {
-        m_CodexStates.Raise(slime, 2);
+        if (entries[i].Entry == m_Slime)
+        {
+            m_CodexStates.Raise(entries[i], 2);
+        }
     }
 }
 ```

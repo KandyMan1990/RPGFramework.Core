@@ -127,7 +127,7 @@ namespace RPGFramework.Core.Tests.Tooling
             Assert.That(Problems(), Is.EqualTo(new[] { "GeneralStore's Items/Tent is shown when nothing holds, a row of its Shown When left at None" }));
         }
 
-        private string[] Problems() => ShopExport.Problems(m_Asset, ShopAuthoring.Goods(m_Items, m_Equipment), ShopAuthoring.Bools());
+        private string[] Problems() => ShopExport.Problems(m_Asset, ShopAuthoring.Goods(m_Items, m_Equipment), ShopAuthoring.Bools(), new EveryKey());
 
         // The GeneralStore's second ware made another, always on sale.
         private void SetTent(string source, string name)

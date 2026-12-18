@@ -27,7 +27,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheUsualDatabaseHasNoProblems()
         {
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.Empty);
         }
@@ -37,7 +37,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellText(m_Asset, SpellAuthoring.SOOTHE_SPELL, SpellEntry.NAME, string.Empty);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Spell 1 has no name" }));
         }
@@ -47,7 +47,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellText(m_Asset, SpellAuthoring.EMBER_SPELL, SpellEntry.NAME, SpellAuthoring.MEND);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Spells 0 and 2 are both named Mend" }));
         }
@@ -57,7 +57,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellText(m_Asset, SpellAuthoring.MEND_SPELL, SpellEntry.DESCRIPTION_KEY, "MendHelp");
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Mend's description key 'MendHelp' is not written Sheet/Key" }));
         }
@@ -67,7 +67,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.AddEffect(m_Asset, string.Empty, 0, string.Empty, EffectArgumentKind.None, string.Empty, EffectArgumentKind.None);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Effect 1 has no name" }));
         }
@@ -77,7 +77,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.AddEffect(m_Asset, SpellAuthoring.HEAL, 0, SpellAuthoring.AMOUNT, EffectArgumentKind.Number, SpellAuthoring.PERCENT, EffectArgumentKind.Number);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Effects 0 and 1 are both named Heal" }));
         }
@@ -87,7 +87,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellEffect(m_Asset, SpellAuthoring.MEND_SPELL, string.Empty, ItemTarget.One, false);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Mend can be used in the menu but has no effect" }));
         }
@@ -97,7 +97,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellEffect(m_Asset, SpellAuthoring.SOOTHE_SPELL, "Fly", ItemTarget.All, false);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Soothe's effect 'Fly' is not one the database declares" }));
         }
@@ -108,7 +108,7 @@ namespace RPGFramework.Core.Tests.Tooling
             SpellAuthoring.AddEffect(m_Asset, "Warp", 0, "Field", EffectArgumentKind.Name, string.Empty, EffectArgumentKind.None);
             SpellAuthoring.SetSpellEffect(m_Asset, SpellAuthoring.EMBER_SPELL, "Warp", ItemTarget.None, false);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Ember's Field names nothing" }));
         }
@@ -118,7 +118,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellEffect(m_Asset, SpellAuthoring.SOOTHE_SPELL, SpellAuthoring.HEAL, ItemTarget.All, true);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Soothe starts on a member it would change, but is not used on one member" }));
         }
@@ -128,7 +128,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, SpellAuthoring.AMOUNT, EffectArgumentKind.Number, string.Empty, EffectArgumentKind.None);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Revive is Core's effect, which reads Share, a number, and Of, a number: Add Core's Effects declares it so" }));
         }
@@ -138,7 +138,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellNumber(m_Asset, SpellAuthoring.MEND_SPELL, SpellEntry.FIRST_ARGUMENT, 0);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Mend heals nothing: give it an Amount, a Percent or both" }));
         }
@@ -148,7 +148,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.AddEffect(m_Asset, CoreItemEffects.CAMP, 0, SpellAuthoring.AMOUNT, EffectArgumentKind.Number, string.Empty, EffectArgumentKind.None);
 
-            string[] problems = SpellExport.Problems(m_Asset);
+            string[] problems = SpellExport.Problems(m_Asset, new EveryKey());
 
             Assert.That(problems, Is.Empty);
         }
