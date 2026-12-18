@@ -659,7 +659,7 @@ tab), one in the project and none for a game without them. Its **Export** writes
   Byte array of the variable map holding each of its entries' states, an element an entry; and **State Names**, the
   keys (`Sheet/Key`) of what states 1, 2 and up are called where the screen shows them — a quest's Started, Done and
   Failed — or none, for a category whose states need no name.
-- **Entries**: each a name, which a script raising it gives; its **category**; a **title** (`Sheet/Key`); a
+- **Entries**: each a name, which a field's script setting it gives; its **category**; a **title** (`Sheet/Key`); a
   **picture**, or none; **Listed From**, the state from which it is on its category's list, 1 unless something must
   happen first; and its **paragraphs**, each a key and the states it shows in, **From** and **To**, left at 0 for
   every state from 1 and every state to the last. A bestiary's habits shown once the enemy is beaten are a paragraph
@@ -667,7 +667,8 @@ tab), one in the project and none for a game without them. Its **Export** writes
 - **An entry's state is an element of its category's array, given as it is made**: the category's next, never one
   given before, so deleting an entry frees nothing a save may hold. The inspector shows it below the category, as
   `CodexBestiary[3]`; moving an entry to another category gives it that one's next. State 0 is the entry's before
-  anything has happened, and a state never falls.
+  anything has happened; above it, a state is whatever a script last set, lower or higher. A field's scripts are
+  compiled to the element, so moving an entry the scripts name leaves the fields to export again.
 - The inspector shows what stops the export — a category or an entry without a name or sharing one; a category with no
   array, one the variable map lacks, one that is not a Persistent Byte array, or one another category keeps its
   states in; a state name left out below a later one; an entry in no category, or one the codex does not have; an
@@ -696,7 +697,8 @@ using (ICodexDatabase codex = await m_CodexLoader.LoadAsync())
 }
 ```
 
-In the editor, **`ICodexNames`** (`new CodexNames()`) lists the project's categories by name, for a picker of your own.
+In the editor, **`ICodexNames`** (`new CodexNames()`) lists the project's categories and entries by name, for a picker
+of your own, and `TryGetPlace` gives where an entry keeps its state, as `CodexBestiary[3]`.
 
 ---
 
