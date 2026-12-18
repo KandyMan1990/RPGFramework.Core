@@ -39,7 +39,7 @@ namespace RPGFramework.Core.Databases
             reader.ReadInt32();
 
             string[]      sheetNames = DatabaseFile.ReadSheetNames(reader);
-            DeclaredKinds kinds      = DatabaseFile.ReadKinds(reader);
+            DeclaredIcons kinds      = DatabaseFile.ReadIcons(reader);
 
             EquipSlotDefinition[] slots = new EquipSlotDefinition[reader.ReadUInt16()];
 
@@ -69,7 +69,7 @@ namespace RPGFramework.Core.Databases
                 pieces[i] = new EquipmentDefinition(piece, nameKey, descriptionKey, kind, price, sellPrice, wornBy);
             }
 
-            DatabaseFile.ReadKindIcons(reader, kinds);
+            DatabaseFile.ReadIconImages(reader, kinds);
 
             return new EquipmentDatabase(sheetNames, slots, pieces, kinds);
         }

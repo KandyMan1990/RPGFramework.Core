@@ -39,7 +39,7 @@ namespace RPGFramework.Core.Databases
             reader.ReadInt32();
 
             string[]        sheetNames = DatabaseFile.ReadSheetNames(reader);
-            DeclaredKinds   kinds      = DatabaseFile.ReadKinds(reader);
+            DeclaredIcons   kinds      = DatabaseFile.ReadIcons(reader);
             DeclaredEffects effects    = DatabaseFile.ReadEffects(reader);
 
             ItemDefinition[] items = new ItemDefinition[reader.ReadInt32()];
@@ -66,7 +66,7 @@ namespace RPGFramework.Core.Databases
                 items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, price, sellPrice, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i, kindOrder);
             }
 
-            DatabaseFile.ReadKindIcons(reader, kinds);
+            DatabaseFile.ReadIconImages(reader, kinds);
 
             return new ItemDatabase(sheetNames, items, kinds, effects);
         }

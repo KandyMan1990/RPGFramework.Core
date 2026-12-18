@@ -5,44 +5,44 @@ using Object = UnityEngine.Object;
 namespace RPGFramework.Core.Databases
 {
     /// <summary>
-    /// The kinds an item or equipment file declares, in their order: each name's hash and its icon, a PNG made into a
-    /// sprite the first time it is asked for.
+    /// The icons a file holds, in its order, each by the hash of the name it belongs to — an item or equipment file's
+    /// kinds, a codex file's entries — and each a PNG made into a sprite the first time it is asked for.
     /// </summary>
-    internal sealed class DeclaredKinds
+    internal sealed class DeclaredIcons
     {
-        private readonly ulong[]      m_Kinds;
+        private readonly ulong[]      m_Names;
         private readonly float[]      m_PixelsPerUnit;
         private readonly FilterMode[] m_FilterModes;
         private readonly byte[][]     m_Images;
         private readonly Sprite[]     m_Icons;
 
-        internal DeclaredKinds(ulong[] kinds, float[] pixelsPerUnit, FilterMode[] filterModes)
+        internal DeclaredIcons(ulong[] names, float[] pixelsPerUnit, FilterMode[] filterModes)
         {
-            m_Kinds         = kinds;
+            m_Names         = names;
             m_PixelsPerUnit = pixelsPerUnit;
             m_FilterModes   = filterModes;
-            m_Images        = new byte[kinds.Length][];
-            m_Icons         = new Sprite[kinds.Length];
+            m_Images        = new byte[names.Length][];
+            m_Icons         = new Sprite[names.Length];
         }
 
-        internal int Count => m_Kinds.Length;
+        internal int Count => m_Names.Length;
 
-        /// <summary>Where the kind comes in the database's order; -1 for one it does not declare.</summary>
-        internal int IndexOf(ulong kind)
+        /// <summary>Where the name comes in the file's order; -1 for one it does not declare.</summary>
+        internal int IndexOf(ulong name)
         {
-            return Array.IndexOf(m_Kinds, kind);
+            return Array.IndexOf(m_Names, name);
         }
 
-        /// <summary>The PNG of the icon of the kind at this place, which the file holds after everything else.</summary>
+        /// <summary>The PNG of the icon at this place, which the file holds after everything else.</summary>
         internal void SetImage(int index, byte[] image)
         {
             m_Images[index] = image;
         }
 
-        /// <summary>The kind's icon, made the first time it is asked for; null for a kind with none, or one not declared.</summary>
-        internal Sprite GetIcon(ulong kind)
+        /// <summary>The name's icon, made the first time it is asked for; null for a name with none, or one not declared.</summary>
+        internal Sprite GetIcon(ulong name)
         {
-            int index = IndexOf(kind);
+            int index = IndexOf(name);
 
             if (index < 0)
             {

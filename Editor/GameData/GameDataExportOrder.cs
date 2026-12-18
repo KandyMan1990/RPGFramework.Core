@@ -22,16 +22,19 @@ namespace RPGFramework.Core.Editor
         /// <summary>The shop database's file, its checks reading the items', the spells' and the equipment's.</summary>
         public const int SHOPS = 500;
 
+        /// <summary>The codex database's file.</summary>
+        public const int CODEX = 600;
+
         /// <summary>The songs' bundles.</summary>
-        public const int MUSIC = 600;
+        public const int MUSIC = 700;
 
         /// <summary>The sound effects' bundles.</summary>
-        public const int SOUND_EFFECTS = 700;
+        public const int SOUND_EFFECTS = 800;
 
         /// <summary>The arenas' database script and bundles.</summary>
-        public const int ARENAS = 800;
+        public const int ARENAS = 900;
 
         /// <summary>The fields' database script and bundles.</summary>
-        public const int FIELDS = 900;
+        public const int FIELDS = 1000;
     }
 }

@@ -10,9 +10,9 @@ namespace RPGFramework.Core.Databases
         private readonly string[]              m_SheetNames;
         private readonly EquipSlotDefinition[] m_Slots;
         private readonly EquipmentDefinition[] m_Pieces;
-        private readonly DeclaredKinds         m_Kinds;
+        private readonly DeclaredIcons         m_Kinds;
 
-        internal EquipmentDatabase(string[] sheetNames, EquipSlotDefinition[] slots, EquipmentDefinition[] pieces, DeclaredKinds kinds)
+        internal EquipmentDatabase(string[] sheetNames, EquipSlotDefinition[] slots, EquipmentDefinition[] pieces, DeclaredIcons kinds)
         {
             m_SheetNames = sheetNames;
             m_Slots      = slots;

@@ -4,8 +4,9 @@ using UnityEngine;
 namespace RPGFramework.Core.Databases
 {
     /// <summary>
-    /// What the item, spell, equipment and shop files share: after the version and the description's length, the sheets
-    /// their keys are in; the kinds the item and equipment files declare, with their icons after everything else; the effects
+    /// What the item, spell, equipment, shop and codex files share: after the version and the description's length, the
+    /// sheets their keys are in; the icons the item and equipment files' kinds and the codex file's entries show, their
+    /// pixels after everything else; the effects
     /// the item and spell files declare with their sounds, and each entry's flags — where it can be used, whether
     /// choosing whom finds a member it would change, and whom it is used on.
     /// </summary>
@@ -30,17 +31,17 @@ namespace RPGFramework.Core.Databases
             return sheetNames;
         }
 
-        /// <summary>Each kind's name hash, and how its icon is made; the icons' pixels come after everything else.</summary>
-        internal static DeclaredKinds ReadKinds(BinaryReader reader)
+        /// <summary>The hash of each name an icon belongs to, and how it is made; the icons' pixels come after everything else.</summary>
+        internal static DeclaredIcons ReadIcons(BinaryReader reader)
         {
             int          count         = reader.ReadUInt16();
-            ulong[]      kinds         = new ulong[count];
+            ulong[]      names         = new ulong[count];
             float[]      pixelsPerUnit = new float[count];
             FilterMode[] filterModes   = new FilterMode[count];
 
             for (int i = 0; i < count; i++)
             {
-                kinds[i] = reader.ReadUInt64();
+                names[i] = reader.ReadUInt64();
 
                 // Where the icon came from, which only the build check reads.
                 reader.ReadUInt64();
@@ -49,13 +50,13 @@ namespace RPGFramework.Core.Databases
                 filterModes[i]   = (FilterMode)reader.ReadByte();
             }
 
-            return new DeclaredKinds(kinds, pixelsPerUnit, filterModes);
+            return new DeclaredIcons(names, pixelsPerUnit, filterModes);
         }
 
-        /// <summary>Each kind's icon's length, then the icons' PNGs one after another, at the file's end.</summary>
-        internal static void ReadKindIcons(BinaryReader reader, DeclaredKinds kinds)
+        /// <summary>Each icon's length, then the icons' PNGs one after another, at the file's end.</summary>
+        internal static void ReadIconImages(BinaryReader reader, DeclaredIcons icons)
         {
-            int[] lengths = new int[kinds.Count];
+            int[] lengths = new int[icons.Count];
 
             for (int i = 0; i < lengths.Length; i++)
             {
@@ -64,7 +65,7 @@ namespace RPGFramework.Core.Databases
 
             for (int i = 0; i < lengths.Length; i++)
             {
-                kinds.SetImage(i, reader.ReadBytes(lengths[i]));
+                icons.SetImage(i, reader.ReadBytes(lengths[i]));
             }
         }
 

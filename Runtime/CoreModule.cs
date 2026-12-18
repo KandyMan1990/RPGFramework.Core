@@ -255,6 +255,8 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IGoodsProviderDatabase, NullGoodsProviderDatabase>();
             container.BindSingletonIfNotRegistered<IShopProvider, NullShopProvider>();
             container.BindSingletonIfNotRegistered<IShopService, ShopService>();
+            container.BindSingletonFromInstanceIfNotRegistered<ICodexDatabaseLoader>(new CodexDatabaseLoader(PlatformStreamingAssets(), CodexFile.Location));
+            container.BindSingletonIfNotRegistered<ICodexStateStore, CodexStateStore>();
         }
 
         private static IStreamingAssetLoader PlatformStreamingAssets()

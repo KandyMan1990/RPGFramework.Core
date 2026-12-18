@@ -10,8 +10,8 @@ using UnityEngine;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// What the item, spell, equipment and shop databases' exports share (<see cref="DatabaseFile" />): finding the
-    /// project's database, the problems of names, keys, kinds and effects, writing the sheets, the kinds and their icons,
+    /// What the item, spell, equipment, shop and codex databases' exports share (<see cref="DatabaseFile" />): finding the
+    /// project's database, the problems of names, keys, kinds and effects, writing the sheets, the kinds and other icons,
     /// the effects and an entry's use of one, an entry's prices, the header, and telling a current file from a stale one.
     /// </summary>
     internal static class DatabaseExport
@@ -39,6 +39,10 @@ namespace RPGFramework.Core.Editor
         /// noun the list's entries are called by: Kind, Effect. False where it has none, so nothing else of it is checked.
         /// </summary>
         internal static bool AddNameProblem(List<string> problems, string noun, string name, int index, int first)
+            => AddNameProblem(problems, noun, noun + "s", name, index, first);
+
+        /// <summary>As for any list, its entries' noun given in the plural too where it is not the noun and an s: Entries.</summary>
+        internal static bool AddNameProblem(List<string> problems, string noun, string nouns, string name, int index, int first)
         {
             if (string.IsNullOrEmpty(name))
             {
@@ -48,7 +52,7 @@ namespace RPGFramework.Core.Editor
 
             if (first != index)
             {
-                problems.Add($"{noun}s {first} and {index} are both named {name}");
+                problems.Add($"{nouns} {first} and {index} are both named {name}");
             }
 
             return true;
@@ -165,27 +169,50 @@ namespace RPGFramework.Core.Editor
         /// <summary>Each kind's name hash, where its icon came from, and how it is made: its pixels per unit and filter mode.</summary>
         internal static void WriteKinds(BinaryWriter writer, IReadOnlyList<KindEntry> kinds, IIconEncoder icons)
         {
-            writer.Write((ushort)kinds.Count);
+            ulong[]  names   = new ulong[kinds.Count];
+            Sprite[] sprites = KindIcons(kinds);
 
             for (int i = 0; i < kinds.Count; i++)
             {
-                Sprite icon = kinds[i].Icon;
+                names[i] = Fnv1a64.Hash(kinds[i].Name);
+            }
 
-                writer.Write(Fnv1a64.Hash(kinds[i].Name));
+            WriteIcons(writer, names, sprites, icons);
+        }
+
+        /// <summary>Each kind's icon's length, then the icons' PNGs one after another, a kind with none written empty.</summary>
+        internal static void WriteKindIcons(BinaryWriter writer, IReadOnlyList<KindEntry> kinds, IIconEncoder icons)
+        {
+            WriteIconImages(writer, KindIcons(kinds), icons);
+        }
+
+        /// <summary>
+        /// The hash of each name an icon belongs to, where the icon came from, and how it is made: its pixels per unit and
+        /// filter mode. A name with no icon is written all the same.
+        /// </summary>
+        internal static void WriteIcons(BinaryWriter writer, ulong[] names, Sprite[] sprites, IIconEncoder icons)
+        {
+            writer.Write((ushort)names.Length);
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                Sprite icon = sprites[i];
+
+                writer.Write(names[i]);
                 writer.Write(icon == null ? 0UL : icons.SourceOf(icon));
                 writer.Write(icon == null ? 0f : icon.pixelsPerUnit);
                 writer.Write(icon == null ? (byte)FilterMode.Point : (byte)icon.texture.filterMode);
             }
         }
 
-        /// <summary>Each kind's icon's length, then the icons' PNGs one after another, a kind with none written empty.</summary>
-        internal static void WriteKindIcons(BinaryWriter writer, IReadOnlyList<KindEntry> kinds, IIconEncoder icons)
+        /// <summary>Each icon's length, then the icons' PNGs one after another, one with none written empty.</summary>
+        internal static void WriteIconImages(BinaryWriter writer, Sprite[] sprites, IIconEncoder icons)
         {
-            byte[][] images = new byte[kinds.Count][];
+            byte[][] images = new byte[sprites.Length][];
 
-            for (int i = 0; i < kinds.Count; i++)
+            for (int i = 0; i < sprites.Length; i++)
             {
-                Sprite icon = kinds[i].Icon;
+                Sprite icon = sprites[i];
 
                 images[i] = icon == null ? Array.Empty<byte>() : icons.EncodeToPng(icon);
             }
@@ -295,6 +322,18 @@ namespace RPGFramework.Core.Editor
             AssetDatabase.ImportAsset(path);
 
             return true;
+        }
+
+        private static Sprite[] KindIcons(IReadOnlyList<KindEntry> kinds)
+        {
+            Sprite[] icons = new Sprite[kinds.Count];
+
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                icons[i] = kinds[i].Icon;
+            }
+
+            return icons;
         }
 
         internal static ulong HashOrNone(string name)

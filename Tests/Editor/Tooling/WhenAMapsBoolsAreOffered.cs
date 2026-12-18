@@ -16,7 +16,7 @@ namespace RPGFramework.Core.Tests.Tooling
         public void SetUp()
         {
             m_Map   = ScriptableObject.CreateInstance<VariableMapAsset>();
-            m_Names = VariableNames.Of(m_Map, VariableWidth.Bool);
+            m_Names = VariableNames.Of(m_Map, VariableWidth.Bool, false);
         }
 
         [TearDown]

@@ -103,5 +103,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>The order of the Shops tab's first section.</summary>
         public const int SHOPS_ORDER = 1600;
+
+        /// <summary>The codex: its categories and entries, a journal, a quest log, a bestiary.</summary>
+        public const string CODEX = "Codex";
+
+        /// <summary>The order of the Codex tab's first section.</summary>
+        public const int CODEX_ORDER = 1700;
     }
 }

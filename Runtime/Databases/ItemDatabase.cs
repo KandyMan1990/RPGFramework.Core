@@ -8,10 +8,10 @@ namespace RPGFramework.Core.Databases
     {
         private readonly string[]         m_SheetNames;
         private readonly ItemDefinition[] m_Items;
-        private readonly DeclaredKinds    m_Kinds;
+        private readonly DeclaredIcons    m_Kinds;
         private readonly DeclaredEffects  m_Effects;
 
-        internal ItemDatabase(string[] sheetNames, ItemDefinition[] items, DeclaredKinds kinds, DeclaredEffects effects)
+        internal ItemDatabase(string[] sheetNames, ItemDefinition[] items, DeclaredIcons kinds, DeclaredEffects effects)
         {
             m_SheetNames = sheetNames;
             m_Items      = items;

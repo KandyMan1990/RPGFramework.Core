@@ -10,8 +10,8 @@ namespace RPGFramework.Core.Editor
     {
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            VariableWidth width = ((VariableNameAttribute)attribute).Width;
-            List<string>  names = new List<string>(VariableNames.InProject(width));
+            VariableNameAttribute named = (VariableNameAttribute)attribute;
+            List<string>          names = new List<string>(VariableNames.InProject(named.Width, named.Arrays));
 
             names.Insert(0, ProviderNames.NONE);
 

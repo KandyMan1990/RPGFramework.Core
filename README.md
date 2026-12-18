@@ -648,6 +648,58 @@ internal sealed class RuneNames : IGoodsNames
 
 ---
 
+## The codex
+
+A journal, a quest log and a bestiary are one thing: entries in categories, each shown once something has happened.
+Your game's are a **Codex Database** (Create > RPG Framework > Core > Codex Database, or the Game Data window's Codex
+tab), one in the project and none for a game without them. Its **Export** writes it to one file,
+`Assets/StreamingAssets/Codex.bin`, which a player reads.
+
+- **Categories**: each a name, which the screen showing the codex lists its entries by; an **Array**, a Persistent
+  Byte array of the variable map holding each of its entries' states, an element an entry; and **State Names**, the
+  keys (`Sheet/Key`) of what states 1, 2 and up are called where the screen shows them — a quest's Started, Done and
+  Failed — or none, for a category whose states need no name.
+- **Entries**: each a name, which a script raising it gives; its **category**; a **title** (`Sheet/Key`); a
+  **picture**, or none; **Listed From**, the state from which it is on its category's list, 1 unless something must
+  happen first; and its **paragraphs**, each a key and the states it shows in, **From** and **To**, left at 0 for
+  every state from 1 and every state to the last. A bestiary's habits shown once the enemy is beaten are a paragraph
+  from 2.
+- **An entry's state is an element of its category's array, given as it is made**: the category's next, never one
+  given before, so deleting an entry frees nothing a save may hold. The inspector shows it below the category, as
+  `CodexBestiary[3]`; moving an entry to another category gives it that one's next. State 0 is the entry's before
+  anything has happened, and a state never falls.
+- The inspector shows what stops the export — a category or an entry without a name or sharing one; a category with no
+  array, one the variable map lacks, one that is not a Persistent Byte array, or one another category keeps its
+  states in; a state name left out below a later one; an entry in no category, or one the codex does not have; an
+  element the array has no room for, or one two entries share; an entry listed from 0; no title; a paragraph without
+  text, or showing from a state past the one it shows to — and whether the file holds the database as it is. **A player
+  build writes it again where it does not**, and refuses the database while anything stops its export. Deleting an
+  array from the Variable Map names the category reading it first.
+
+At run time, **`ICodexDatabaseLoader`**, which Core binds, reads the file afresh for each caller. The
+**`ICodexDatabase`** it gives lists the `Entries` in the database's order, finds a **`CodexEntryDefinition`** by its
+name's hash — its `Category`, its `TitleKey`, its `Paragraphs`, and whether a state `IsListed` — and a
+**`CodexCategoryDefinition`** by its own, whose `GetStateKey(state)` is a state's name key, 0 for none. A
+**`CodexParagraph`** has its `TextKey` and `Shows(state)`. `GetPicture` makes an entry's picture once, destroyed with
+the database, and `SheetNames` names every sheet the codex's keys are in.
+
+**`ICodexStateStore`**, which Core binds, reads an entry's state and raises it: `Read(entry)` and `Raise(entry, state)`,
+which leaves a higher state as it is, so a battle may raise an enemy to met after the player has beaten it before.
+
+```csharp
+using (ICodexDatabase codex = await m_CodexLoader.LoadAsync())
+{
+    if (codex.TryGetEntry(Fnv1a64.Hash("Slime"), out CodexEntryDefinition slime))
+    {
+        m_CodexStates.Raise(slime, 2);
+    }
+}
+```
+
+In the editor, **`ICodexNames`** (`new CodexNames()`) lists the project's categories by name, for a picker of your own.
+
+---
+
 ## Saving
 
 **`ISaveDataService`** saves the Persistent bank:
@@ -829,6 +881,7 @@ Unity's Undo. Each package brings its own tabs, so you see those of the packages
 | Spells | the Spell Database | Core |
 | Equipment | the Equipment Database | Core |
 | Shops | the Shop Database | Core |
+| Codex | the Codex Database | Core |
 | Enemies | the Enemy Database | Battle |
 | Enemy Groups | the Enemy Group Database | Battle |
 | Encounters | the Encounter Database (Battle), then the Encounter Config (Field) | Battle, Field |
@@ -845,7 +898,7 @@ in `Assets/RPG Framework` where a player build can load it, such as the Variable
 picker above the inspector chooses which to show. An asset is found by its type wherever it is, so one moved elsewhere,
 or a sample's, is still the project's. The window opens on the tab it was last on.
 
-**A database lists its entries master–detail** — the Item, Spell, Equipment, Shop and Character Databases, the Dialogue
+**A database lists its entries master–detail** — the Item, Spell, Equipment, Shop, Codex and Character Databases, the Dialogue
 Text Styles, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the
 search field above them, and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and
 **Paste** are on the toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves
