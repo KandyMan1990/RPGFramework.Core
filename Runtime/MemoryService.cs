@@ -124,14 +124,21 @@ namespace RPGFramework.Core
             MemoryEncoding.WriteUlong(GetBank(bank), address, value);
         }
 
+        // Session is the last case, so a bank asked of the service by mistake writes nothing a file keeps.
         private byte[] GetBank(MemoryBank bank)
         {
+#if UNITY_EDITOR
+            if (bank != MemoryBank.Persistent && bank != MemoryBank.Session && bank != MemoryBank.Settings)
+            {
+                throw new ArgumentOutOfRangeException(nameof(bank), bank, null);
+            }
+#endif
+
             return bank switch
                    {
                        MemoryBank.Persistent => m_Persistent,
-                       MemoryBank.Session    => m_Session,
                        MemoryBank.Settings   => m_Settings,
-                       _                     => throw new ArgumentOutOfRangeException(nameof(bank), bank, null)
+                       _                     => m_Session
                    };
         }
     }

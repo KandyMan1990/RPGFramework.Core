@@ -1,4 +1,6 @@
+#if UNITY_EDITOR
 using System;
+#endif
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using RPGFramework.Core.SharedTypes;
@@ -83,10 +85,12 @@ namespace RPGFramework.Core
 
         internal async Task ApplyAsync(ModuleChange change)
         {
+#if UNITY_EDITOR
             if (change.Kind == ModuleChangeKind.Close && m_Modules.Count < 2)
             {
                 throw new InvalidOperationException($"{nameof(ModuleStack)}::{nameof(ApplyAsync)} Nothing is under module [{TopModuleId}] to go back to");
             }
+#endif
 
             await m_Host.CoverAsync(change);
 
@@ -95,8 +99,7 @@ namespace RPGFramework.Core
                                 ModuleChangeKind.Over    => OverAsync(change),
                                 ModuleChangeKind.Close   => CloseAsync(),
                                 ModuleChangeKind.Replace => m_Modules.Count > 1 ? ReplaceTopAsync(change) : ClearAsync(change),
-                                ModuleChangeKind.Clear   => ClearAsync(change),
-                                _                        => throw new ArgumentOutOfRangeException(nameof(change), change.Kind, null)
+                                _                        => ClearAsync(change)
                             };
 
             await applying;
@@ -165,10 +168,12 @@ namespace RPGFramework.Core
 
         private StackedModule Top()
         {
+#if UNITY_EDITOR
             if (m_Modules.Count == 0)
             {
-                throw new InvalidOperationException($"{nameof(ModuleStack)}::{nameof(Top)} No module is loaded");
+                throw new InvalidOperationException($"{nameof(ModuleStack)}::{nameof(Top)} No module is loaded: {nameof(ICoreModule.StartAsync)} comes before the first request");
             }
+#endif
 
             StackedModule top = m_Modules.Peek();
 

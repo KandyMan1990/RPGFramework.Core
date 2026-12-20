@@ -1,4 +1,6 @@
-﻿using System;
+﻿#if UNITY_EDITOR
+using System;
+#endif
 using System.Threading.Tasks;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
@@ -157,36 +159,30 @@ namespace RPGFramework.Core
 
         private static SceneInstallerBase FindSceneInstaller(Scene scene)
         {
-            GameObject[] roots = scene.GetRootGameObjects();
+            SceneInstallerMonoBehaviour holder = ModuleSceneContents.FindInstaller(scene.GetRootGameObjects());
 
-            for (int i = 0; i < roots.Length; i++)
+#if UNITY_EDITOR
+            if (holder == null || holder.SceneInstaller == null)
             {
-                SceneInstallerMonoBehaviour installer = roots[i].GetComponentInChildren<SceneInstallerMonoBehaviour>();
-
-                if (installer != null)
-                {
-                    return installer.SceneInstaller;
-                }
+                throw new InvalidOperationException($"{nameof(CoreModule)}::{nameof(FindSceneInstaller)} Scene [{scene.name}] needs an active {nameof(SceneInstallerMonoBehaviour)} with a scene installer assigned");
             }
+#endif
 
-            throw new InvalidOperationException($"{nameof(CoreModule)}::{nameof(FindSceneInstaller)} Scene [{scene.name}] has no {nameof(SceneInstallerMonoBehaviour)}");
+            return holder.SceneInstaller;
         }
 
         private static IModuleBindings FindModuleBindings(Scene scene)
         {
-            GameObject[] roots = scene.GetRootGameObjects();
+            IModuleBindings bindings = ModuleSceneContents.FindBindings(scene.GetRootGameObjects());
 
-            for (int i = 0; i < roots.Length; i++)
+#if UNITY_EDITOR
+            if (bindings == null)
             {
-                IModuleBindings bindings = roots[i].GetComponentInChildren<IModuleBindings>();
-
-                if (bindings != null)
-                {
-                    return bindings;
-                }
+                throw new InvalidOperationException($"{nameof(CoreModule)}::{nameof(FindModuleBindings)} Scene [{scene.name}] has no active component implementing {nameof(IModuleBindings)}");
             }
+#endif
 
-            throw new InvalidOperationException($"{nameof(CoreModule)}::{nameof(FindModuleBindings)} Scene [{scene.name}] has no component implementing {nameof(IModuleBindings)}");
+            return bindings;
         }
 
         private void OnApplicationQuit()

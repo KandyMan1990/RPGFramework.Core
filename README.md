@@ -18,22 +18,35 @@ pipeline: its transitions are drawn with UI Toolkit, though the Subtractive Tran
 
 A module is a scene and its `IModule`, which a component in that scene binds. Each has a byte id. Your game supplies an
 **`IModuleDatabase`**, giving each id its module's interface and the name of its scene, which must be in the build's scene
-list:
+list. An id it has no module for is refused in the editor, and in a player takes its last case, as a router names only
+ids the game has:
 
 ```csharp
 public sealed class GameModuleDatabase : IModuleDatabase
 {
     ModuleDefinition IModuleDatabase.GetModule(byte moduleId)
     {
-        return moduleId switch
-               {
-                   FieldConstants.MODULE_ID => new ModuleDefinition(typeof(IFieldModule), "FieldModule"),
-                   MenuConstants.MODULE_ID  => new ModuleDefinition(typeof(IMenuModule), "MenuModule"),
-                   _                        => throw new ArgumentOutOfRangeException(nameof(moduleId), moduleId, null)
-               };
+        switch (moduleId)
+        {
+            case FieldConstants.MODULE_ID:
+                return new ModuleDefinition(typeof(IFieldModule), "FieldModule");
+            case MenuConstants.MODULE_ID:
+#if !UNITY_EDITOR
+            default:
+#endif
+                return new ModuleDefinition(typeof(IMenuModule), "MenuModule");
+#if UNITY_EDITOR
+            default:
+                throw new ArgumentOutOfRangeException(nameof(moduleId), moduleId, null);
+#endif
+        }
     }
 }
 ```
+
+**A player build checks the modules first**: it is refused when a scene a module runs in is not in the build's scene
+list (the build profile's own, where it has one), the database made through its parameterless constructor and asked for
+every id.
 
 Start the game from a component in your first scene:
 
@@ -83,7 +96,7 @@ fresh on every entry and goes with its scene. Core runs your scene installer fir
 only where nothing is bound yet: your scene installer binds what is your game's — a generated database, a config — and
 binding one of a module's interfaces there replaces the module's own. **Every module scene needs both**, the
 `SceneInstallerMonoBehaviour` with your installer, even one that binds nothing, and the module's component; a scene
-missing either throws as the module loads. A module of your own implements `IModuleBindings` on a component in its
+missing either throws as the module loads in the editor, and a player build holding one is refused. A module of your own implements `IModuleBindings` on a component in its
 scene, as the framework's do.
 
 **Bind an `IModuleRouter` in your global installer.** RPGFramework.ModuleRouter's `DefaultModuleRouter` has the

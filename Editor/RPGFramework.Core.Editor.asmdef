@@ -6,6 +6,7 @@
         "RPGFramework.Audio.Editor",
         "RPGFramework.Core",
         "RPGFramework.Core.SharedTypes",
+        "RPGFramework.DI",
         "RPGFramework.Hashing",
         "RPGFramework.Localisation",
         "RPGFramework.Localisation.Editor",
