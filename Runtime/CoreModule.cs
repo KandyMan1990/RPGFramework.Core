@@ -228,6 +228,7 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IEquipmentInventoryStore, EquipmentInventoryStore>();
             container.BindSingletonIfNotRegistered<IItemSortOrder, ItemSortOrder>();
             container.BindSingletonIfNotRegistered<IMessageSpeedStore, MessageSpeedStore>();
+            container.BindSingletonIfNotRegistered<IPauseStore, PauseStore>();
             container.BindSingletonIfNotRegistered<IPausedMusicStore, PausedMusicStore>();
             container.BindSingletonIfNotRegistered<IFrameClock, UnityFrameClock>();
             container.BindSingletonIfNotRegistered<ICountdownStore, CountdownStore>();

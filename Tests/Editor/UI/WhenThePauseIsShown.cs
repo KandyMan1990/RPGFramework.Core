@@ -15,7 +15,7 @@ namespace RPGFramework.Core.Tests.UI
             m_Window = new PauseWindow();
             m_Word   = m_Window.Q<Label>();
 
-            m_Window.Show("Pause");
+            m_Window.Show("Pause", 0.3f);
         }
 
         [Test]
@@ -27,7 +27,7 @@ namespace RPGFramework.Core.Tests.UI
         }
 
         [Test]
-        public void ThenTheWordGoesOutAfterAQuarterOfASecond()
+        public void ThenTheWordGoesOutAfterItsBlink()
         {
             m_Window.Tick(0.3f);
 
@@ -56,7 +56,16 @@ namespace RPGFramework.Core.Tests.UI
         public void ThenItStartsItsBlinkAgainWhenShownAgain()
         {
             m_Window.Tick(0.3f);
-            m_Window.Show("Pause");
+            m_Window.Show("Pause", 0.3f);
+
+            Assert.AreEqual(Visibility.Visible, m_Word.style.visibility.value);
+        }
+
+        [Test]
+        public void ThenALongerBlinkKeepsTheWordLitLonger()
+        {
+            m_Window.Show("Pause", 0.5f);
+            m_Window.Tick(0.3f);
 
             Assert.AreEqual(Visibility.Visible, m_Word.style.visibility.value);
         }

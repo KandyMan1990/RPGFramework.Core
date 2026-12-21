@@ -41,6 +41,38 @@ namespace RPGFramework.Core.Input
         /// </summary>
         public Vector2 Movement => m_Subscribed && m_MovementAction != null ? m_MovementAction.ReadValue<Vector2>() : Vector2.zero;
 
+        /// <summary>
+        /// Whether a control bound to a button action, named by the hash of its name, is down now; false while input is
+        /// off. Read from the controls, as a button turned back on reads nothing held until it changes: one held through a
+        /// change counts at once, as a held direction does.
+        /// </summary>
+        public bool IsHeld(ulong action)
+        {
+            if (!m_Subscribed)
+            {
+                return false;
+            }
+
+            int index = Array.IndexOf(m_ButtonNames, action);
+
+            if (index < 0)
+            {
+                return false;
+            }
+
+            ReadOnlyArray<InputControl> controls = m_Buttons[index].controls;
+
+            for (int i = 0; i < controls.Count; i++)
+            {
+                if (controls[i].IsPressed())
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         [Inject]
         private void Inject(IInputRouter inputRouter)
         {

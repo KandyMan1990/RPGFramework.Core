@@ -211,6 +211,7 @@ Core requires these:
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.5 and 52.5 as added, the slowest above zero and no faster than the fastest |
 | `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
 | `MessageWindowSeconds` | Session | the seconds a dialogue window takes to open, and to close, zero for at once; only its default is used, 0.25 as added, and not below zero |
+| `PauseBlinkSeconds` | Session | the seconds a paused module's word stays lit, and then out, as it blinks; only its default is used, 0.3 as added, above zero |
 | `Language` | Settings | the language the player chose, as its name's hash; leave its default at zero, which asks on a first launch |
 | `MusicVolume` | Settings | the player's music volume, 0 to 1, under which every song plays at its `SongVolume` |
 | `SfxVolume` | Settings | the player's sound effects' volume, 0 to 1 |
@@ -785,7 +786,8 @@ them, since they belong to whoever is playing, not to a playthrough:
   button action in that map on by name, so an action you add is passed on with nothing to wire. It holds the direction
   held, its `Movement`, the map's action you name, for what moves to read each tick. A direction held through a
   transition or a conversation moves the player as soon as movement reaches it again; a button held through one does not
-  act again. Give the gameplay modules a map of their own, `Player` in the Starter's, and the menus the `UI` map, so a
+  act again. `IsHeld(action)` says whether a button action, by the hash of its name, is held down now, read from its
+  controls, so one held through a change counts at once, as Field's `Run` is read each tick. Give the gameplay modules a map of their own, `Player` in the Starter's, and the menus the `UI` map, so a
   menu's confirm, cancel and the rest come from the one map UI Toolkit reads.
 - **Actions are named for what they do**, each read as the hash of its name, so `Cancel` is `Cancel` in any map:
   `CoreActions.Confirm` and `CoreActions.Cancel` are Core's — dialogue reads them — and each module names the rest it
@@ -810,9 +812,9 @@ them, since they belong to whoever is playing, not to a playthrough:
 - **`ClockText`** writes the play time as hours and minutes, uncapped, and the countdown as minutes and seconds, two
   digits each, and **`ClockBlink`** blinks a clock's colon once a second. **`CountdownLabel`** is the countdown on
   screen, shown while it is shown, which the field and a battle place; restyle it through `rpg-countdown`.
-  **`PauseWindow`** is the window a paused module shows in the middle of the screen, still, its word blinking about
-  twice a second: the module adds it, `Show`s it with the text it chose, `Tick`s it on real time and `Hide`s it as it
-  resumes; restyle the window through `rpg-pause` and the word through `rpg-pause-word`.
+  **`PauseWindow`** is the window a paused module shows in the middle of the screen, still, its word blinking: the
+  module adds it, `Show`s it with the text it chose and `IPauseStore.BlinkSeconds`, your map's `PauseBlinkSeconds`,
+  `Tick`s it on real time and `Hide`s it as it resumes; restyle the window through `rpg-pause` and the word through `rpg-pause-word`.
 - **`SelectionScope`** is for UI Toolkit screens you build yourself, such as a battle's commands. Over a root element,
   **any elements you link in it take the cursor** — UI Toolkit's own `Label`s, `Button`s, or a `VisualElement` holding
   a portrait and two labels — with nothing of the framework's to place in your layout. Link them with `LinkColumn` and

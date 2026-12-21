@@ -87,5 +87,11 @@ namespace RPGFramework.Core.Tests.Input
         {
             Assert.AreEqual(0, m_Context.Presses);
         }
+
+        [Test]
+        public void ThenTheHeldConfirmIsHeld()
+        {
+            Assert.IsTrue(m_Adapter.IsHeld(CoreActions.Confirm));
+        }
     }
 }
