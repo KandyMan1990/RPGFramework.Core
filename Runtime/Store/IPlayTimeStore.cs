@@ -13,19 +13,32 @@ namespace RPGFramework.Core.Store
         uint PlayTime { get; }
 
         /// <summary>
-        /// Start the clock, as the player leaves the title for the game. It runs from then on, in every module, until
-        /// <see cref="StopCounting" />; starting it while it runs does nothing.
+        /// Start the clock afresh, as the player leaves the title for the game. It runs from then on, in every module,
+        /// until <see cref="StopCounting" />; starting it while it runs does nothing.
         /// </summary>
         void StartCounting();
 
         /// <summary>Stop the clock, as the game goes back to the title.</summary>
         void StopCounting();
+
+        /// <summary>
+        /// Hold the clock while a module pauses, the fraction of a second it had waiting for
+        /// <see cref="ResumeCounting" />, so a pause takes nothing from the play time or the countdown. Does nothing
+        /// unless it is counting.
+        /// </summary>
+        void PauseCounting();
+
+        /// <summary>
+        /// Carry on from where <see cref="PauseCounting" /> held the clock; does nothing unless it is held.
+        /// </summary>
+        void ResumeCounting();
     }
 
     /// <summary>
     /// Counts <see cref="CoreVariables.PLAY_TIME" /> up once the game has started, in every module, in real time rather
-    /// than scaled time, and the countdown down beside it. Whole seconds are what is saved; the fraction is carried from
-    /// frame to frame, since adding each frame's time to a float would drift within hours of play.
+    /// than scaled time, and the countdown down beside it. Whole seconds are what is saved; the fraction is carried
+    /// from frame to frame, since adding each frame's time to a float would drift within hours of play, and across a
+    /// pause, but not into the next playthrough.
     /// </summary>
     internal sealed class PlayTimeCounter : IPlayTimeStore, IUpdatable
     {
@@ -36,6 +49,7 @@ namespace RPGFramework.Core.Store
 
         private float m_Fraction;
         private bool  m_Counting;
+        private bool  m_Paused;
 
         public PlayTimeCounter(IMemoryService memoryService, IVariableMap variableMap, IFrameClock frameClock, ICountdownStore countdown)
         {
@@ -47,6 +61,7 @@ namespace RPGFramework.Core.Store
             m_Address       = (ushort)playTime.Offset;
             m_Fraction      = 0f;
             m_Counting      = false;
+            m_Paused        = false;
         }
 
         uint IPlayTimeStore.PlayTime
@@ -67,6 +82,7 @@ namespace RPGFramework.Core.Store
             }
 
             m_Counting = true;
+            m_Paused   = false;
             m_Fraction = 0f;
 
             UpdateManager.RegisterUpdatable(this);
@@ -74,6 +90,8 @@ namespace RPGFramework.Core.Store
 
         void IPlayTimeStore.StopCounting()
         {
+            m_Paused = false;
+
             if (!m_Counting)
             {
                 return;
@@ -82,6 +100,32 @@ namespace RPGFramework.Core.Store
             m_Counting = false;
 
             UpdateManager.UnregisterUpdatable(this);
+        }
+
+        void IPlayTimeStore.PauseCounting()
+        {
+            if (!m_Counting)
+            {
+                return;
+            }
+
+            m_Counting = false;
+            m_Paused   = true;
+
+            UpdateManager.UnregisterUpdatable(this);
+        }
+
+        void IPlayTimeStore.ResumeCounting()
+        {
+            if (!m_Paused)
+            {
+                return;
+            }
+
+            m_Counting = true;
+            m_Paused   = false;
+
+            UpdateManager.RegisterUpdatable(this);
         }
 
         void IUpdatable.Update()

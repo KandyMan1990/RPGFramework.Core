@@ -140,7 +140,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `IEquipmentInventoryStore` | the party's equipment not worn, slot by slot, as the items' inventory holds items; adds and takes away pieces, and how many more of a piece fit |
 | `IItemSortOrder` | the order the inventory's sort puts the items in: by kind, then the item database's order, unless your game binds its own |
 | `IPausedMusicStore` | the music a battle paused, for the module it returns to to resume |
-| `IPlayTimeStore` | how long the playthrough has been played, in seconds, counted from leaving the title until back at it |
+| `IPlayTimeStore` | how long the playthrough has been played, in seconds, counted from leaving the title until back at it, each playthrough from no part of a second; `PauseCounting` and `ResumeCounting` hold it through a pause, which loses none |
 | `ICountdownStore` | the countdown's seconds left, counted down beside the play time whenever above zero, and whether it is shown; saved |
 | `ISettingsStore` | the player's language, music and sound effect volumes and message speeds; in the settings file |
 
@@ -810,6 +810,9 @@ them, since they belong to whoever is playing, not to a playthrough:
 - **`ClockText`** writes the play time as hours and minutes, uncapped, and the countdown as minutes and seconds, two
   digits each, and **`ClockBlink`** blinks a clock's colon once a second. **`CountdownLabel`** is the countdown on
   screen, shown while it is shown, which the field and a battle place; restyle it through `rpg-countdown`.
+  **`PauseWindow`** is the window a paused module shows in the middle of the screen, still, its word blinking about
+  twice a second: the module adds it, `Show`s it with the text it chose, `Tick`s it on real time and `Hide`s it as it
+  resumes; restyle the window through `rpg-pause` and the word through `rpg-pause-word`.
 - **`SelectionScope`** is for UI Toolkit screens you build yourself, such as a battle's commands. Over a root element,
   **any elements you link in it take the cursor** — UI Toolkit's own `Label`s, `Button`s, or a `VisualElement` holding
   a portrait and two labels — with nothing of the framework's to place in your layout. Link them with `LinkColumn` and
