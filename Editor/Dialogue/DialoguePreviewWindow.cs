@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
+using RPGFramework.Core.Input;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -19,6 +20,7 @@ namespace RPGFramework.Core.Editor.Dialogue
         [SerializeField] private float              m_Speed     = 40f;
         [SerializeField] private DialogueTextStyles m_Styles;
 
+        private IButtonNames                m_Buttons;
         private DialoguePreviewElement      m_Preview;
         private HelpBox                     m_Problems;
         private Label                       m_PageLabel;
@@ -47,6 +49,8 @@ namespace RPGFramework.Core.Editor.Dialogue
                 m_Styles = ProjectDialogueStyles.Find();
             }
 
+            m_Buttons = new ProjectButtonNames();
+
             VisualElement root = rootVisualElement;
             root.style.paddingLeft   = 8;
             root.style.paddingRight  = 8;
@@ -55,7 +59,8 @@ namespace RPGFramework.Core.Editor.Dialogue
 
             root.Add(new HelpBox("Paste a line from a sheet to see it as players will. " +
                                  "{Name}…{/Name} uses a style, {Colour #2CE2DD}…{/Colour} and {Blink}…{/Blink} style it directly, " +
-                                 "{Wait 1} pauses the typing, {Var 0} shows a message variable, {NewPage} starts a page and [Name] at the start names the speaker.",
+                                 "{Wait 1} pauses the typing, {Var 0} shows a message variable, " +
+                                 "{Button Confirm} names an action's button, here the keyboard's, {NewPage} starts a page and [Name] at the start names the speaker.",
                                  HelpBoxMessageType.Info));
 
             ObjectField styles = new ObjectField("Styles") { objectType = typeof(DialogueTextStyles), value = m_Styles };
@@ -124,7 +129,7 @@ namespace RPGFramework.Core.Editor.Dialogue
         /// <param name="fromStart">Go back to the first page, as when the text itself changed.</param>
         private void Refresh(bool fromStart)
         {
-            string[] problems = DialogueMarkup.Validate(m_Source ?? string.Empty, m_Styles);
+            string[] problems = DialogueMarkup.Validate(m_Source ?? string.Empty, m_Styles, m_Buttons);
 
             m_Problems.text          = string.Join("\n", problems);
             m_Problems.style.display = problems.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;

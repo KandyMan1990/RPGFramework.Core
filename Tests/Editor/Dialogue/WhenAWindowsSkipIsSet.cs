@@ -19,7 +19,7 @@ namespace RPGFramework.Core.Tests.Dialogue
         public void SetUp()
         {
             m_Policy = new Policy();
-            m_Window = new DialogueWindow(new Provider(), m_Policy);
+            m_Window = new DialogueWindow(new Provider(), m_Policy, null);
         }
 
         [Test]

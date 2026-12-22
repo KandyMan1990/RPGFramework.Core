@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using UnityEngine.UIElements;
 
 namespace RPGFramework.Core.Input
 {
@@ -10,8 +11,11 @@ namespace RPGFramework.Core.Input
     /// </summary>
     public interface IInputRebindingService
     {
-        /// <summary>The control the player presses for <paramref name="control" /> in the scheme, as they read it; empty for none.</summary>
-        string ControlName(RebindableControl control, string scheme);
+        /// <summary>
+        /// The control the player presses for <paramref name="control" /> in the scheme, as rich text for
+        /// <paramref name="panel" />: its icon where the panel's text settings have one, or else its name; empty for none.
+        /// </summary>
+        string ControlText(RebindableControl control, string scheme, IPanel panel);
 
         /// <summary>
         /// Waits for the player to press the control to bind, of the scheme's devices — any, Escape included; a few seconds

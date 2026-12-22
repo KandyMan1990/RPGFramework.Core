@@ -33,6 +33,7 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
         private readonly MemoryService      m_Memory;
         private readonly TestVariableMap    m_Map;
         private readonly IInputRebindingService m_Service;
+        private readonly IButtonPromptService   m_Prompts;
         private readonly SynchronizationContext m_Context;
 
         /// <param name="deleteKey">The key UI/Delete starts on.</param>
@@ -58,7 +59,8 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
             });
 
             m_Memory  = TestMemory.WithSettings(RECORDS * (CoreVariables.INPUT_BINDING_BYTES + CoreVariables.INPUT_BINDING_PATH_BYTES));
-            m_Service = new InputRebindingService(new FixedActions(m_Actions), m_Memory, m_Map);
+            m_Prompts = new ButtonPromptService(new FixedActions(m_Actions));
+            m_Service = new InputRebindingService(new FixedActions(m_Actions), m_Prompts, m_Memory, m_Map);
 
             Confirm = new RebindableControl(new[] { "Player/Confirm", "UI/Submit" }, null);
             Cancel  = new RebindableControl(new[] { "Player/Cancel", "UI/Cancel" }, null);
@@ -70,6 +72,9 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
         internal Keyboard Keyboard { get; }
 
         internal IInputRebindingService Service => m_Service;
+
+        /// <summary>The names a message gives the buttons.</summary>
+        internal IButtonPromptService Prompts => m_Prompts;
 
         internal RebindableControl[] All => new[] { Confirm, Cancel, Menu, Delete, Up };
 
@@ -89,6 +94,12 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
             m_Input.Release(press);
 
             return rebinding.IsCompleted ? rebinding.Result : (RebindOutcome)(-1);
+        }
+
+        internal void Press(ButtonControl button)
+        {
+            m_Input.Press(button);
+            m_Input.Release(button);
         }
 
         /// <summary>Starts rebinding the control, and presses nothing.</summary>
@@ -115,7 +126,7 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
 
             try
             {
-                IInputBindingsLoader loader = new InputRebindingService(new FixedActions(launched), m_Memory, m_Map);
+                IInputBindingsLoader loader = new InputRebindingService(new FixedActions(launched), m_Prompts, m_Memory, m_Map);
                 loader.Load();
 
                 return PathIn(launched, action, scheme, part);
@@ -128,6 +139,7 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
 
         internal void Destroy()
         {
+            m_Prompts.Dispose();
             m_Actions.Disable();
             UnityEngine.Object.DestroyImmediate(m_Actions);
             m_Input.TearDown();
@@ -186,18 +198,6 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
 
             action.AddBinding(key).WithGroup(KEYBOARD);
             action.AddBinding(padButton).WithGroup(GAMEPAD);
-        }
-
-        private sealed class FixedActions : IInputActionsProvider
-        {
-            private readonly InputActionAsset m_Actions;
-
-            internal FixedActions(InputActionAsset actions)
-            {
-                m_Actions = actions;
-            }
-
-            InputActionAsset IInputActionsProvider.Actions => m_Actions;
         }
     }
 }

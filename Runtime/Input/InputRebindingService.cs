@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using RPGFramework.Core.Memory;
 using UnityEngine.InputSystem;
+using UnityEngine.TextCore.Text;
+using UnityEngine.UIElements;
 
 namespace RPGFramework.Core.Input
 {
@@ -21,12 +23,14 @@ namespace RPGFramework.Core.Input
         };
 
         private readonly IInputActionsProvider m_Actions;
+        private readonly IButtonPromptService  m_ButtonPrompts;
         private readonly InputBindingsStore    m_Store;
 
-        internal InputRebindingService(IInputActionsProvider actions, IMemoryService memory, IVariableMap map)
+        internal InputRebindingService(IInputActionsProvider actions, IButtonPromptService buttonPrompts, IMemoryService memory, IVariableMap map)
         {
-            m_Actions = actions;
-            m_Store   = new InputBindingsStore(memory, map);
+            m_Actions       = actions;
+            m_ButtonPrompts = buttonPrompts;
+            m_Store         = new InputBindingsStore(memory, map);
         }
 
         void IInputBindingsLoader.Load()
@@ -54,9 +58,23 @@ namespace RPGFramework.Core.Input
             }
         }
 
-        string IInputRebindingService.ControlName(RebindableControl control, string scheme)
+        string IInputRebindingService.ControlText(RebindableControl control, string scheme, IPanel panel)
         {
-            return TryFindFirst(control, scheme, out InputAction action, out int index) ? action.GetBindingDisplayString(index) : string.Empty;
+            if (!TryFindFirst(control, scheme, out InputAction action, out int index))
+            {
+                return string.Empty;
+            }
+
+            InputBinding binding = action.bindings[index];
+            InputControl bound   = ActionBindings.ControlOn(m_ButtonPrompts.Device, binding) ?? ConnectedControl(binding);
+            SpriteAsset  icons   = ButtonIcons.On(panel);
+
+            if (bound == null)
+            {
+                return ButtonIcons.TryFind(icons, binding, out string any) ? ButtonIcons.Tag(any) : action.GetBindingDisplayString(index);
+            }
+
+            return ButtonIcons.TryFind(icons, bound, out string icon) ? ButtonIcons.Tag(icon) : ActionBindings.NameOf(bound);
         }
 
         async Task<RebindOutcome> IInputRebindingService.RebindAsync(RebindableControl control, string scheme, IReadOnlyList<RebindableControl> others)
@@ -226,6 +244,12 @@ namespace RPGFramework.Core.Input
             }
         }
 
+        // As Unity's display string finds it: on the first device connected that has it.
+        private static InputControl ConnectedControl(InputBinding binding)
+        {
+            return string.IsNullOrEmpty(binding.effectivePath) ? null : InputSystem.FindControl(binding.effectivePath);
+        }
+
         private bool TryFindFirst(RebindableControl control, string scheme, out InputAction action, out int index)
         {
             action = null;
@@ -247,29 +271,7 @@ namespace RPGFramework.Core.Input
             action = m_Actions.Actions?.FindAction(actionPath);
             index  = -1;
 
-            for (int i = 0; action != null && i < action.bindings.Count; i++)
-            {
-                InputBinding binding = action.bindings[i];
-
-                bool isPart = string.IsNullOrEmpty(part)
-                    ? !binding.isComposite && !binding.isPartOfComposite
-                    : binding.isPartOfComposite && string.Equals(binding.name, part, StringComparison.OrdinalIgnoreCase);
-
-                if (isPart && IsInGroup(binding.groups, scheme))
-                {
-                    index = i;
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool IsInGroup(string groups, string scheme)
-        {
-            string[] names = (groups ?? string.Empty).Split(InputBinding.Separator);
-
-            return Array.IndexOf(names, scheme) >= 0;
+            return action != null && ActionBindings.TryFindInScheme(action, part, scheme, out index);
         }
 
         // Whether another control is on the same control as this one, in any map they both have actions in.

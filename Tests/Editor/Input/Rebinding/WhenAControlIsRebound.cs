@@ -45,7 +45,7 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
         [Test]
         public void ThenItIsNamedAsThePlayerReadsIt()
         {
-            Assert.AreEqual("J", m_Rebinding.Service.ControlName(m_Rebinding.Confirm, Rebinding.KEYBOARD));
+            Assert.AreEqual("J", m_Rebinding.Service.ControlText(m_Rebinding.Confirm, Rebinding.KEYBOARD, null));
         }
 
         [Test]

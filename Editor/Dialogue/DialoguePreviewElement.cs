@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Dialogue.UI;
+using RPGFramework.Core.Input;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -13,6 +14,7 @@ namespace RPGFramework.Core.Editor.Dialogue
     internal sealed class DialoguePreviewElement : VisualElement
     {
         private readonly DialogueTextView m_View;
+        private readonly IButtonNames     m_Buttons;
 
         public float CharactersPerSecond { get; set; } = 40f;
 
@@ -39,7 +41,8 @@ namespace RPGFramework.Core.Editor.Dialogue
 
             Add(label);
 
-            m_View = new DialogueTextView(label);
+            m_View    = new DialogueTextView(label);
+            m_Buttons = new ProjectButtonNames();
 
             schedule.Execute(timer => m_View.Tick(timer.deltaTime / 1000f, CharactersPerSecond)).Every(0);
         }
@@ -49,7 +52,7 @@ namespace RPGFramework.Core.Editor.Dialogue
         {
             string speaker = string.IsNullOrWhiteSpace(page.SpeakerId) ? string.Empty : page.SpeakerId + "\n";
 
-            m_View.Show(speaker, DialogueMarkup.Parse(page.Text, variables, styles, null));
+            m_View.Show(speaker, DialogueMarkup.Parse(page.Text, variables, styles, m_Buttons, null, null));
 
             if (!typed)
             {

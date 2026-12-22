@@ -209,6 +209,8 @@ namespace RPGFramework.Core
             container.BindInterfacesToSelfSingletonIfNotRegistered<SettingsService>();
             container.BindInterfacesToSelfSingletonIfNotRegistered<MemoryService>();
             container.BindSingletonIfNotRegistered<IInputActionsProvider, ProjectInputActionsProvider>();
+            container.BindSingletonIfNotRegistered<IButtonPromptService, ButtonPromptService>().AsNonLazy();
+
             container.BindInterfacesToSelfSingletonIfNotRegistered<InputRebindingService>();
 
             container.BindTransientIfNotRegistered<IDialogueWindow, DialogueWindow>();

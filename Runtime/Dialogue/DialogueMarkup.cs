@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using RPGFramework.Core.Input;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 
 namespace RPGFramework.Core.Dialogue
 {
@@ -15,6 +17,7 @@ namespace RPGFramework.Core.Dialogue
     /// </code>
     /// <list type="bullet">
     /// <item><c>{Var n}</c> — the value of message variable n, 0 to <see cref="MESSAGE_VARIABLE_COUNT" /> - 1.</item>
+    /// <item><c>{Button a}</c> — the player's button for action a, such as <c>{Button Confirm}</c>: its icon, or its name.</item>
     /// <item><c>{Wait s}</c> — pause the typing for s seconds.</item>
     /// <item><c>{Name}…{/Name}</c> — a style declared in <see cref="DialogueTextStyles" />.</item>
     /// <item><c>{Colour c}…{/Colour}</c> — a colour, as <c>#RRGGBB</c> or a name such as <c>yellow</c>.</item>
@@ -22,7 +25,7 @@ namespace RPGFramework.Core.Dialogue
     /// <item><c>{{</c> — a literal brace.</item>
     /// </list>
     /// The text produced carries no markup of any kind, so a character position in it is a character position on
-    /// screen; colour, blinking and pauses are kept beside it by position.
+    /// screen; colour, blinking, icons and pauses are kept beside it by position.
     /// </summary>
     [NoAutoStaticsCleanup]
     public static class DialogueMarkup
@@ -30,6 +33,7 @@ namespace RPGFramework.Core.Dialogue
         public const int MESSAGE_VARIABLE_COUNT = 8;
 
         private const string VAR    = "Var";
+        private const string BUTTON = "Button";
         private const string WAIT   = "Wait";
         private const string COLOUR = "Colour";
         private const string BLINK  = "Blink";
@@ -54,12 +58,15 @@ namespace RPGFramework.Core.Dialogue
         /// <param name="source">One page of text, with <c>{NewPage}</c> already split out.</param>
         /// <param name="variables">The message variables; missing slots read as 0.</param>
         /// <param name="styles">The named styles; null means none are declared.</param>
+        /// <param name="buttons">What the player's buttons are called; null means there are no actions to name.</param>
+        /// <param name="icons">The sprites the text is drawn with; null means buttons are shown by name.</param>
         /// <param name="problems">Collects a readable line per mistake. Null to ignore them.</param>
-        internal static DialogueText Parse(string source, IReadOnlyList<int> variables, IDialogueTextStyles styles, List<string> problems)
+        internal static DialogueText Parse(string source, IReadOnlyList<int> variables, IDialogueTextStyles styles, IButtonNames buttons, SpriteAsset icons, List<string> problems)
         {
             StringBuilder          text   = new StringBuilder(source.Length);
             List<DialogueTextSpan> spans  = new List<DialogueTextSpan>();
             List<DialoguePause>    pauses = new List<DialoguePause>();
+            List<DialogueIcon>     drawn  = new List<DialogueIcon>();
             Stack<OpenSpan>        open   = new Stack<OpenSpan>();
 
             int i = 0;
@@ -108,6 +115,19 @@ namespace RPGFramework.Core.Dialogue
                 {
                     case VAR:
                         text.Append(ReadVariable(argument, variables, problems));
+                        break;
+
+                    case BUTTON:
+                        if (buttons != null && buttons.TryGetIcon(argument, icons, out string icon))
+                        {
+                            drawn.Add(new DialogueIcon(text.Length, icon));
+                            text.Append(DialogueText.ICON);
+                        }
+                        else
+                        {
+                            text.Append(ReadButton(argument, buttons, problems));
+                        }
+
                         break;
 
                     case WAIT:
@@ -161,7 +181,7 @@ namespace RPGFramework.Core.Dialogue
                 spans.Add(new DialogueTextSpan(span.Start, text.Length, span.Colour, span.Blink));
             }
 
-            DialogueText result = new DialogueText(text.ToString(), pauses.ToArray(), spans.ToArray());
+            DialogueText result = new DialogueText(text.ToString(), pauses.ToArray(), spans.ToArray(), drawn.ToArray());
 
             return result;
         }
@@ -170,7 +190,7 @@ namespace RPGFramework.Core.Dialogue
         /// <summary>
         /// Parse only to find mistakes, as the editor does when text arrives from a sheet.
         /// </summary>
-        internal static string[] Validate(string source, IDialogueTextStyles styles)
+        internal static string[] Validate(string source, IDialogueTextStyles styles, IButtonNames buttons)
         {
             List<string> problems = new List<string>();
 
@@ -180,7 +200,7 @@ namespace RPGFramework.Core.Dialogue
             {
                 string page = pages[i];
 
-                Parse(page, null, styles, problems);
+                Parse(page, null, styles, buttons, null, problems);
             }
 
             return problems.ToArray();
@@ -248,6 +268,18 @@ namespace RPGFramework.Core.Dialogue
             string shown = value.ToString(CultureInfo.InvariantCulture);
 
             return shown;
+        }
+
+        private static string ReadButton(string argument, IButtonNames buttons, List<string> problems)
+        {
+            if (buttons != null && buttons.TryGetName(argument, out string name))
+            {
+                return name;
+            }
+
+            problems?.Add($"{{{BUTTON} {argument}}} needs an action the project's input actions have, such as {{{BUTTON} Confirm}}, or one and its direction, such as {{{BUTTON} Movement up}}");
+
+            return string.Empty;
         }
 
         private static bool TryParseSeconds(string value, out float seconds)

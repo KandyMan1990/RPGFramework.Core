@@ -795,7 +795,8 @@ them, since they belong to whoever is playing, not to a playthrough:
 - **The player can rebind their controls**, through **`IInputRebindingService`**, which Menu's Controls page uses: the
   Input System's own interactive rebinding on the project-wide actions — any key or button, Escape included, waiting a
   few seconds cancelling — a control in several maps rebound as one, a clash swapped through every map it reaches (or
-  refused where two would still meet on one key), and Reset to defaults. The
+  refused where two would still meet on one key), and Reset to defaults. `ControlText` is what to show for a control: its
+  icon, as rich text, where the screen it is given has one (*Button icons*), or else its name. The
   player's bindings are kept with the other settings, in the `InputBindings` variable, and put back as the game
   starts.
 - **A map missing an action a module reads is found before the game runs.** Each module declares what it reads, and
@@ -843,11 +844,18 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Blink}…{/Blink}` | flashing text |
 | `{Wait s}` | a pause of s seconds, which a press never skips; one at the end of a page holds it before it can be closed |
 | `{Var n}` | message variable n, 0 to 7, set by the module showing the window |
+| `{Button a}` | the player's button for an action, by its icon or its name: `{Button Confirm}`, `{Button Battle/Confirm}` for one map's, `{Button Movement up}` for one direction |
 | `{NewPage}` | a new page; `[Name]` at the start of a page names the speaker |
 | `{{` | a literal brace |
 
 - **Name a style for what a thing is**, such as a location or a key item, rather than giving it a colour. Recolouring
   every location is then one edit.
+- **A button is shown as the player has it now**: `E` on a keyboard, a pad's button once they pick one up, and the new
+  key once they rebind it. It is the last device they used, never the mouse, and a message already open changes with it.
+  The action is one of your project-wide actions; where two maps have it, the one taking input. It is drawn as an icon
+  where there is one for it, and otherwise named, `Cross` or `A` as the pad in their hands calls it; the names are the
+  Input System's own, and an action with nothing on that device shows `-`. An icon types, blinks and takes a style as one
+  letter does.
 - **Windows have styles**, spoken, thought or transparent, and type at the player's message speed, within the range
   your variable map sets (`MessageSpeedSlowest`, `MessageSpeedFastest`). They open and close in the time it sets,
   `MessageWindowSeconds`, zero for windows that appear and go at once.
@@ -859,7 +867,28 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
   where the author breaks them, kept on the screen.
 - **A question's answers are chosen like a menu's**, by key, pad or pointer: hovering one selects it, and a confirm
   press or a click answers. They take input only once the last answer has typed.
-- **RPG Framework > Dialogue > Dialogue Preview** types a line as the game will and lists any mistakes in its markup.
+- **RPG Framework > Dialogue > Dialogue Preview** types a line as the game will and lists any mistakes in its markup. It
+  has no player to ask, so a button is the keyboard's, by name.
+
+### Button icons
+
+Core comes with 19 plain icons for a pad's buttons, sticks and triggers, on its own **Panel Settings**, which show the
+button's place rather than any one maker's symbols. A keyboard's keys have none, so they are named. To draw your own:
+
+1. **Slice a texture into sprites in the Sprite Editor, each named for its control**: the device's layout in the Input
+   System, then the control's path — `Gamepad/buttonSouth`, `Gamepad/dpad/up`, `Gamepad/leftTrigger`, `Keyboard/enter`.
+   The Input Debugger lists both. Put each pivot at the sprite's left edge, as it sets where the icon starts on the line.
+2. **Make a Sprite Asset from it**, Assets > Create > UI Toolkit > Text > Sprite Asset, and set each icon's size and height
+   on the line there.
+3. **Name it as the Default Sprite Asset** of a Panel Text Settings (Assets > Create > UI Toolkit > Panel Text Settings),
+   named in turn by the Panel Settings your module scenes' UI Documents use.
+
+- **A pad's own family comes first.** An icon is looked for by the layout of the pad in use, then by each layout that one
+  is based on: `DualSenseGamepadHID`, `DualShockGamepad`, then `Gamepad`. So one set can serve every pad, a family's own
+  beside it is used for that family alone, and a console's pad needs only sprites named for its layout.
+- **A control with no icon is named**, so a set can hold as few as you like. A direction made of four keys is always named.
+- **Every icon must be in that one Sprite Asset**: Unity's text does not look for a sprite by name in its fallbacks.
+- **The makers' own symbols are not included**: use them on the terms of whoever owns them.
 
 ## Transitions, system sounds and the update loop
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
+using RPGFramework.Core.Input;
 using UnityEditor;
 using UnityEngine;
 
@@ -7,13 +8,26 @@ namespace RPGFramework.Core.Tests.Dialogue
 {
     internal static class Markup
     {
+        private const string CONFIRM = "Cross";
+
         internal static DialogueText Parse(string source, out List<string> problems, int[] variables = null)
+        {
+            return Parse(source, new FakeButtonNames(CONFIRM), out problems, variables);
+        }
+
+        /// <summary>The same, Confirm drawn as <paramref name="icon" /> rather than named.</summary>
+        internal static DialogueText ParseWithIcon(string source, string icon, out List<string> problems)
+        {
+            return Parse(source, new FakeButtonNames(CONFIRM, icon), out problems, null);
+        }
+
+        private static DialogueText Parse(string source, IButtonNames buttons, out List<string> problems, int[] variables)
         {
             DialogueTextStyles styles = Styles();
 
             problems = new List<string>();
 
-            DialogueText text = DialogueMarkup.Parse(source, variables, styles, problems);
+            DialogueText text = DialogueMarkup.Parse(source, variables, styles, buttons, null, problems);
 
             Object.DestroyImmediate(styles);
 
@@ -23,7 +37,7 @@ namespace RPGFramework.Core.Tests.Dialogue
         internal static string[] Validate(string source)
         {
             DialogueTextStyles styles   = Styles();
-            string[]           problems = DialogueMarkup.Validate(source, styles);
+            string[]           problems = DialogueMarkup.Validate(source, styles, new FakeButtonNames(CONFIRM));
 
             Object.DestroyImmediate(styles);
 

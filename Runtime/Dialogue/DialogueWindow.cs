@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using RPGFramework.Core.Dialogue.UI;
+using RPGFramework.Core.Input;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.UI;
 using Unity.Mathematics;
@@ -32,6 +33,7 @@ namespace RPGFramework.Core.Dialogue
 
         private readonly IDialogueWindowUIProvider m_DialogueWindowUIProvider;
         private readonly IMessageSpeedStore        m_MessageSpeedStore;
+        private readonly IButtonPromptService      m_ButtonPrompts;
         private readonly DialogueTextStyles        m_TextStyles;
 
         private event Action m_OnCursorMoved;
@@ -40,6 +42,8 @@ namespace RPGFramework.Core.Dialogue
         private Vector2Int                  m_FitPosition;
         private string                      m_FitMessage;
         private string[]                    m_FitAnswers;
+        private DialoguePage                m_Page;
+        private bool                        m_ButtonsChanged;
         private bool                        m_SkipRequested;
         private bool                        m_SkipToWaitRequested;
         private MessageSkip                 m_Skip;
@@ -57,10 +61,11 @@ namespace RPGFramework.Core.Dialogue
         private IVisualElementScheduledItem m_Ticker;
         private float                       m_CharactersPerSecond;
 
-        public DialogueWindow(IDialogueWindowUIProvider uiProvider, IMessageSpeedStore messageSpeedStore)
+        public DialogueWindow(IDialogueWindowUIProvider uiProvider, IMessageSpeedStore messageSpeedStore, IButtonPromptService buttonPrompts)
         {
             m_DialogueWindowUIProvider = uiProvider;
             m_MessageSpeedStore        = messageSpeedStore;
+            m_ButtonPrompts            = buttonPrompts;
             m_TextStyles               = uiProvider.TextStyles;
             m_Choices                  = Array.Empty<Label>();
             m_ChoiceViews              = Array.Empty<DialogueTextView>();
@@ -157,6 +162,8 @@ namespace RPGFramework.Core.Dialogue
 
         void IDialogueWindow.Destroy()
         {
+            m_ButtonPrompts.OnChanged -= OnButtonsChanged;
+
             m_Ticker.Pause();
             m_UIInstance.RemoveFromHierarchy();
             m_UIInstance = null;
@@ -190,7 +197,8 @@ namespace RPGFramework.Core.Dialogue
 
             m_Selection = new SelectionScope(m_UIInstance);
 
-            m_Selection.Moved += OnSelectionMoved;
+            m_Selection.Moved         += OnSelectionMoved;
+            m_ButtonPrompts.OnChanged += OnButtonsChanged;
 
             m_Ticker = m_UIInstance.schedule.Execute(Tick).Every(0);
         }
@@ -293,6 +301,7 @@ namespace RPGFramework.Core.Dialogue
         {
             string speaker = SpeakerLine(dialoguePage);
 
+            m_Page = dialoguePage;
             m_TextView.Show(speaker, Parse(dialoguePage.Text));
             m_SkipRequested       = false;
             m_SkipToWaitRequested = false;
@@ -403,7 +412,7 @@ namespace RPGFramework.Core.Dialogue
             for (int i = 0; i < block.Pages.Length; i++)
             {
                 DialoguePage page = block.Pages[i];
-                Vector2      size = MeasureText(label, SpeakerLine(page) + Parse(page.Text).Text, widest);
+                Vector2      size = MeasureText(label, SpeakerLine(page), Parse(page.Text), widest);
 
                 // The answers show under the last page alone.
                 float pageHeight = i == block.Pages.Length - 1 ? size.y + answersHeight : size.y;
@@ -431,11 +440,18 @@ namespace RPGFramework.Core.Dialogue
 
             for (int i = 0; i < m_FitAnswers.Length; i++)
             {
-                Vector2 size = MeasureText(sample, Parse(m_FitAnswers[i]).Text, widest - textStart);
+                Vector2 size = MeasureText(sample, string.Empty, Parse(m_FitAnswers[i]), widest - textStart);
 
                 width   = math.max(width, textStart + size.x);
                 height += rowHeight + math.max(0f, size.y - lineHeight);
             }
+        }
+
+        private static Vector2 MeasureText(Label label, string prefix, DialogueText text, float widest)
+        {
+            label.enableRichText = text.HasIcons;
+
+            return MeasureText(label, text.ToLabelText(prefix), widest);
         }
 
         // A point more than the text's own width, as one exactly as wide can wrap its last word from rounding.
@@ -448,7 +464,7 @@ namespace RPGFramework.Core.Dialogue
 
         private DialogueText Parse(string text)
         {
-            DialogueText parsed = DialogueMarkup.Parse(text, m_MessageVariables, m_TextStyles, null);
+            DialogueText parsed = DialogueMarkup.Parse(text, m_MessageVariables, m_TextStyles, m_ButtonPrompts, ButtonIcons.On(m_UIInstance.panel), null);
 
             return parsed;
         }
@@ -476,6 +492,13 @@ namespace RPGFramework.Core.Dialogue
         {
             float deltaTime = timerState.deltaTime / 1000f;
 
+            if (m_ButtonsChanged)
+            {
+                m_ButtonsChanged = false;
+
+                ShowButtonsAsTheyAre();
+            }
+
             m_TextView.Tick(deltaTime, m_CharactersPerSecond);
 
             for (int i = 0; i < m_ChoiceViews.Length; i++)
@@ -483,6 +506,28 @@ namespace RPGFramework.Core.Dialogue
                 DialogueTextView choiceView = m_ChoiceViews[i];
 
                 choiceView.Tick(deltaTime, m_CharactersPerSecond);
+            }
+        }
+
+        // One change can be many bindings', so the text is read again once, as the window next ticks.
+        private void OnButtonsChanged()
+        {
+            m_ButtonsChanged = true;
+        }
+
+        private void ShowButtonsAsTheyAre()
+        {
+            if (m_TextView.IsShown)
+            {
+                m_TextView.Replace(Parse(m_Page.Text));
+            }
+
+            for (int i = 0; i < m_ChoiceViews.Length; i++)
+            {
+                if (m_ChoiceViews[i].IsShown)
+                {
+                    m_ChoiceViews[i].Replace(Parse(m_ChoiceTexts[i]));
+                }
             }
         }
 

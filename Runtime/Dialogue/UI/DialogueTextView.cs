@@ -7,9 +7,9 @@ namespace RPGFramework.Core.Dialogue.UI
     /// <summary>
     /// Types a <see cref="DialogueText" /> into a <see cref="Label" />: reveals it a character at a time, holds at
     /// its pauses, and colours and flashes its styled spans.<br /><br />
-    /// The label is given the plain text only — rich text is off — and everything else is applied per glyph by
-    /// character position as the text is drawn, so markup can never be shown by mistake and a stray <c>&lt;</c>
-    /// in a line is just a character.<br /><br />
+    /// The label is given the plain text only — rich text is off, but for a page that shows an icon, whose words are kept
+    /// from being read as tags — and everything else is applied per glyph by character position as the text is drawn, so
+    /// markup can never be shown by mistake and a stray <c>&lt;</c> in a line is just a character.<br /><br />
     /// Driven by <see cref="Tick" /> rather than by frames of its own, so the editor's preview can run it too.
     /// </summary>
     internal sealed class DialogueTextView
@@ -20,6 +20,7 @@ namespace RPGFramework.Core.Dialogue.UI
         private readonly Label m_Label;
 
         private DialogueText m_Text;
+        private string       m_Prefix;
         private int          m_Offset;
         private int          m_Length;
         private float        m_Revealed;
@@ -37,6 +38,8 @@ namespace RPGFramework.Core.Dialogue.UI
         // A pause at the end of the text is still typing, so a page counts as typed only once it has run.
         internal bool IsTyping => m_Text != null && (m_Revealed < m_Length || m_PauseRemaining > 0f || m_NextPause < m_Text.Pauses.Count);
 
+        internal bool IsShown => m_Text != null;
+
         /// <summary>
         /// Show a page, typed from the start. <paramref name="prefix" /> is shown in full and unstyled before it,
         /// such as the speaker's name on its own line.
@@ -44,19 +47,38 @@ namespace RPGFramework.Core.Dialogue.UI
         public void Show(string prefix, DialogueText text)
         {
             m_Text           = text;
+            m_Prefix         = prefix;
             m_Offset         = prefix.Length;
             m_Length         = prefix.Length + text.Text.Length;
             m_Revealed       = prefix.Length;
             m_NextPause      = 0;
             m_PauseRemaining = 0f;
             m_Time           = 0f;
-            m_Label.text     = prefix + text.Text;
+
+            WriteLabel();
 
             if (!m_Attached)
             {
                 m_Label.PostProcessTextVertices += PostProcessTextVertices;
                 m_Attached                      =  true;
             }
+
+            m_Label.MarkDirtyRepaint();
+        }
+
+        /// <summary>
+        /// The page shown, read again now that something it names has changed: the typing carries on from where it was, and
+        /// a page typed in full stays so.
+        /// </summary>
+        public void Replace(DialogueText text)
+        {
+            int length = m_Offset + text.Text.Length;
+
+            m_Revealed = m_Revealed < m_Length ? Mathf.Min(m_Revealed, length) : length;
+            m_Text     = text;
+            m_Length   = length;
+
+            WriteLabel();
 
             m_Label.MarkDirtyRepaint();
         }
@@ -135,6 +157,12 @@ namespace RPGFramework.Core.Dialogue.UI
             }
 
             m_Label.MarkDirtyRepaint();
+        }
+
+        private void WriteLabel()
+        {
+            m_Label.enableRichText = m_Text.HasIcons;
+            m_Label.text           = m_Text.ToLabelText(m_Prefix);
         }
 
         private void Type(float characters, float deltaTime)
