@@ -2,9 +2,9 @@ using System;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime.InteropServices;
-using System.Text;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
+using RPGFramework.Core.Store;
 
 namespace RPGFramework.Core.SaveData
 {
@@ -101,23 +101,11 @@ namespace RPGFramework.Core.SaveData
 
                 if (named == character)
                 {
-                    return ReadText(m_Persistent.AsSpan(record + nameOffset, nameBytes));
+                    return ChosenNameText.Read(m_Persistent.AsSpan(record + nameOffset, nameBytes));
                 }
             }
 
             return null;
-        }
-
-        private static string ReadText(ReadOnlySpan<byte> bytes)
-        {
-            int                end        = bytes.IndexOf((byte)0);
-            ReadOnlySpan<byte> text       = end < 0 ? bytes : bytes.Slice(0, end);
-            char[]             characters = new char[text.Length];
-
-            // Not flushed, the decoder leaves out a last letter cut short, as a field made smaller since the save cuts it.
-            int length = Encoding.UTF8.GetDecoder().GetChars(text, characters, false);
-
-            return length == 0 ? null : new string(characters, 0, length);
         }
 
         private int Locate(string path, out VariableWidth width)

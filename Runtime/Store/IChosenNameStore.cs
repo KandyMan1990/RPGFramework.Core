@@ -9,12 +9,16 @@ namespace RPGFramework.Core.Store
 {
     /// <summary>
     /// The names the player chose, each kept for a character given as the hash of the name the Character Database knows
-    /// them by, in the party or not. Read back through <see cref="SaveData.SavePreview.ReadChosenName" />.
+    /// them by, in the party or not. A menu reads them from the save it shows, through
+    /// <see cref="SaveData.SavePreview.ReadChosenName" />.
     /// </summary>
     public interface IChosenNameStore
     {
         /// <summary>The most bytes a name can take as UTF-8 text: the game's, as its variable map has it.</summary>
         int MaximumBytes { get; }
+
+        /// <summary>The name the player chose for a character; false, and null, when they go by their own key.</summary>
+        bool TryGetName(ulong character, out string name);
 
         /// <summary>
         /// Keeps a name for a character in place of any they had. One past <see cref="MaximumBytes" /> is cut short, so
@@ -51,6 +55,21 @@ namespace RPGFramework.Core.Store
         }
 
         int IChosenNameStore.MaximumBytes => m_MaximumBytes;
+
+        bool IChosenNameStore.TryGetName(ulong character, out string name)
+        {
+            int    record = FindRecord(character);
+            byte[] text   = new byte[m_MaximumBytes];
+
+            for (int i = 0; i < text.Length && record >= 0; i++)
+            {
+                text[i] = m_MemoryService.ReadByte(MemoryBank.Persistent, OffsetOf(record, m_NameOffset + i));
+            }
+
+            name = ChosenNameText.Read(text);
+
+            return name != null;
+        }
 
         void IChosenNameStore.SetName(ulong character, string name)
         {

@@ -9,6 +9,8 @@
         "RPGFramework.Core.SharedTypes",
         "RPGFramework.DI",
         "RPGFramework.Hashing",
+        "RPGFramework.Localisation",
+        "RPGFramework.Localisation.Editor",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
         "UnityEngine.TestRunner"

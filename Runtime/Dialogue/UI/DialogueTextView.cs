@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Dialogue.UI
 {
     /// <summary>
-    /// Types a <see cref="DialogueText" /> into a <see cref="Label" />: reveals it a character at a time, holds at
-    /// its pauses, and colours and flashes its styled spans.<br /><br />
+    /// Types a <see cref="DialogueText" /> into a <see cref="Label" />: reveals it a character at a time, faster or
+    /// slower where it says so, holds at its pauses, and colours and flashes its styled spans.<br /><br />
     /// The label is given the plain text only — rich text is off, but for a page that shows an icon, whose words are kept
     /// from being read as tags — and everything else is applied per glyph by character position as the text is drawn, so
     /// markup can never be shown by mistake and a stray <c>&lt;</c> in a line is just a character.<br /><br />
@@ -20,8 +20,6 @@ namespace RPGFramework.Core.Dialogue.UI
         private readonly Label m_Label;
 
         private DialogueText m_Text;
-        private string       m_Prefix;
-        private int          m_Offset;
         private int          m_Length;
         private float        m_Revealed;
         private int          m_NextPause;
@@ -41,16 +39,18 @@ namespace RPGFramework.Core.Dialogue.UI
         internal bool IsShown => m_Text != null;
 
         /// <summary>
-        /// Show a page, typed from the start. <paramref name="prefix" /> is shown in full and unstyled before it,
-        /// such as the speaker's name on its own line.
+        /// How strongly what blinks shows now, 1 at its brightest, for what blinks beside the text to keep time with it.
         /// </summary>
-        public void Show(string prefix, DialogueText text)
+        internal float Blink => BLINK_FLOOR + (1f - BLINK_FLOOR) * (0.5f + 0.5f * Mathf.Cos(m_Time * 2f * Mathf.PI / BLINK_SECONDS));
+
+        /// <summary>
+        /// Show a page, typed from the start of its text, its speaker's line above it shown at once.
+        /// </summary>
+        public void Show(DialogueText text)
         {
             m_Text           = text;
-            m_Prefix         = prefix;
-            m_Offset         = prefix.Length;
-            m_Length         = prefix.Length + text.Text.Length;
-            m_Revealed       = prefix.Length;
+            m_Length         = text.Text.Length;
+            m_Revealed       = text.TypedFrom;
             m_NextPause      = 0;
             m_PauseRemaining = 0f;
             m_Time           = 0f;
@@ -72,9 +72,10 @@ namespace RPGFramework.Core.Dialogue.UI
         /// </summary>
         public void Replace(DialogueText text)
         {
-            int length = m_Offset + text.Text.Length;
+            int   length = text.Text.Length;
+            float typed  = m_Revealed - m_Text.TypedFrom;
 
-            m_Revealed = m_Revealed < m_Length ? Mathf.Min(m_Revealed, length) : length;
+            m_Revealed = m_Revealed < m_Length ? Mathf.Min(text.TypedFrom + typed, length) : length;
             m_Text     = text;
             m_Length   = length;
 
@@ -147,7 +148,7 @@ namespace RPGFramework.Core.Dialogue.UI
             {
                 DialoguePause pause = m_Text.Pauses[m_NextPause];
 
-                m_Revealed       = m_Offset + pause.Index;
+                m_Revealed       = pause.Index;
                 m_PauseRemaining = pause.Seconds;
                 m_NextPause++;
             }
@@ -162,7 +163,7 @@ namespace RPGFramework.Core.Dialogue.UI
         private void WriteLabel()
         {
             m_Label.enableRichText = m_Text.HasIcons;
-            m_Label.text           = m_Text.ToLabelText(m_Prefix);
+            m_Label.text           = m_Text.ToLabelText();
         }
 
         private void Type(float characters, float deltaTime)
@@ -173,22 +174,40 @@ namespace RPGFramework.Core.Dialogue.UI
                 return;
             }
 
-            float next = m_Revealed + characters;
+            bool pauses = m_NextPause < m_Text.Pauses.Count;
+            int  stop   = pauses ? m_Text.Pauses[m_NextPause].Index : m_Length;
 
-            if (m_NextPause < m_Text.Pauses.Count)
+            m_Revealed = Reveal(m_Revealed, stop, characters);
+
+            if (pauses && m_Revealed >= stop)
             {
-                DialoguePause pause   = m_Text.Pauses[m_NextPause];
-                int           pauseAt = m_Offset + pause.Index;
+                m_PauseRemaining = m_Text.Pauses[m_NextPause].Seconds;
+                m_NextPause++;
+            }
+        }
 
-                if (next >= pauseAt)
+        // How far the typing gets, no further than stop, with this many characters to spend at the message's own speed: one
+        // typed at twice that costs half of one, and one shown at once nothing.
+        private float Reveal(float from, int stop, float characters)
+        {
+            float revealed = from;
+
+            while (revealed < stop)
+            {
+                float speed = m_Text.SpeedAt((int)revealed, out int end);
+                float to    = Mathf.Min(end, stop);
+                float cost  = (to - revealed) / speed;
+
+                if (cost > characters)
                 {
-                    next             = pauseAt;
-                    m_PauseRemaining = pause.Seconds;
-                    m_NextPause++;
+                    return Mathf.Min(revealed + characters * speed, to);
                 }
+
+                characters -= cost;
+                revealed    = to;
             }
 
-            m_Revealed = Mathf.Min(next, m_Length);
+            return revealed;
         }
 
         private void PostProcessTextVertices(TextElement.GlyphsEnumerable glyphs)
@@ -199,7 +218,7 @@ namespace RPGFramework.Core.Dialogue.UI
             }
 
             Color shadow = m_Label.resolvedStyle.textShadow.color;
-            float blink  = BLINK_FLOOR + (1f - BLINK_FLOOR) * (0.5f + 0.5f * Mathf.Cos(m_Time * 2f * Mathf.PI / BLINK_SECONDS));
+            float blink  = Blink;
 
             foreach (TextElement.Glyph glyph in glyphs)
             {
@@ -212,11 +231,8 @@ namespace RPGFramework.Core.Dialogue.UI
                     continue;
                 }
 
-                int  textIndex = index - m_Offset;
-                bool styled    = textIndex >= 0;
-
-                Color? colour = styled && m_Text.TryGetColour(textIndex, out Color spanColour) ? spanColour : (Color?)null;
-                float  alpha  = styled && m_Text.IsBlinking(textIndex) ? blink : 1f;
+                Color? colour = m_Text.TryGetColour(index, out Color spanColour) ? spanColour : (Color?)null;
+                float  alpha  = m_Text.IsBlinking(index) ? blink : 1f;
 
                 if (colour == null && alpha >= 1f)
                 {

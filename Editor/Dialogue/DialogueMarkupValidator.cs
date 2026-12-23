@@ -1,26 +1,37 @@
 using RPGFramework.Core.Dialogue;
-using RPGFramework.Core.Input;
 
 namespace RPGFramework.Core.Editor.Dialogue
 {
     /// <summary>
     /// <see cref="IDialogueMarkupValidator" /> against the styles dialogue uses in play — those on the project's dialogue
-    /// window UI provider, or failing that the first styles asset in the project — and the project's input actions.
+    /// window UI provider, or failing that the first styles asset in the project — and the project's input actions,
+    /// characters, icons and commands of its own.
     /// </summary>
     public sealed class DialogueMarkupValidator : IDialogueMarkupValidator
     {
-        private readonly IDialogueTextStyles m_Styles;
-        private readonly IButtonNames        m_Buttons;
+        private readonly ProjectDialogueWords  m_Words;
+        private readonly DialogueMarkupContext m_Context;
 
         public DialogueMarkupValidator()
         {
-            m_Styles  = ProjectDialogueStyles.Find();
-            m_Buttons = new ProjectButtonNames();
+            m_Words   = ProjectDialogueWords.Find(null);
+            m_Context = new DialogueMarkupContext(null, ProjectDialogueStyles.Find(), new ProjectButtonNames(), ProjectDialogueIcons.Find(), m_Words);
         }
 
-        string[] IDialogueMarkupValidator.Validate(string source)
+        string[] IDialogueMarkupValidator.Validate(string source, string language)
         {
-            return DialogueMarkup.Validate(source, m_Styles, m_Buttons);
+            m_Words.Language = language;
+
+            return DialogueMarkup.Validate(source, m_Context);
+        }
+
+        string[] IDialogueMarkupValidator.KeysShown(string source)
+        {
+            m_Words.ForgetKeys();
+
+            DialogueMarkup.Validate(source, m_Context);
+
+            return m_Words.KeysShown;
         }
     }
 }

@@ -93,7 +93,7 @@ namespace RPGFramework.Core.Tests.Dialogue
 
             Assert.IsEmpty(problems);
 
-            m_View.Show(string.Empty, text);
+            m_View.Show(text);
         }
 
         private void Tick(float seconds)

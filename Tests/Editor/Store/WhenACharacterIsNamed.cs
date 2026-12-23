@@ -21,8 +21,16 @@ namespace RPGFramework.Core.Tests.Store
         }
 
         [Test]
+        public void ThenTheGameReadsIt()
+        {
+            Assert.IsTrue(m_Names.Store.TryGetName(ChosenNames.HERO, out string name));
+            Assert.AreEqual("さくら", name);
+        }
+
+        [Test]
         public void ThenAnotherCharacterHasNone()
         {
+            Assert.IsFalse(m_Names.Store.TryGetName(ChosenNames.PET, out string _));
             Assert.IsNull(m_Names.Read(ChosenNames.PET));
         }
 

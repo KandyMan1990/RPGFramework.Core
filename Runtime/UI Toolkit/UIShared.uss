@@ -61,3 +61,16 @@
 .dialogue-window--fitted {
     padding: 12px 16px;
 }
+
+/* Shown, blinking, while a page waits to be turned to another: the cursor, pointing down. */
+.dialogue-window-next-page {
+    position: absolute;
+    right: 8px;
+    bottom: 4px;
+    width: 32px;
+    height: 32px;
+    rotate: 90deg;
+    background-size: 32px 32px;
+    background-repeat: no-repeat;
+    background-image: url("project://database/Packages/com.rpgframework.core/Runtime/UI/right.png?fileID=2800000&guid=5e7b180264754214a907ba761d020a48&type=3#right");
+}

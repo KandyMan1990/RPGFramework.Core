@@ -27,7 +27,7 @@ namespace RPGFramework.Core.Tests.Dialogue
         [Test]
         public void ThenItsNameIsNotShown()
         {
-            StringAssert.DoesNotContain("Cross", m_Text.ToLabelText(string.Empty));
+            StringAssert.DoesNotContain("Cross", m_Text.ToLabelText());
         }
 
         [Test]

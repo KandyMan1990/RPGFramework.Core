@@ -1,3 +1,5 @@
+using System;
+using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -44,7 +46,10 @@ namespace RPGFramework.Core.Editor.Dialogue
         {
             previews.Clear();
 
-            DialogueTextStyles styles = (DialogueTextStyles)target;
+            DialogueTextStyles         styles   = (DialogueTextStyles)target;
+            DialogueCommandAttribute[] commands = DialogueCommandDatabaseCheck.FindDeclared();
+            ProjectDialogueWords       words    = new ProjectDialogueWords(Array.Empty<CharacterDefinition>(), 0, commands, null);
+            DialogueMarkupContext      context  = new DialogueMarkupContext(null, styles, null, null, words);
 
             for (int i = 0; i < styles.Styles.Count; i++)
             {
@@ -55,11 +60,18 @@ namespace RPGFramework.Core.Editor.Dialogue
                     continue;
                 }
 
+                if (DialogueMarkup.IsCommand(style.Name))
+                {
+                    previews.Add(new HelpBox($"{{{style.Name}}} is a command of the framework's, which is what a line reads it as: rename the style.", HelpBoxMessageType.Error));
+
+                    continue;
+                }
+
                 // "{{" is a literal brace, so the second half shows the markup itself.
                 string sample = "{" + style.Name + "}" + style.Name + "{/" + style.Name + "}   written as {{" + style.Name + "}…{{/" + style.Name + "}";
 
                 DialoguePreviewElement preview = new DialoguePreviewElement { style = { marginBottom = 2 } };
-                preview.Show(new DialoguePage(string.Empty, sample), null, styles, false);
+                preview.Show(new DialoguePage(string.Empty, sample, false), context, true, false);
 
                 previews.Add(preview);
             }

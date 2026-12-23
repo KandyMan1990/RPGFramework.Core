@@ -3,6 +3,7 @@ using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Input;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 
 namespace RPGFramework.Core.Tests.Dialogue
 {
@@ -12,22 +13,48 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         internal static DialogueText Parse(string source, out List<string> problems, int[] variables = null)
         {
-            return Parse(source, new FakeButtonNames(CONFIRM), out problems, variables);
+            return Parse(source, new FakeButtonNames(CONFIRM), new FakeDialogueWords(), null, variables, out problems);
         }
 
         /// <summary>The same, Confirm drawn as <paramref name="icon" /> rather than named.</summary>
         internal static DialogueText ParseWithIcon(string source, string icon, out List<string> problems)
         {
-            return Parse(source, new FakeButtonNames(CONFIRM, icon), out problems, null);
+            return Parse(source, new FakeButtonNames(CONFIRM, icon), new FakeDialogueWords(), null, null, out problems);
         }
 
-        private static DialogueText Parse(string source, IButtonNames buttons, out List<string> problems, int[] variables)
+        /// <summary>The same, on a panel drawn with <paramref name="icons" />.</summary>
+        internal static DialogueText ParseWithSprites(string source, SpriteAsset icons, out List<string> problems)
+        {
+            return Parse(source, new FakeButtonNames(CONFIRM), new FakeDialogueWords(), icons, null, out problems);
+        }
+
+        /// <summary>The same, its commands standing for <paramref name="words" />.</summary>
+        internal static DialogueText Parse(string source, IDialogueWords words, out List<string> problems, params int[] variables)
+        {
+            return Parse(source, new FakeButtonNames(CONFIRM), words, null, variables, out problems);
+        }
+
+        /// <summary>The first page of a line, its speaker with it.</summary>
+        internal static DialogueText ParsePage(string source, IDialogueWords words, out List<string> problems)
         {
             DialogueTextStyles styles = Styles();
 
             problems = new List<string>();
 
-            DialogueText text = DialogueMarkup.Parse(source, variables, styles, buttons, null, problems);
+            DialogueText text = DialogueMarkup.Parse(DialogueUtils.ParseIntoPages(source).Pages[0], new DialogueMarkupContext(null, styles, new FakeButtonNames(CONFIRM), null, words), problems);
+
+            Object.DestroyImmediate(styles);
+
+            return text;
+        }
+
+        private static DialogueText Parse(string source, IButtonNames buttons, IDialogueWords words, SpriteAsset icons, int[] variables, out List<string> problems)
+        {
+            DialogueTextStyles styles = Styles();
+
+            problems = new List<string>();
+
+            DialogueText text = DialogueMarkup.Parse(source, new DialogueMarkupContext(variables, styles, buttons, icons, words), problems);
 
             Object.DestroyImmediate(styles);
 
@@ -36,8 +63,13 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         internal static string[] Validate(string source)
         {
+            return Validate(source, new FakeDialogueWords());
+        }
+
+        internal static string[] Validate(string source, IDialogueWords words)
+        {
             DialogueTextStyles styles   = Styles();
-            string[]           problems = DialogueMarkup.Validate(source, styles, new FakeButtonNames(CONFIRM));
+            string[]           problems = DialogueMarkup.Validate(source, new DialogueMarkupContext(null, styles, new FakeButtonNames(CONFIRM), null, words));
 
             Object.DestroyImmediate(styles);
 

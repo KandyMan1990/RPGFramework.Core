@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using NUnit.Framework;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Dialogue.UI;
@@ -9,8 +8,8 @@ namespace RPGFramework.Core.Tests.Dialogue
     /// <summary>A line naming confirm, first on E and then on Cross, ticked by hand at ten characters a second.</summary>
     internal sealed class WhenAButtonChangesAsAPageTypes
     {
-        private const string LINE    = "Press {Button Confirm} to go on.";
-        private const string SPEAKER = "Guard\n";
+        private const string LINE                  = "Press {Button Confirm} to go on.";
+        private const string SPEAKER               = "Guard";
         private const float  CHARACTERS_PER_SECOND = 10f;
         private const float  STEP                  = 0.05f;
 
@@ -23,7 +22,7 @@ namespace RPGFramework.Core.Tests.Dialogue
             m_Label = new Label();
             m_View  = new DialogueTextView(m_Label);
 
-            m_View.Show(SPEAKER, Read("E"));
+            m_View.Show(Read("E"));
         }
 
         [Test]
@@ -60,7 +59,9 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         private static DialogueText Read(string confirm)
         {
-            return DialogueMarkup.Parse(LINE, null, null, new FakeButtonNames(confirm), null, new List<string>());
+            DialogueMarkupContext context = new DialogueMarkupContext(null, null, new FakeButtonNames(confirm), null, new FakeDialogueWords());
+
+            return DialogueMarkup.Parse(new DialoguePage(SPEAKER, LINE, false), context, null);
         }
 
         private void Tick(float seconds)

@@ -113,7 +113,16 @@ namespace RPGFramework.Core.Dialogue
         /// <summary>Which look the window takes — spoken, thought, caption — as a USS class on it.</summary>
         void SetStyle(DialogueWindowStyle style);
 
-        /// <summary>Shows a page, its speaker's name on the first line, ready to type.</summary>
+        /// <summary>
+        /// Shows or hides the marker that says there is another page, as a page waits to be turned to it; a window whose
+        /// layout has no <c>NextPage</c> element shows none.
+        /// </summary>
+        void SetNextPageMarkerShown(bool shown);
+
+        /// <summary>
+        /// Shows a page, its speaker's name on the first line, ready to type. The names, words and numbers it shows are
+        /// the game's as it opens, whatever changes while it is read.
+        /// </summary>
         void SetText(DialoguePage dialoguePage);
 
         /// <summary>

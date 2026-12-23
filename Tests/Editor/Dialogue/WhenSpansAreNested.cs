@@ -19,6 +19,15 @@ namespace RPGFramework.Core.Tests.Dialogue
         }
 
         [Test]
+        public void ThenTheInnerOfTwoThatStartTogetherWins()
+        {
+            DialogueText text = Markup.Parse("{Location}{Colour #FF0000}b{/Colour} c{/Location}", out List<string> _);
+
+            Assert.IsTrue(text.TryGetColour(0, out Color inner));
+            Assert.IsTrue(Markup.Same(Color.red, inner), inner.ToString());
+        }
+
+        [Test]
         public void ThenTheInnermostColourWins()
         {
             DialogueText text = Markup.Parse("{Location}a {Colour #FF0000}b{/Colour} c{/Location}", out List<string> _);

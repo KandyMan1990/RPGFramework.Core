@@ -177,6 +177,7 @@ replaces Core's. **Your global installer binds**:
 - an **`ISfxPlayer`** (RPGFramework.Audio), which transitions and the system sounds play through;
 - your **item effects**, as `IItemEffectDatabase`: the code behind each effect your item database names beyond Core's
   own `Heal`, `Revive` and `Camp` (*Items*); with none bound, only items with Core's effects can be used;
+- your **dialogue commands**, as `IDialogueCommandDatabase`, if you have any (*Your own commands*);
 - whatever your modules need globally.
 
 ---
@@ -857,14 +858,41 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Name}…{/Name}` | a style from your **Dialogue Text Styles** asset: a colour, and whether it flashes |
 | `{Colour c}…{/Colour}` | a colour directly, `#RRGGBB` or a name such as `yellow` |
 | `{Blink}…{/Blink}` | flashing text |
-| `{Wait s}` | a pause of s seconds, which a press never skips; one at the end of a page holds it before it can be closed |
-| `{Var n}` | message variable n, 0 to 7, set by the module showing the window |
+| `{Character c}` | a character's name: the one the player chose, or else their own from your Character Database |
+| `{Member n}` | the name of whoever is in that place in the party, 0 the leader; nothing for an empty place |
+| `{Text k}` | the text of any key, such as `{Text Items/Potion}` |
+| `{Var n}` | message variable n, 0 to 7, set by the module showing the window, its thousands grouped as the language groups them: `1,234`. `{Var n plain}` is its digits alone, and `{Var n hex}` hexadecimal |
+| `{Plural n a\|b}` | the form of a word that fits message variable n: `{Plural 0 potion\|potions}` |
 | `{Button a}` | the player's button for an action, by its icon or its name: `{Button Confirm}`, `{Button Battle/Confirm}` for one map's, `{Button Movement up}` for one direction |
-| `{NewPage}` | a new page; `[Name]` at the start of a page names the speaker |
+| `{Icon s}` | a sprite, by its name in the Sprite Asset the button icons come from |
+| `{Wait s}` | a pause of s seconds, which a press never skips; one at the end of a page holds it before it can be closed |
+| `{Speed x}…{/Speed}` | a run typed at x times the message's speed: 0.5 half as fast, 2 twice |
+| `{Instant}…{/Instant}` | a run shown all at once |
+| `{NewPage}` | a new page, the window showing a marker while the page before it waits to be turned; `{NewPage Unmarked}` for no marker |
+| `[…]` | at the start of a page, who is speaking, on a line of their own: `[Old Man]`, `[{Character Knight}]` |
 | `{{` | a literal brace |
+| any other name | a command of your game's own (*Your own commands*) |
+
+The `\|` in the table is the table's own: a line has a plain `|`.
 
 - **Name a style for what a thing is**, such as a location or a key item, rather than giving it a colour. Recolouring
   every location is then one edit.
+- **What a command puts in is only words.** A name the player typed, an item's name or what your game gives is never read
+  for markup, so a `{` in one is a letter.
+- **List every sheet a line needs where the line is shown**: `Items` for `{Text Items/Potion}`, and the sheet your
+  Character Database keeps a character's name in for `{Character Knight}`, as the player may not have chosen one.
+  `{Member n}` can be anyone, so it needs every sheet with a character's name. A key no loaded sheet has shows as
+  `MISSING KEY` or `MISSING SHEET`. Field's export says which sheet a field is short of.
+- **A plural has as many forms as the language does**, in the order Unicode lists them: two in English, German, Spanish and
+  Italian, one and then the rest; two in French, where 0 takes the first; one in Japanese; three in Polish and Russian;
+  six in Arabic. It does not show the number, so write `{Var 0}` beside it.
+- **Tell your translators** that a word put into a line does not change to suit it: "a" or "an", a gender or a case
+  cannot follow `{Text Items/Potion}`. A language that needs them writes the word out in that line.
+- **A speaker can have a name, a colour, a style or an icon**, but nothing that types, as their line is shown whole.
+- **A run's speed multiplies the message's**, so a player who chose slow text still reads it slowly. A `{Wait}` inside an
+  instant run still holds.
+- **The marker is the element named `NextPage`** in the window's layout, blinking once the page is typed and a press will
+  turn it. Your own layout can draw its own, or have none. The last page never shows it.
 - **A button is shown as the player has it now**: `E` on a keyboard, a pad's button once they pick one up, and the new
   key once they rebind it. It is the last device they used, never the mouse, and a message already open changes with it.
   The action is one of your project-wide actions; where two maps have it, the one taking input. It is drawn as an icon
@@ -882,8 +910,51 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
   where the author breaks them, kept on the screen.
 - **A question's answers are chosen like a menu's**, by key, pad or pointer: hovering one selects it, and a confirm
   press or a click answers. They take input only once the last answer has typed.
-- **RPG Framework > Dialogue > Dialogue Preview** types a line as the game will and lists any mistakes in its markup. It
-  has no player to ask, so a button is the keyboard's, by name.
+- **RPG Framework > Dialogue > Dialogue Preview** types a line as the game will and lists any mistakes in its markup, in
+  the language you pick there. It has no player to ask, so a character has their own name, a button is the keyboard's, by
+  name, a command of yours gives its sample, and an icon shows its sprite's name.
+
+### Your own commands
+
+A name in braces that the framework does not know can be your game's. Its class gives the words shown in its place:
+
+```csharp
+[DialogueCommand("Weather", "raining")]
+internal sealed class WeatherCommand : IDialogueCommand
+{
+    private readonly IWeather m_Weather;
+
+    public WeatherCommand(IWeather weather)
+    {
+        m_Weather = weather;
+    }
+
+    // What the writer put after the name, or empty: "tomorrow" for {Weather tomorrow}.
+    string IDialogueCommand.GetText(string argument) => argument == "tomorrow" ? m_Weather.Tomorrow : m_Weather.Today;
+}
+```
+
+Hold each by its name in an **`IDialogueCommandDatabase`**, and bind that in your global installer:
+
+```csharp
+internal sealed class GameDialogueCommands : IDialogueCommandDatabase
+{
+    private readonly Dictionary<string, IDialogueCommand> m_Commands;
+
+    public GameDialogueCommands(IWeather weather)
+    {
+        m_Commands = new Dictionary<string, IDialogueCommand> { { "Weather", new WeatherCommand(weather) } };
+    }
+
+    IReadOnlyDictionary<string, IDialogueCommand> IDialogueCommandDatabase.Commands => m_Commands;
+}
+```
+
+- **The attribute is for the editor**: a line naming a command no class declares is reported as a mistake, as is a name
+  the framework or a style of yours has, and its second argument is what the Dialogue Preview shows. As the game starts
+  in the editor, an error names a command declared and not in the database, or in it and not declared.
+- **It is asked once as each page opens**, and gives words alone. To play a sound or shake the screen, use a script.
+- **If it reads text from a sheet**, list that sheet yourself wherever the command is used: export cannot see into code.
 
 ### Button icons
 
@@ -903,6 +974,7 @@ button's place rather than any one maker's symbols. A keyboard's keys have none,
   beside it is used for that family alone, and a console's pad needs only sprites named for its layout.
 - **A control with no icon is named**, so a set can hold as few as you like. A direction made of four keys is always named.
 - **Every icon must be in that one Sprite Asset**: Unity's text does not look for a sprite by name in its fallbacks.
+- **A picture that is not a button goes there too**, under any name you like, and `{Icon Star}` draws it.
 - **The makers' own symbols are not included**: use them on the terms of whoever owns them.
 
 ## Transitions, system sounds and the update loop

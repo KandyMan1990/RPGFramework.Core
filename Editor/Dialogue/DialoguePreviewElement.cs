@@ -1,7 +1,6 @@
-using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Dialogue.UI;
-using RPGFramework.Core.Input;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,12 +8,18 @@ namespace RPGFramework.Core.Editor.Dialogue
 {
     /// <summary>
     /// A page of dialogue drawn by the same <see cref="DialogueTextView" /> the game uses, so what the editor shows
-    /// is what a player sees: the colours, the flashing and the pauses in the typing.
+    /// is what a player sees: the colours, the flashing, the speeds and pauses in the typing, and the marker under a page
+    /// another follows.
     /// </summary>
     internal sealed class DialoguePreviewElement : VisualElement
     {
+        private const string STYLE_SHEET = "Packages/com.rpgframework.core/Runtime/UI Toolkit/UIShared.uss";
+        private const string MARKER      = "dialogue-window-next-page";
+
         private readonly DialogueTextView m_View;
-        private readonly IButtonNames     m_Buttons;
+        private readonly VisualElement    m_Marker;
+
+        private bool m_IsMarked;
 
         public float CharactersPerSecond { get; set; } = 40f;
 
@@ -39,20 +44,26 @@ namespace RPGFramework.Core.Editor.Dialogue
                               }
                           };
 
+            m_Marker = new VisualElement();
+            m_Marker.AddToClassList(MARKER);
+
+            styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(STYLE_SHEET));
+
             Add(label);
+            Add(m_Marker);
 
-            m_View    = new DialogueTextView(label);
-            m_Buttons = new ProjectButtonNames();
+            m_View = new DialogueTextView(label);
 
-            schedule.Execute(timer => m_View.Tick(timer.deltaTime / 1000f, CharactersPerSecond)).Every(0);
+            schedule.Execute(Tick).Every(0);
         }
 
+        /// <param name="isLast">Whether no page follows it, so it is never marked.</param>
         /// <param name="typed">Type it out as the game does, rather than showing it all at once.</param>
-        public void Show(DialoguePage page, IReadOnlyList<int> variables, IDialogueTextStyles styles, bool typed)
+        public void Show(DialoguePage page, DialogueMarkupContext context, bool isLast, bool typed)
         {
-            string speaker = string.IsNullOrWhiteSpace(page.SpeakerId) ? string.Empty : page.SpeakerId + "\n";
+            m_IsMarked = page.IsMarked && !isLast;
 
-            m_View.Show(speaker, DialogueMarkup.Parse(page.Text, variables, styles, m_Buttons, null, null));
+            m_View.Show(DialogueMarkup.Parse(page, context, null));
 
             if (!typed)
             {
@@ -63,6 +74,14 @@ namespace RPGFramework.Core.Editor.Dialogue
         public void Skip()
         {
             m_View.SkipToEnd();
+        }
+
+        private void Tick(TimerState timer)
+        {
+            m_View.Tick(timer.deltaTime / 1000f, CharactersPerSecond);
+
+            m_Marker.style.visibility = m_IsMarked && !m_View.IsTyping ? Visibility.Visible : Visibility.Hidden;
+            m_Marker.style.opacity    = m_View.Blink;
         }
     }
 }

@@ -6,40 +6,118 @@ namespace RPGFramework.Core.Dialogue
 {
     internal static class DialogueUtils
     {
-        private const string NEW_PAGE_MARKER = "{NewPage}";
-
         internal static DialogueBlock ParseIntoPages(string dialogue)
         {
-            string[]      pages = SplitPages(dialogue);
-            DialogueBlock block = new DialogueBlock(pages.Length);
+            DialogueBlock block = new DialogueBlock(CountPages(dialogue));
+            int           start = 0;
 
-            for (int pageIndex = 0; pageIndex < pages.Length; pageIndex++)
+            for (int i = 0; i < block.Pages.Length; i++)
             {
-                ReadOnlySpan<char> pageSpan    = Trim(pages[pageIndex].AsSpan());
-                ReadOnlySpan<char> speakerSpan = default;
+                FindPageEnd(dialogue, start, out int end, out int next, out bool isMarked);
 
-                if (!pageSpan.IsEmpty && pageSpan[0] == '[')
-                {
-                    int end = pageSpan.IndexOf(']');
-                    if (end > 0)
-                    {
-                        speakerSpan = pageSpan[1..end];
-                        pageSpan    = TrimStart(pageSpan[(end + 1)..]);
-                    }
-                }
+                block.AddPage(i, ToPage(dialogue.AsSpan(start, end - start), isMarked));
 
-                string speaker = speakerSpan.IsEmpty ? string.Empty : speakerSpan.ToString();
-                string text    = pageSpan.ToString();
-
-                block.AddPage(pageIndex, new DialoguePage(speaker, text));
+                start = next;
             }
 
             return block;
         }
 
-        internal static string[] SplitPages(string dialogue)
+        private static int CountPages(string dialogue)
         {
-            return dialogue.Split(NEW_PAGE_MARKER);
+            int count = 1;
+            int start = 0;
+
+            while (FindPageEnd(dialogue, start, out int _, out int next, out bool _))
+            {
+                count++;
+                start = next;
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Where the page starting at <paramref name="start" /> ends, where the one after it starts, and whether it is
+        /// turned with the marker showing.
+        /// </summary>
+        /// <returns>False for the last page.</returns>
+        private static bool FindPageEnd(string dialogue, int start, out int end, out int next, out bool isMarked)
+        {
+            for (int i = start; i < dialogue.Length; i++)
+            {
+                if (dialogue[i] != '{')
+                {
+                    continue;
+                }
+
+                // A literal brace.
+                if (i + 1 < dialogue.Length && dialogue[i + 1] == '{')
+                {
+                    i++;
+                    continue;
+                }
+
+                int close = dialogue.IndexOf('}', i);
+
+                if (close < 0)
+                {
+                    break;
+                }
+
+                if (IsNewPage(dialogue.AsSpan(i + 1, close - i - 1), out isMarked))
+                {
+                    end  = i;
+                    next = close + 1;
+
+                    return true;
+                }
+
+                i = close;
+            }
+
+            end      = dialogue.Length;
+            next     = dialogue.Length;
+            isMarked = true;
+
+            return false;
+        }
+
+        private static bool IsNewPage(ReadOnlySpan<char> command, out bool isMarked)
+        {
+            ReadOnlySpan<char> written = Trim(command);
+
+            isMarked = true;
+
+            if (!written.StartsWith(DialogueMarkup.NEW_PAGE))
+            {
+                return false;
+            }
+
+            ReadOnlySpan<char> argument = written[DialogueMarkup.NEW_PAGE.Length..];
+
+            isMarked = argument.IsEmpty;
+
+            return isMarked || argument[0] == ' ' && Trim(argument).SequenceEqual(DialogueMarkup.UNMARKED);
+        }
+
+        private static DialoguePage ToPage(ReadOnlySpan<char> written, bool isMarked)
+        {
+            ReadOnlySpan<char> text    = Trim(written);
+            ReadOnlySpan<char> speaker = default;
+
+            if (!text.IsEmpty && text[0] == '[')
+            {
+                int end = text.IndexOf(']');
+
+                if (end > 0)
+                {
+                    speaker = text[1..end];
+                    text    = TrimStart(text[(end + 1)..]);
+                }
+            }
+
+            return new DialoguePage(speaker.ToString(), text.ToString(), isMarked);
         }
 
         /// <summary>
@@ -56,6 +134,8 @@ namespace RPGFramework.Core.Dialogue
             }
 
             Task press = isLast ? inputContext.WaitForPressAsync() : inputContext.WaitForFocusedPressAsync(window);
+
+            window.SetNextPageMarkerShown(!isLast && dialoguePage.IsMarked);
 
             await Task.WhenAny(press, closedTask);
         }
@@ -76,6 +156,8 @@ namespace RPGFramework.Core.Dialogue
             }
 
             Task press = isLast ? inputContext.WaitForPressToCloseAsync(window) : inputContext.WaitForFocusedPressAsync(window);
+
+            window.SetNextPageMarkerShown(!isLast && dialoguePage.IsMarked);
 
             return await Task.WhenAny(press, closedTask) != closedTask;
         }
@@ -122,6 +204,7 @@ namespace RPGFramework.Core.Dialogue
         private static async Task<bool> TypePageAsync(IDialogueWindow window, DialoguePage dialoguePage, DialogueInputContext inputContext, Task closedTask, bool pressFinishes)
         {
             window.SetText(dialoguePage);
+            window.SetNextPageMarkerShown(false);
 
             Task animationTask = window.RunAsync();
 

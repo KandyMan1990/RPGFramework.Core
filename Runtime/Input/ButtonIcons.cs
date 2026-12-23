@@ -43,6 +43,14 @@ namespace RPGFramework.Core.Input
             return slash > 0 && TryFind(icons, InputControlPath.TryGetDeviceLayout(path), path.Substring(slash + 1), out icon);
         }
 
+        /// <summary>The sprite of this name, <c>Star</c> or <c>Gamepad/buttonSouth</c>.</summary>
+        internal static bool TryFind(SpriteAsset icons, string name, out string icon)
+        {
+            icon = icons == null ? null : NameIn(icons.spriteCharacterTable, name);
+
+            return icon != null;
+        }
+
         /// <summary>The rich text that draws it.</summary>
         internal static string Tag(string icon)
         {

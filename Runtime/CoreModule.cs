@@ -77,6 +77,10 @@ namespace RPGFramework.Core
             core.m_Router         = core.m_GlobalResolver.Resolve<IModuleRouter>();
             core.m_Transitions    = core.m_GlobalResolver.Resolve<ITransitionService>();
 
+#if UNITY_EDITOR
+            DialogueCommandDatabaseCheck.Log(core.m_GlobalResolver.Resolve<IDialogueCommandDatabase>());
+#endif
+
             return core;
         }
 
@@ -214,6 +218,8 @@ namespace RPGFramework.Core
             container.BindInterfacesToSelfSingletonIfNotRegistered<InputRebindingService>();
 
             container.BindTransientIfNotRegistered<IDialogueWindow, DialogueWindow>();
+            container.BindSingletonIfNotRegistered<IDialogueCommandDatabase, NullDialogueCommandDatabase>();
+            container.BindSingletonIfNotRegistered<IDialogueWords, DialogueWords>();
 
             container.BindSingletonIfNotRegistered<ICurrentModuleStore, CurrentModuleStore>();
             container.BindSingletonIfNotRegistered<ISaveEnabledStore, SaveEnabledStore>();

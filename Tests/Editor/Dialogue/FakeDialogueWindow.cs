@@ -30,6 +30,7 @@ namespace RPGFramework.Core.Tests.Dialogue
         private MessageSkip                m_Skip;
         private int                        m_SkipsToNextWait;
         private int                        m_SkipsToEnd;
+        private bool                       m_IsMarked;
 
         private event Action m_OnCursorMoved;
 
@@ -42,6 +43,7 @@ namespace RPGFramework.Core.Tests.Dialogue
             m_Skip            = MessageSkip.GamesChoice;
             m_SkipsToNextWait = 0;
             m_SkipsToEnd      = 0;
+            m_IsMarked        = false;
         }
 
         bool IDialogueWindow.PressFinishesTyping => m_Skip == MessageSkip.OnPress;
@@ -56,6 +58,9 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         /// <summary>How often it has been asked to finish its typing at once.</summary>
         internal int SkipsToEnd => m_SkipsToEnd;
+
+        /// <summary>Whether it shows the marker that says there is another page.</summary>
+        internal bool IsMarked => m_IsMarked;
 
         /// <summary>Its pages type until <see cref="FinishTyping" />, rather than at once.</summary>
         internal void HoldTyping()
@@ -108,6 +113,8 @@ namespace RPGFramework.Core.Tests.Dialogue
         void IDialogueWindow.FitToText(Vector2Int position, string message, ReadOnlySpan<string> answers) { }
 
         void IDialogueWindow.SetStyle(DialogueWindowStyle style) { }
+
+        void IDialogueWindow.SetNextPageMarkerShown(bool shown) => m_IsMarked = shown;
 
         void IDialogueWindow.SetText(DialoguePage dialoguePage) { }
 
