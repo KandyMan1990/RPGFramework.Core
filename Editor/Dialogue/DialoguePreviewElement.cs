@@ -9,7 +9,7 @@ namespace RPGFramework.Core.Editor.Dialogue
     /// <summary>
     /// A page of dialogue drawn by the same <see cref="DialogueTextView" /> the game uses, so what the editor shows
     /// is what a player sees: the colours, the flashing, the speeds and pauses in the typing, and the marker under a page
-    /// another follows.
+    /// another follows. Under it, what no player sees: the marks the typing has passed.
     /// </summary>
     internal sealed class DialoguePreviewElement : VisualElement
     {
@@ -18,8 +18,10 @@ namespace RPGFramework.Core.Editor.Dialogue
 
         private readonly DialogueTextView m_View;
         private readonly VisualElement    m_Marker;
+        private readonly Label            m_Marks;
 
-        private bool m_IsMarked;
+        private DialogueText m_Text;
+        private bool         m_IsMarked;
 
         public float CharactersPerSecond { get; set; } = 40f;
 
@@ -52,6 +54,9 @@ namespace RPGFramework.Core.Editor.Dialogue
             Add(label);
             Add(m_Marker);
 
+            m_Marks = new Label { style = { color = new Color(0.62f, 0.62f, 0.62f), fontSize = 11, marginTop = 4 } };
+            Add(m_Marks);
+
             m_View = new DialogueTextView(label);
 
             schedule.Execute(Tick).Every(0);
@@ -63,7 +68,10 @@ namespace RPGFramework.Core.Editor.Dialogue
         {
             m_IsMarked = page.IsMarked && !isLast;
 
-            m_View.Show(DialogueMarkup.Parse(page, context, null));
+            m_Text                = DialogueMarkup.Parse(page, context, null);
+            m_Marks.style.display = m_Text.Marks.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+
+            m_View.Show(m_Text);
 
             if (!typed)
             {
@@ -82,6 +90,20 @@ namespace RPGFramework.Core.Editor.Dialogue
 
             m_Marker.style.visibility = m_IsMarked && !m_View.IsTyping ? Visibility.Visible : Visibility.Hidden;
             m_Marker.style.opacity    = m_View.Blink;
+
+            m_Marks.text = MarksPassed();
+        }
+
+        private string MarksPassed()
+        {
+            string[] passed = new string[m_View.MarksPassed];
+
+            for (int i = 0; i < passed.Length; i++)
+            {
+                passed[i] = m_Text.Marks[i].Name;
+            }
+
+            return $"Marks: {string.Join(", ", passed)}";
         }
     }
 }

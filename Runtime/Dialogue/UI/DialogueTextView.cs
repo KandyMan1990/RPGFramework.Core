@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -17,12 +18,14 @@ namespace RPGFramework.Core.Dialogue.UI
         private const float BLINK_SECONDS = 0.8f;
         private const float BLINK_FLOOR   = 0.2f;
 
-        private readonly Label m_Label;
+        private readonly Label       m_Label;
+        private readonly List<ulong> m_Passed;
 
         private DialogueText m_Text;
         private int          m_Length;
         private float        m_Revealed;
         private int          m_NextPause;
+        private int          m_NextMark;
         private float        m_PauseRemaining;
         private float        m_Time;
         private bool         m_Attached;
@@ -31,12 +34,18 @@ namespace RPGFramework.Core.Dialogue.UI
         {
             m_Label                = label;
             m_Label.enableRichText = false;
+            m_Passed               = new List<ulong>();
         }
 
         // A pause at the end of the text is still typing, so a page counts as typed only once it has run.
         internal bool IsTyping => m_Text != null && (m_Revealed < m_Length || m_PauseRemaining > 0f || m_NextPause < m_Text.Pauses.Count);
 
         internal bool IsShown => m_Text != null;
+
+#if UNITY_EDITOR
+        /// <summary>How many of the page's marks the typing has passed.</summary>
+        internal int MarksPassed => m_NextMark;
+#endif
 
         /// <summary>
         /// How strongly what blinks shows now, 1 at its brightest, for what blinks beside the text to keep time with it.
@@ -52,9 +61,11 @@ namespace RPGFramework.Core.Dialogue.UI
             m_Length         = text.Text.Length;
             m_Revealed       = text.TypedFrom;
             m_NextPause      = 0;
+            m_NextMark       = 0;
             m_PauseRemaining = 0f;
             m_Time           = 0f;
 
+            PassMarks();
             WriteLabel();
 
             if (!m_Attached)
@@ -84,6 +95,12 @@ namespace RPGFramework.Core.Dialogue.UI
             m_Label.MarkDirtyRepaint();
         }
 
+        /// <summary>Whether the typing has passed a mark, on this page or on one shown before it.</summary>
+        internal bool HasPassed(ulong mark)
+        {
+            return m_Passed.Contains(mark);
+        }
+
         public void Clear()
         {
             if (m_Attached)
@@ -111,6 +128,7 @@ namespace RPGFramework.Core.Dialogue.UI
             if (IsTyping)
             {
                 Type(deltaTime * charactersPerSecond, deltaTime);
+                PassMarks();
             }
 
             m_Label.MarkDirtyRepaint();
@@ -129,6 +147,8 @@ namespace RPGFramework.Core.Dialogue.UI
             m_Revealed       = m_Length;
             m_NextPause      = m_Text.Pauses.Count;
             m_PauseRemaining = 0f;
+
+            PassMarks();
 
             m_Label.MarkDirtyRepaint();
         }
@@ -157,7 +177,27 @@ namespace RPGFramework.Core.Dialogue.UI
                 m_Revealed = m_Length;
             }
 
+            PassMarks();
+
             m_Label.MarkDirtyRepaint();
+        }
+
+        private void PassMarks()
+        {
+            int pausesRun = m_PauseRemaining > 0f ? m_NextPause - 1 : m_NextPause;
+
+            while (m_NextMark < m_Text.Marks.Count)
+            {
+                DialogueMark mark = m_Text.Marks[m_NextMark];
+
+                if (m_Revealed < mark.Index || pausesRun < mark.PausesBefore)
+                {
+                    break;
+                }
+
+                m_Passed.Add(mark.Id);
+                m_NextMark++;
+            }
         }
 
         private void WriteLabel()

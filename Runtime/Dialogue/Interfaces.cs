@@ -123,7 +123,16 @@ namespace RPGFramework.Core.Dialogue
         /// Shows a page, its speaker's name on the first line, ready to type. The names, words and numbers it shows are
         /// the game's as it opens, whatever changes while it is read.
         /// </summary>
-        void SetText(DialoguePage dialoguePage);
+        /// <param name="dialoguePage">The page, its speaker with it.</param>
+        /// <param name="isLast">Whether the line ends with it, a question's answers typed after it.</param>
+        void SetText(DialoguePage dialoguePage, bool isLast);
+
+        /// <summary>
+        /// Whether the typing has passed a mark, <c>{Mark Slam}</c>, on this page, an answer or a page turned already. True
+        /// too once the whole line has typed, so nothing is left waiting for a mark the line does not have.
+        /// </summary>
+        /// <param name="mark">The hash of the mark's name.</param>
+        bool HasTypedPast(ulong mark);
 
         /// <summary>
         /// Finishes the typing up to its next wait, which then counts down, or to the end where no wait is left, as a

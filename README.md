@@ -868,6 +868,7 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Wait s}` | a pause of s seconds, which a press never skips; one at the end of a page holds it before it can be closed |
 | `{Speed x}…{/Speed}` | a run typed at x times the message's speed: 0.5 half as fast, 2 twice |
 | `{Instant}…{/Instant}` | a run shown all at once |
+| `{Mark m}` | nothing: a point called m, `{Mark Slam}`, that whatever shows the window can wait for the typing to pass |
 | `{NewPage}` | a new page, the window showing a marker while the page before it waits to be turned; `{NewPage Unmarked}` for no marker |
 | `[…]` | at the start of a page, who is speaking, on a line of their own: `[Old Man]`, `[{Character Knight}]` |
 | `{{` | a literal brace |
@@ -891,6 +892,11 @@ The `\|` in the table is the table's own: a line has a plain `|`.
 - **A speaker can have a name, a colour, a style or an icon**, but nothing that types, as their line is shown whole.
 - **A run's speed multiplies the message's**, so a player who chose slow text still reads it slowly. A `{Wait}` inside an
   instant run still holds.
+- **A mark lets something land on a word**: in `I said {Mark Slam}GET OUT!` it is passed as the "G" is about to show. Each in
+  a line has a name of its own, and it is the same name in every language, before the word that matters there. A press that
+  finishes the typing passes every mark up to where it stops, so write `{Mark Slam}{Wait 0.3}` where a beat should be kept.
+  `IDialogueWindow.HasTypedPast` says whether the typing has passed one; a field's script waits with
+  `WAIT_FOR_DIALOGUE_MARK`.
 - **The marker is the element named `NextPage`** in the window's layout, blinking once the page is typed and a press will
   turn it. Your own layout can draw its own, or have none. The last page never shows it.
 - **A button is shown as the player has it now**: `E` on a keyboard, a pad's button once they pick one up, and the new

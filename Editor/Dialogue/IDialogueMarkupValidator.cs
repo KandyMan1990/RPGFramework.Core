@@ -17,5 +17,11 @@ namespace RPGFramework.Core.Editor.Dialogue
         /// loaded. A command of the game's own is not seen into.
         /// </summary>
         string[] KeysShown(string source);
+
+        /// <summary>
+        /// The names of the marks in <paramref name="source" />, <c>Slam</c> for <c>{Mark Slam}</c>, on any of its pages, for
+        /// whatever waits for one to see that it is there.
+        /// </summary>
+        string[] MarksIn(string source);
     }
 }

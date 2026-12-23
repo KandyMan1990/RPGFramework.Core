@@ -22,7 +22,7 @@ namespace RPGFramework.Core.Editor.Dialogue
                                     + "Words: {Character Knight}, {Member 0}, {Text Items/Potion}, {Var 0}, {Var 0 plain}, {Var 0 hex}, {Plural 0 potion|potions}, "
                                     + "{Button Confirm}, here the keyboard's, {Icon Name}, shown here by its name, and the game's own commands.\n"
                                     + "Looks: {Name}…{/Name} uses a style, {Colour #2CE2DD}…{/Colour} and {Blink}…{/Blink} style it directly.\n"
-                                    + "Typing: {Wait 1}, {Speed 0.5}…{/Speed} and {Instant}…{/Instant}.";
+                                    + "Typing: {Wait 1}, {Speed 0.5}…{/Speed}, {Instant}…{/Instant} and {Mark Name}, a point a script can wait for, named under the line as the typing passes it.";
 
         private const string DEFAULT_LANGUAGE = "en-GB";
 

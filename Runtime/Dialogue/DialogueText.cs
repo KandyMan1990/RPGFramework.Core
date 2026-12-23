@@ -1,14 +1,15 @@
 using System.Collections.Generic;
 using System.Text;
 using RPGFramework.Core.Input;
+using RPGFramework.Hashing;
 using UnityEngine;
 
 namespace RPGFramework.Core.Dialogue
 {
     /// <summary>
     /// A page of dialogue with its markup resolved: the characters shown, and by character position, what colour
-    /// they are, which blink, which is an icon, how fast they type and where the typing pauses. See
-    /// <see cref="DialogueMarkup" />.
+    /// they are, which blink, which is an icon, how fast they type, where the typing pauses and where a script may be
+    /// waiting for it to get to. See <see cref="DialogueMarkup" />.
     /// </summary>
     internal sealed class DialogueText
     {
@@ -27,17 +28,19 @@ namespace RPGFramework.Core.Dialogue
         internal int TypedFrom { get; }
 
         public  IReadOnlyList<DialoguePause>    Pauses { get; }
+        internal IReadOnlyList<DialogueMark>    Marks  { get; }
         private IReadOnlyList<DialogueTextSpan> Spans  { get; }
         private IReadOnlyList<DialogueIcon>     Icons  { get; }
 
         /// <summary>Whether a label needs rich text to show it, as drawing an icon does.</summary>
         internal bool HasIcons => Icons.Count > 0;
 
-        internal DialogueText(string text, int typedFrom, IReadOnlyList<DialoguePause> pauses, IReadOnlyList<DialogueTextSpan> spans, IReadOnlyList<DialogueIcon> icons)
+        internal DialogueText(string text, int typedFrom, IReadOnlyList<DialoguePause> pauses, IReadOnlyList<DialogueMark> marks, IReadOnlyList<DialogueTextSpan> spans, IReadOnlyList<DialogueIcon> icons)
         {
             Text      = text;
             TypedFrom = typedFrom;
             Pauses    = pauses;
+            Marks     = marks;
             Spans     = spans;
             Icons     = icons;
         }
@@ -211,6 +214,32 @@ namespace RPGFramework.Core.Dialogue
         {
             Index = index;
             Name  = name;
+        }
+    }
+
+    /// <summary>
+    /// A point the typing passes once <see cref="Index" /> characters are showing and <see cref="PausesBefore" /> of the
+    /// page's pauses have run, as a mark can share its place with one written before it and one after.
+    /// </summary>
+    internal readonly struct DialogueMark
+    {
+        public readonly int   Index;
+        public readonly int   PausesBefore;
+        public readonly ulong Id;
+
+#if UNITY_EDITOR
+        internal readonly string Name;
+#endif
+
+        public DialogueMark(int index, int pausesBefore, string name)
+        {
+            Index        = index;
+            PausesBefore = pausesBefore;
+            Id           = Fnv1a64.Hash(name);
+
+#if UNITY_EDITOR
+            Name = name;
+#endif
         }
     }
 

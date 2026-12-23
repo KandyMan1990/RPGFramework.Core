@@ -76,6 +76,11 @@ namespace RPGFramework.Core.Tests.Dialogue
             return problems;
         }
 
+        internal static string[] MarksIn(string source)
+        {
+            return DialogueMarkup.MarksIn(source, new DialogueMarkupContext(null, null, new FakeButtonNames(CONFIRM), null, new FakeDialogueWords()));
+        }
+
         internal static bool Same(Color a, Color b)
         {
             bool same = Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f && Mathf.Abs(a.b - b.b) < 0.01f && Mathf.Abs(a.a - b.a) < 0.01f;

@@ -22,7 +22,7 @@ namespace RPGFramework.Core.Tests.Dialogue
         [Test]
         public void ThenATagBesideAnIconIsCutApart()
         {
-            DialogueText text = new DialogueText("</noparse>" + DialogueText.ICON, 0, new DialoguePause[0], new DialogueTextSpan[0], new[] { new DialogueIcon(10, "Star") });
+            DialogueText text = new DialogueText("</noparse>" + DialogueText.ICON, 0, new DialoguePause[0], new DialogueMark[0], new DialogueTextSpan[0], new[] { new DialogueIcon(10, "Star") });
 
             Assert.AreEqual("<noparse><</noparse><noparse>/noparse></noparse><sprite name=\"Star\"><noparse></noparse>", text.ToLabelText());
         }

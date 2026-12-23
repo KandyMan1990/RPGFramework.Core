@@ -26,6 +26,7 @@ namespace RPGFramework.Core.Dialogue
         private readonly StringBuilder          m_Text;
         private readonly List<DialogueTextSpan> m_Spans;
         private readonly List<DialoguePause>    m_Pauses;
+        private readonly List<DialogueMark>     m_Marks;
         private readonly List<DialogueIcon>     m_Icons;
         private readonly Stack<OpenSpan>        m_Open;
 
@@ -40,6 +41,7 @@ namespace RPGFramework.Core.Dialogue
             m_Text      = new StringBuilder();
             m_Spans     = new List<DialogueTextSpan>();
             m_Pauses    = new List<DialoguePause>();
+            m_Marks     = new List<DialogueMark>();
             m_Icons     = new List<DialogueIcon>();
             m_Open      = new Stack<OpenSpan>();
             m_TypedFrom = 0;
@@ -127,7 +129,7 @@ namespace RPGFramework.Core.Dialogue
 
         internal DialogueText ToText()
         {
-            return new DialogueText(m_Text.ToString(), m_TypedFrom, m_Pauses.ToArray(), m_Spans.ToArray(), m_Icons.ToArray());
+            return new DialogueText(m_Text.ToString(), m_TypedFrom, m_Pauses.ToArray(), m_Marks.ToArray(), m_Spans.ToArray(), m_Icons.ToArray());
         }
 
         private void ReadCommand(string name, string argument)
@@ -184,6 +186,10 @@ namespace RPGFramework.Core.Dialogue
 
                 case DialogueMarkup.INSTANT:
                     OpenTyping(DialogueMarkup.INSTANT, DialogueTextSpan.INSTANT);
+                    break;
+
+                case DialogueMarkup.MARK:
+                    ReadMark(argument);
                     break;
 
                 case DialogueMarkup.NEW_PAGE:
@@ -357,6 +363,18 @@ namespace RPGFramework.Core.Dialogue
             }
 
             OpenTyping(DialogueMarkup.SPEED, isSpeed ? speed : DialogueTextSpan.NO_SPEED);
+        }
+
+        private void ReadMark(string argument)
+        {
+            if (argument.Length == 0)
+            {
+                m_Problems?.Add($"{{{DialogueMarkup.MARK}}} needs a name for a script to wait for, such as {{{DialogueMarkup.MARK} Slam}}");
+            }
+            else if (IsTyped(DialogueMarkup.MARK))
+            {
+                m_Marks.Add(new DialogueMark(m_Text.Length, m_Pauses.Count, argument));
+            }
         }
 
         private void ReadNamed(string name, string argument)

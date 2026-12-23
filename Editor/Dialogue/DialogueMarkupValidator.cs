@@ -33,5 +33,10 @@ namespace RPGFramework.Core.Editor.Dialogue
 
             return m_Words.KeysShown;
         }
+
+        string[] IDialogueMarkupValidator.MarksIn(string source)
+        {
+            return DialogueMarkup.MarksIn(source, m_Context);
+        }
     }
 }

@@ -47,6 +47,8 @@ namespace RPGFramework.Core.Dialogue
         private DialoguePage                m_Page;
         private IDialogueWords              m_PageWords;
         private int[]                       m_PageVariables;
+        private bool                        m_IsLastPage;
+        private bool                        m_LineTyped;
         private bool                        m_ButtonsChanged;
         private bool                        m_SkipRequested;
         private bool                        m_SkipToWaitRequested;
@@ -228,6 +230,8 @@ namespace RPGFramework.Core.Dialogue
                 m_Choices[m_SelectedIndex].Focus();
                 m_Selection.SetInputEnabled(true);
             }
+
+            m_LineTyped = m_IsLastPage;
         }
 
         void IDialogueWindow.FocusChoice(byte index)
@@ -311,15 +315,34 @@ namespace RPGFramework.Core.Dialogue
             ShowNextPageMarker(shown);
         }
 
-        void IDialogueWindow.SetText(DialoguePage dialoguePage)
+        void IDialogueWindow.SetText(DialoguePage dialoguePage, bool isLast)
         {
             m_Page          = dialoguePage;
+            m_IsLastPage    = isLast;
             m_PageWords     = new KeptDialogueWords(m_Words);
             m_PageVariables = CopyMessageVariables();
 
             m_TextView.Show(DialogueMarkup.Parse(dialoguePage, PageContext(), null));
             m_SkipRequested       = false;
             m_SkipToWaitRequested = false;
+        }
+
+        bool IDialogueWindow.HasTypedPast(ulong mark)
+        {
+            if (m_LineTyped || m_TextView.HasPassed(mark))
+            {
+                return true;
+            }
+
+            for (int i = 0; i < m_ChoiceViews.Length; i++)
+            {
+                if (m_ChoiceViews[i].HasPassed(mark))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         void IDialogueWindow.SkipToNextWait()

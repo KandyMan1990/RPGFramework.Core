@@ -28,11 +28,12 @@ namespace RPGFramework.Core.Dialogue
     /// <item><c>{Wait s}</c> — pause the typing for s seconds.</item>
     /// <item><c>{Speed x}…{/Speed}</c> — type the run at x times the message's speed.</item>
     /// <item><c>{Instant}…{/Instant}</c> — show the run at once.</item>
+    /// <item><c>{Mark m}</c> — nothing shown: a point called m, such as <c>{Mark Slam}</c>, a script can wait for.</item>
     /// <item><c>{Name a}</c> — a command of the game's own, an <see cref="IDialogueCommand" />.</item>
     /// <item><c>{{</c> — a literal brace.</item>
     /// </list>
     /// The text produced carries no markup of any kind, so a character position in it is a character position on
-    /// screen; colour, blinking, icons, speeds and pauses are kept beside it by position. What a command puts in goes in
+    /// screen; colour, blinking, icons, speeds, pauses and marks are kept beside it by position. What a command puts in goes in
     /// after the markup is read, so nothing a player typed is ever taken for markup.
     /// </summary>
     [NoAutoStaticsCleanup]
@@ -52,13 +53,14 @@ namespace RPGFramework.Core.Dialogue
         internal const string WAIT      = "Wait";
         internal const string SPEED     = "Speed";
         internal const string INSTANT   = "Instant";
+        internal const string MARK      = "Mark";
         internal const string NEW_PAGE  = "NewPage";
 
         /// <summary>After <see cref="NEW_PAGE" />: the page is turned without the marker that says there is more.</summary>
         internal const string UNMARKED = "Unmarked";
 
 #if UNITY_EDITOR
-        private static readonly string[] m_Commands = { VAR, CHARACTER, MEMBER, TEXT, PLURAL, BUTTON, ICON, COLOUR, BLINK, WAIT, SPEED, INSTANT, NEW_PAGE };
+        private static readonly string[] m_Commands = { VAR, CHARACTER, MEMBER, TEXT, PLURAL, BUTTON, ICON, COLOUR, BLINK, WAIT, SPEED, INSTANT, MARK, NEW_PAGE };
 
 #endif
         private static readonly Dictionary<string, Color> m_ColourNames = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase)
@@ -108,6 +110,7 @@ namespace RPGFramework.Core.Dialogue
         internal static string[] Validate(string source, DialogueMarkupContext context)
         {
             List<string>   problems = new List<string>();
+            List<string>   marks    = new List<string>();
             DialoguePage[] pages    = DialogueUtils.ParseIntoPages(source).Pages;
 
             for (int i = 0; i < pages.Length; i++)
@@ -119,10 +122,41 @@ namespace RPGFramework.Core.Dialogue
                     problems.Add($"{{{NEW_PAGE}}} comes before the ']' that ends a speaker's name, so the page has no speaker");
                 }
 
-                Parse(page, context, problems);
+                AddMarks(Parse(page, context, problems), marks, problems);
             }
 
             return problems.ToArray();
+        }
+
+        /// <summary>The names of a line's marks, on any of its pages, in the order they are typed.</summary>
+        internal static string[] MarksIn(string source, DialogueMarkupContext context)
+        {
+            List<string>   marks = new List<string>();
+            DialoguePage[] pages = DialogueUtils.ParseIntoPages(source).Pages;
+
+            for (int i = 0; i < pages.Length; i++)
+            {
+                AddMarks(Parse(pages[i], context, null), marks, null);
+            }
+
+            return marks.ToArray();
+        }
+
+        private static void AddMarks(DialogueText text, List<string> marks, List<string> problems)
+        {
+            for (int i = 0; i < text.Marks.Count; i++)
+            {
+                string mark = text.Marks[i].Name;
+
+                if (marks.Contains(mark))
+                {
+                    problems?.Add($"{{{MARK} {mark}}} is in the line more than once, and a script waiting for it carries on at the first: give each a name of its own");
+                }
+                else
+                {
+                    marks.Add(mark);
+                }
+            }
         }
 
         /// <summary>Whether the framework reads this name as a command of its own.</summary>

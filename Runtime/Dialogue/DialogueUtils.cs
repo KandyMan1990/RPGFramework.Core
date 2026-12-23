@@ -128,7 +128,7 @@ namespace RPGFramework.Core.Dialogue
         {
             Task closedTask = WhenClosed(close);
 
-            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, true))
+            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, isLast, true))
             {
                 return;
             }
@@ -150,7 +150,7 @@ namespace RPGFramework.Core.Dialogue
         {
             Task closedTask = WhenClosed(close);
 
-            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, false))
+            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, isLast, false))
             {
                 return false;
             }
@@ -171,7 +171,7 @@ namespace RPGFramework.Core.Dialogue
         {
             Task closedTask = WhenClosed(close);
 
-            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, true))
+            if (await TypePageAsync(window, dialoguePage, inputContext, closedTask, true, true))
             {
                 return false;
             }
@@ -201,9 +201,9 @@ namespace RPGFramework.Core.Dialogue
 
         // Where a press may finish the page and the window says so, each press while it types finishes it up to its next
         // wait, rather than moving on; a close finishes it at once. True if the window was closed.
-        private static async Task<bool> TypePageAsync(IDialogueWindow window, DialoguePage dialoguePage, DialogueInputContext inputContext, Task closedTask, bool pressFinishes)
+        private static async Task<bool> TypePageAsync(IDialogueWindow window, DialoguePage dialoguePage, DialogueInputContext inputContext, Task closedTask, bool isLast, bool pressFinishes)
         {
-            window.SetText(dialoguePage);
+            window.SetText(dialoguePage, isLast);
             window.SetNextPageMarkerShown(false);
 
             Task animationTask = window.RunAsync();

@@ -116,7 +116,9 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         void IDialogueWindow.SetNextPageMarkerShown(bool shown) => m_IsMarked = shown;
 
-        void IDialogueWindow.SetText(DialoguePage dialoguePage) { }
+        void IDialogueWindow.SetText(DialoguePage dialoguePage, bool isLast) { }
+
+        bool IDialogueWindow.HasTypedPast(ulong mark) => false;
 
         void IDialogueWindow.SkipToNextWait() => m_SkipsToNextWait++;
 
