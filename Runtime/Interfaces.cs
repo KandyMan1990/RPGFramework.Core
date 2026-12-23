@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using RPGFramework.Core.SharedTypes;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace RPGFramework.Core
 {
@@ -58,6 +59,13 @@ namespace RPGFramework.Core
     {
         /// <summary>The first component of the type in the scene, or null.</summary>
         T Find<T>() where T : Component;
+
+        /// <summary>
+        /// The root of the scene's UI, its first active <see cref="PanelRenderer" />'s, once Unity has built it: later in
+        /// the frame the scene loads. A module's component marked <c>[RequireComponent(typeof(PanelRenderer))]</c> has
+        /// the build refuse its scene without one.
+        /// </summary>
+        Task<VisualElement> FindUIRootAsync();
     }
 
     /// <summary>

@@ -15,7 +15,7 @@ namespace RPGFramework.Core.Tests.Modules.Build
             m_Scene    = new ModuleSceneParts();
             m_Problems = new List<string>();
 
-            ModuleScenesCheck.CheckScene("FieldModule", m_Scene.Bindings, m_Scene.Installer, ModuleSceneParts.Named("Assets/Scenes/FieldModule.unity"), m_Problems);
+            ModuleScenesCheck.CheckScene("FieldModule", m_Scene.Bindings, m_Scene.Installer, m_Scene.UI, ModuleSceneParts.Named("Assets/Scenes/FieldModule.unity"), m_Problems);
         }
 
         [TearDown]

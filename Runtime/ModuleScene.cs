@@ -1,5 +1,7 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace RPGFramework.Core
 {
@@ -29,6 +31,28 @@ namespace RPGFramework.Core
             }
 
             return null;
+        }
+
+        // Unity gives the root from inside its walk of the panels, where making or destroying one throws, so whoever
+        // waits for it goes on after that.
+        Task<VisualElement> IModuleScene.FindUIRootAsync()
+        {
+            Scene                               scene = m_Scene;
+            PanelRenderer                       ui    = ModuleSceneContents.FindUI(scene.GetRootGameObjects());
+            TaskCompletionSource<VisualElement> found = new TaskCompletionSource<VisualElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+#if UNITY_EDITOR
+            string problem = ModuleSceneContents.UIProblem(scene.name, ui);
+
+            if (problem != null)
+            {
+                Debug.LogError(problem);
+            }
+#endif
+
+            ui.RegisterUIReloadCallback((_, root, _) => found.TrySetResult(root));
+
+            return found.Task;
         }
     }
 }

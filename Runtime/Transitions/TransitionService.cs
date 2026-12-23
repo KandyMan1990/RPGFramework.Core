@@ -215,13 +215,13 @@ namespace RPGFramework.Core.Transitions
             GameObject overlay = new GameObject("Transitions");
             Object.DontDestroyOnLoad(overlay);
 
-            UIDocument document = overlay.AddComponent<UIDocument>();
-            document.panelSettings = panelSettings;
-
-            VisualElement host = document.rootVisualElement;
+            VisualElement host = new VisualElement { pickingMode = PickingMode.Position };
 
             Fill(host);
-            host.pickingMode = PickingMode.Position;
+
+            PanelRenderer panel = overlay.AddComponent<PanelRenderer>();
+            panel.panelSettings = panelSettings;
+            panel.RegisterUIReloadCallback((_, root, _) => root.Add(host));
 
             return host;
         }

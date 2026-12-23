@@ -18,7 +18,7 @@ namespace RPGFramework.Core.Tests.Modules.Build
             m_Scene.AddBindings();
             m_Scene.AddInstaller(false);
 
-            ModuleScenesCheck.CheckScene("FieldModule", m_Scene.Bindings, m_Scene.Installer, ModuleSceneParts.Named("FieldModule"), m_Problems);
+            ModuleScenesCheck.CheckScene("FieldModule", m_Scene.Bindings, m_Scene.Installer, m_Scene.UI, ModuleSceneParts.Named("FieldModule"), m_Problems);
         }
 
         [TearDown]

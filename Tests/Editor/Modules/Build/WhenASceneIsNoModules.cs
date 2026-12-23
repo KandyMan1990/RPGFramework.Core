@@ -17,7 +17,7 @@ namespace RPGFramework.Core.Tests.Modules.Build
 
             m_Scene.AddInstaller(false);
 
-            ModuleScenesCheck.CheckScene("Entry Point", m_Scene.Bindings, m_Scene.Installer, ModuleSceneParts.Named("FieldModule"), m_Problems);
+            ModuleScenesCheck.CheckScene("Entry Point", m_Scene.Bindings, m_Scene.Installer, m_Scene.UI, ModuleSceneParts.Named("FieldModule"), m_Problems);
         }
 
         [TearDown]

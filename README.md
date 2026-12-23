@@ -96,10 +96,11 @@ The router answers with a `ModuleChange`, which Core carries out:
 | `Clear` | every module exits, top first, and the next one's scene loads alone |
 
 Each loaded module gets a scene container built from its scene's `SceneInstallerMonoBehaviour`, falling back to the
-global one, and is resolved from it; its `IDIResolver` is that container. A module finds its own
-objects through **`IModuleScene`**, bound in its container, rather than searching every scene, since others can be
-loaded beside it. A change says how the next module is entered — `ModuleEntries.NEW`, or `RETURN` to one a battle
-replaced, which carries on from what it kept — and the module gets it in `OnEnterAsync`.
+global one, and is resolved from it; its `IDIResolver` is that container. A module finds its own objects through
+**`IModuleScene`**, bound in its container, rather than searching every scene, since others can be loaded beside it, and
+awaits its UI's root from `FindUIRootAsync` as it enters: a **Panel Renderer** has none until Unity builds it, later in
+the frame the scene loads. A change says how the next module is entered — `ModuleEntries.NEW`, or `RETURN` to one a
+battle replaced, which carries on from what it kept — and the module gets it in `OnEnterAsync`.
 
 **Every change happens under a covered screen.** Core covers the screen before it touches a module, carries the change
 out, and reveals the module on top, then tells it so with **`OnRevealed`**: that is where a module starts anything the
@@ -114,8 +115,22 @@ fresh on every entry and goes with its scene. Core runs your scene installer fir
 only where nothing is bound yet: your scene installer binds what is your game's — a generated database, a config — and
 binding one of a module's interfaces there replaces the module's own. **Every module scene needs both**, the
 `SceneInstallerMonoBehaviour` with your installer, even one that binds nothing, and the module's component; a scene
-missing either throws as the module loads in the editor, and a player build holding one is refused. A module of your own implements `IModuleBindings` on a component in its
-scene, as the framework's do.
+missing either throws as the module loads in the editor, and a player build holding one is refused. A module of your own
+implements `IModuleBindings` on a component in its scene, as the framework's do. **One with a UI says so on that
+component**, and a build then refuses its scene without a Panel Renderer that is on and has Panel Settings, for which
+the editor logs an error as the module enters:
+
+```csharp
+[RequireComponent(typeof(PanelRenderer))]
+internal sealed class ShopModuleMonoBehaviour : MonoBehaviour, IModuleBindings
+```
+
+```csharp
+async Task IModule.OnEnterAsync(byte entry)
+{
+    VisualElement root = await m_ModuleScene.FindUIRootAsync();
+}
+```
 
 **Bind an `IModuleRouter` in your global installer.** RPGFramework.ModuleRouter's `DefaultModuleRouter` has the
 framework's routes; a router of your own routes your own modules and hands the rest to it, through
@@ -881,7 +896,7 @@ button's place rather than any one maker's symbols. A keyboard's keys have none,
 2. **Make a Sprite Asset from it**, Assets > Create > UI Toolkit > Text > Sprite Asset, and set each icon's size and height
    on the line there.
 3. **Name it as the Default Sprite Asset** of a Panel Text Settings (Assets > Create > UI Toolkit > Panel Text Settings),
-   named in turn by the Panel Settings your module scenes' UI Documents use.
+   named in turn by the Panel Settings your module scenes' Panel Renderers use.
 
 - **A pad's own family comes first.** An icon is looked for by the layout of the pad in use, then by each layout that one
   is based on: `DualSenseGamepadHID`, `DualShockGamepad`, then `Gamepad`. So one set can serve every pad, a family's own
