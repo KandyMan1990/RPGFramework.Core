@@ -5,6 +5,7 @@
         "RPGFramework.Audio",
         "RPGFramework.Core",
         "RPGFramework.Core.Editor",
+        "RPGFramework.Core.PlayModeTests",
         "RPGFramework.Core.SharedTypes",
         "RPGFramework.DI",
         "RPGFramework.Hashing",

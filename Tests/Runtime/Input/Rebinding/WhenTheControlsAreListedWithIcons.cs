@@ -1,7 +1,9 @@
+using System.Collections;
 using NUnit.Framework;
 using RPGFramework.Core.Input;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.DualShock;
+using UnityEngine.TestTools;
 
 namespace RPGFramework.Core.Tests.Input.Rebinding
 {
@@ -15,22 +17,24 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
         private ButtonSprites m_Icons;
         private DrawnPanel    m_Screen;
 
-        [SetUp]
-        public void SetUp()
+        [UnitySetUp]
+        public IEnumerator SetUp()
         {
-            m_Rebinding = new Rebinding("<Keyboard>/r");
-            m_Icons     = new ButtonSprites("Gamepad/buttonSouth", "DualShockGamepad/buttonSouth");
-            m_Screen    = new DrawnPanel(m_Icons);
+            m_Icons  = new ButtonSprites("Gamepad/buttonSouth", "DualShockGamepad/buttonSouth");
+            m_Screen = new DrawnPanel(m_Icons);
 
+            yield return m_Screen.WaitUntilBuilt();
+
+            m_Rebinding = new Rebinding("<Keyboard>/r");
             m_Rebinding.Press(m_Rebinding.Keyboard.eKey);
         }
 
         [TearDown]
         public void TearDown()
         {
+            m_Rebinding.Destroy();
             m_Screen.Destroy();
             m_Icons.Destroy();
-            m_Rebinding.Destroy();
         }
 
         [Test]

@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RPGFramework.Core.Input;
 using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
 
 namespace RPGFramework.Core.Tests.Input.Prompts
 {
@@ -12,21 +14,24 @@ namespace RPGFramework.Core.Tests.Input.Prompts
         private DrawnPanel       m_Screen;
         private Gamepad          m_Pad;
 
-        [SetUp]
-        public void SetUp()
+        [UnitySetUp]
+        public IEnumerator SetUp()
         {
+            m_Screen = new DrawnPanel();
+
+            yield return m_Screen.WaitUntilBuilt();
+
             m_Input = new InputTestFixture();
             m_Input.Setup();
 
-            m_Pad    = InputSystem.AddDevice<Gamepad>();
-            m_Screen = new DrawnPanel();
+            m_Pad = InputSystem.AddDevice<Gamepad>();
         }
 
         [TearDown]
         public void TearDown()
         {
-            m_Screen.Destroy();
             m_Input.TearDown();
+            m_Screen.Destroy();
         }
 
         [Test]
