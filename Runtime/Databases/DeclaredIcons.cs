@@ -6,7 +6,8 @@ namespace RPGFramework.Core.Databases
 {
     /// <summary>
     /// The icons a file holds, in its order, each by the hash of the name it belongs to — an item or equipment file's
-    /// kinds, a codex file's entries — and each a PNG made into a sprite the first time it is asked for.
+    /// kinds, a codex file's entries — or by its place, as a codex's paragraphs have theirs; and each a PNG made into a
+    /// sprite the first time it is asked for.
     /// </summary>
     internal sealed class DeclaredIcons
     {
@@ -44,11 +45,12 @@ namespace RPGFramework.Core.Databases
         {
             int index = IndexOf(name);
 
-            if (index < 0)
-            {
-                return null;
-            }
+            return index < 0 ? null : GetIconAt(index);
+        }
 
+        /// <summary>The icon at this place, made the first time it is asked for; null for one with no image.</summary>
+        internal Sprite GetIconAt(int index)
+        {
             byte[] image = m_Images[index];
 
             if (m_Icons[index] == null && image != null && image.Length > 0)
@@ -64,22 +66,28 @@ namespace RPGFramework.Core.Databases
         {
             for (int i = 0; i < m_Icons.Length; i++)
             {
-                Sprite icon = m_Icons[i];
-
-                if (icon == null)
-                {
-                    continue;
-                }
-
-                Texture2D texture = icon.texture;
-
-                // Destroy refuses edit mode, where the editor's tools and tests dispose of a database too; these are the
-                // database's own objects, never assets, so destroying them at once is safe in play mode as well.
-                Object.DestroyImmediate(icon);
-                Object.DestroyImmediate(texture);
-
-                m_Icons[i] = null;
+                DestroyIconAt(i);
             }
+        }
+
+        /// <summary>Destroys the icon at this place if it has been made, to be made again when it is next asked for.</summary>
+        internal void DestroyIconAt(int index)
+        {
+            Sprite icon = m_Icons[index];
+
+            if (icon == null)
+            {
+                return;
+            }
+
+            Texture2D texture = icon.texture;
+
+            // Destroy refuses edit mode, where the editor's tools and tests dispose of a database too; these are the
+            // database's own objects, never assets, so destroying them at once is safe in play mode as well.
+            Object.DestroyImmediate(icon);
+            Object.DestroyImmediate(texture);
+
+            m_Icons[index] = null;
         }
 
         private static Sprite MakeIcon(byte[] image, float pixelsPerUnit, FilterMode filterMode)

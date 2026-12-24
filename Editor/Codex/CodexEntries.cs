@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RPGFramework.Core.Memory;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -8,7 +9,8 @@ namespace RPGFramework.Core.Editor
     /// <summary>
     /// A codex's entries as <see cref="EntryListView" /> lists them. Every entry added, duplicated or pasted, and every one
     /// given another category, is given the next element of its category's array, never one given before, so no two
-    /// entries share a state and a save's state never passes to another entry; its detail shows which.
+    /// entries share a state and a save's state never passes to another entry; its detail shows which. Delete's question
+    /// lists the paragraphs that lead to an entry.
     /// </summary>
     internal sealed class CodexEntries : IEntryList
     {
@@ -24,7 +26,7 @@ namespace RPGFramework.Core.Editor
         internal CodexEntries(SerializedObject serializedObject)
         {
             m_SerializedObject = serializedObject;
-            m_Entries          = new SerializedEntries(serializedObject, CodexDatabaseAsset.ENTRIES, CodexEntry.NAME, NEW_NAME, null, null);
+            m_Entries          = new SerializedEntries(serializedObject, CodexDatabaseAsset.ENTRIES, CodexEntry.NAME, NEW_NAME, LinksTo, null);
         }
 
         SerializedObject IEntryList.SerializedObject => m_SerializedObject;
@@ -98,6 +100,28 @@ namespace RPGFramework.Core.Editor
         {
             GiveElement(Entries().GetArrayElementAtIndex(index));
             m_SerializedObject.ApplyModifiedProperties();
+        }
+
+        private string[] LinksTo(string name)
+        {
+            SerializedProperty entries = Entries();
+            List<string>       links   = new List<string>();
+
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                SerializedProperty entry      = entries.GetArrayElementAtIndex(i);
+                SerializedProperty paragraphs = entry.FindPropertyRelative(CodexEntry.PARAGRAPHS);
+
+                for (int j = 0; j < paragraphs.arraySize; j++)
+                {
+                    if (paragraphs.GetArrayElementAtIndex(j).FindPropertyRelative(CodexParagraphEntry.LEADS_TO).stringValue == name)
+                    {
+                        links.Add($"{entry.FindPropertyRelative(CodexEntry.NAME).stringValue}'s paragraph {j + 1}");
+                    }
+                }
+            }
+
+            return links.ToArray();
         }
 
         private SerializedProperty Entries() => m_SerializedObject.FindProperty(CodexDatabaseAsset.ENTRIES);

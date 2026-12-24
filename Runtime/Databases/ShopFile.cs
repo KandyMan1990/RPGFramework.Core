@@ -61,12 +61,7 @@ namespace RPGFramework.Core.Databases
             {
                 ulong    source    = reader.ReadUInt64();
                 ulong    goods     = reader.ReadUInt64();
-                string[] shownWhen = new string[reader.ReadUInt16()];
-
-                for (int j = 0; j < shownWhen.Length; j++)
-                {
-                    shownWhen[j] = reader.ReadString();
-                }
+                string[] shownWhen = DatabaseFile.ReadShownWhen(reader);
 
                 wares[i] = new ShopWare(source, goods, shownWhen);
             }

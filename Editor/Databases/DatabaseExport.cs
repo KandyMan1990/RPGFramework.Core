@@ -11,8 +11,9 @@ namespace RPGFramework.Core.Editor
 {
     /// <summary>
     /// What the item, spell, equipment, shop and codex databases' exports share (<see cref="DatabaseFile" />): finding the
-    /// project's database, the problems of names, keys, kinds and effects, writing the sheets, the kinds and other icons,
-    /// the effects and an entry's use of one, an entry's prices, the header, and telling a current file from a stale one.
+    /// project's database, the problems of names, keys, kinds, effects and what something is shown for, writing the sheets,
+    /// the kinds and other icons, the effects and an entry's use of one, an entry's prices, what something is shown for, the
+    /// header, and telling a current file from a stale one.
     /// </summary>
     internal static class DatabaseExport
     {
@@ -170,6 +171,25 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>
+        /// The problems with the variables that must hold for something to be shown, checked against
+        /// <paramref name="bools" />, the map's single Bools: a row left at None, or a name that is none of them.
+        /// </summary>
+        internal static void AddShownWhenProblems(List<string> problems, string owner, IReadOnlyList<string> shownWhen, IReadOnlyList<string> bools)
+        {
+            for (int i = 0; i < shownWhen.Count; i++)
+            {
+                if (string.IsNullOrEmpty(shownWhen[i]))
+                {
+                    problems.Add($"{owner} is shown when nothing holds, a row of its Shown When left at None");
+                }
+                else if (!Holds(bools, shownWhen[i]))
+                {
+                    problems.Add($"{owner} is shown when {shownWhen[i]} holds, which is not a single Bool of the variable map outside Temp");
+                }
+            }
+        }
+
+        /// <summary>
         /// The sheets the entries' keys are in, each key's part before <c>/</c>, and those of the words their descriptions
         /// show, sorted.
         /// </summary>
@@ -300,6 +320,17 @@ namespace RPGFramework.Core.Editor
         {
             writer.Write(entry.Price);
             writer.Write(entry.SellPrice);
+        }
+
+        /// <summary>The names of the variables that must hold for something to be shown.</summary>
+        internal static void WriteShownWhen(BinaryWriter writer, IReadOnlyList<string> shownWhen)
+        {
+            writer.Write((ushort)shownWhen.Count);
+
+            for (int i = 0; i < shownWhen.Count; i++)
+            {
+                writer.Write(shownWhen[i] ?? string.Empty);
+            }
         }
 
         /// <summary>A file's beginning: its format's version, and its description's length and the description.</summary>
@@ -502,6 +533,19 @@ namespace RPGFramework.Core.Editor
             }
 
             return -1;
+        }
+
+        internal static bool Holds(IReadOnlyList<string> names, string name)
+        {
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (names[i] == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Where the kind of this name comes in the list; -1 for none.</summary>

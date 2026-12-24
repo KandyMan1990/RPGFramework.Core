@@ -5,10 +5,10 @@ namespace RPGFramework.Core.Databases
 {
     /// <summary>
     /// What the item, spell, equipment, shop and codex files share: after the version and the description's length, the
-    /// sheets their keys are in; the icons the item and equipment files' kinds and the codex file's entries show, their
-    /// pixels after everything else; the effects
-    /// the item and spell files declare with their sounds, and each entry's flags — where it can be used, whether
-    /// choosing whom finds a member it would change, and whom it is used on.
+    /// sheets their keys are in; the icons the item and equipment files' kinds, and the codex file's entries and
+    /// paragraphs, show, their pixels after everything else; the variables a shop's ware or a codex's paragraph is shown
+    /// for; the effects the item and spell files declare with their sounds, and each entry's flags — where it can be used,
+    /// whether choosing whom finds a member it would change, and whom it is used on.
     /// </summary>
     internal static class DatabaseFile
     {
@@ -19,17 +19,10 @@ namespace RPGFramework.Core.Databases
         // The entry's target, an ItemTarget, in the flags' top four bits.
         internal const int TARGET_SHIFT = 4;
 
-        internal static string[] ReadSheetNames(BinaryReader reader)
-        {
-            string[] sheetNames = new string[reader.ReadUInt16()];
+        internal static string[] ReadSheetNames(BinaryReader reader) => ReadStrings(reader);
 
-            for (int i = 0; i < sheetNames.Length; i++)
-            {
-                sheetNames[i] = reader.ReadString();
-            }
-
-            return sheetNames;
-        }
+        /// <summary>The names of the Bool variables that must all hold for something to be shown; none for always.</summary>
+        internal static string[] ReadShownWhen(BinaryReader reader) => ReadStrings(reader);
 
         /// <summary>The hash of each name an icon belongs to, and how it is made; the icons' pixels come after everything else.</summary>
         internal static DeclaredIcons ReadIcons(BinaryReader reader)
@@ -82,6 +75,18 @@ namespace RPGFramework.Core.Databases
             }
 
             return new DeclaredEffects(effects, sounds);
+        }
+
+        private static string[] ReadStrings(BinaryReader reader)
+        {
+            string[] strings = new string[reader.ReadUInt16()];
+
+            for (int i = 0; i < strings.Length; i++)
+            {
+                strings[i] = reader.ReadString();
+            }
+
+            return strings;
         }
     }
 }

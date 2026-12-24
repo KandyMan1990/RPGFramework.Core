@@ -712,9 +712,12 @@ nothing, as every battle reads it for its bestiary (RPGFramework.Battle's README
   Failed — or none, for a category whose states need no name.
 - **Entries**: each a name, which a field's script setting it gives; its **category**; a **title** (`Sheet/Key`); a
   **picture**, or none; **Listed From**, the state from which it is on its category's list, 1 unless something must
-  happen first; and its **paragraphs**, each a key and the states it shows in, **From** and **To**, left at 0 for
-  every state from 1 and every state to the last. A bestiary's habits shown once the enemy is beaten are a paragraph
-  from 2.
+  happen first; and its **paragraphs**. A bestiary's habits shown once the enemy is beaten are a paragraph from 2.
+- **A paragraph** is a text, a picture, a link to another entry, or any of them together, each part left empty where it
+  has none: its **text**'s key; **Leads To**, the entry it is a link to, whose title it shows where it has no text of its
+  own; **Picture**, a sprite shown above its text or alone; the states it shows in, **From** and **To**, left at 0 for
+  every state from 1 and every state to the last; and **Shown When**, Bool variables that must all hold too, as a shop's
+  ware has.
 - **An entry's state is an element of its category's array, given as it is made**: the category's next, never one
   given before, so deleting an entry frees nothing a save may hold. The inspector shows it below the category, as
   `CodexBestiary[3]`; moving an entry to another category gives it that one's next. State 0 is the entry's before
@@ -723,18 +726,25 @@ nothing, as every battle reads it for its bestiary (RPGFramework.Battle's README
 - The inspector shows what stops the export — a category or an entry without a name or sharing one; a category with no
   array, one the variable map lacks, one that is not a Persistent Byte array, or one another category keeps its
   states in; a state name left out below a later one; an entry in no category, or one the codex does not have; an
-  element the array has no room for, or one two entries share; an entry listed from 0; no title; a paragraph without
-  text, or showing from a state past the one it shows to — and whether the file holds the database as it is. **A player
-  build writes it again where it does not**, and refuses the database while anything stops its export. Deleting an
-  array from the Variable Map names the category reading it first.
+  element the array has no room for, or one two entries share; an entry listed from 0, or named as a category is; no
+  title; a paragraph with nothing to show, leading to its own entry or to one the codex does not have, showing from a
+  state past the one it shows to, or shown when anything but a single Bool outside Temp holds — and whether the file
+  holds the database as it is. **A player build writes it again where it does not**, and refuses the database while
+  anything stops its export. Deleting an array or a Bool from the Variable Map names the category or the paragraph
+  reading it first, and deleting an entry the paragraphs that lead to it.
 
 At run time, **`ICodexDatabaseLoader`**, which Core binds, reads the file afresh for each caller. The
 **`ICodexDatabase`** it gives lists the `Entries` in the database's order, each a **`CodexEntryDefinition`** — its
-`Entry`, the hash of its name, its `Category`, its `TitleKey`, its `Paragraphs`, and whether a state `IsListed` — and
-gives an entry's **`CodexCategoryDefinition`** by its category's hash, whose `GetStateKey(state)` is a state's name key,
+`Entry`, the hash of its name, its `Category`, its `TitleKey`, its `Paragraphs`, `ListedFrom`, the first state that makes
+it known, and whether a state `IsListed` — and gives an entry's **`CodexCategoryDefinition`** by its category's hash, whose `GetStateKey(state)` is a state's name key,
 0 for none. A
-**`CodexParagraph`** has its `TextKey` and `Shows(state)`. `GetPicture` makes an entry's picture once, destroyed with
-the database, and `SheetNames` names every sheet the codex's keys are in.
+**`CodexParagraph`** has its `TextKey`, 0 for a picture alone; `LeadsTo`, the name hash of the entry it is a link to, 0
+for none; `Shows(state)`; and `ShownWhen`, the names of the Bool variables that must hold too. `SheetNames` names every
+sheet the codex's keys are in.
+
+`GetPicture(entry)` makes an entry's picture once, kept until the database is disposed of. `GetPicture(paragraph)` makes
+a paragraph's, which may be as large as a page, so whatever shows an entry calls **`ReleasePictures(entry)`** as it stops
+showing it — before it shows the next, as two entries may share a picture.
 
 **`ICodexStateStore`**, which Core binds, reads an entry's state and raises it: `Read(entry)` and `Raise(entry, state)`,
 which leaves a higher state as it is, so a battle may raise an enemy to met after the player has beaten it before.

@@ -6,13 +6,14 @@ namespace RPGFramework.Core.Databases
     /// <summary>
     /// How the Codex Database's export writes the game's codex to StreamingAssets, and how a player reads it back. Little
     /// endian throughout: a version, then the description's length and the description — the sheets, the categories with
-    /// their arrays and their states' keys, where each entry's picture came from, and the entries — from which the build
-    /// check tells a stale file; then each picture's length, and the pictures' PNGs one after another.
+    /// their arrays and their states' keys, where each entry's picture and each of the paragraphs' came from, and the
+    /// entries — from which the build check tells a stale file; then, for the entries' pictures and then the paragraphs',
+    /// each one's length, and their PNGs one after another.
     /// </summary>
     internal static class CodexFile
     {
 #if UNITY_EDITOR
-        internal const ushort VERSION = 1;
+        internal const ushort VERSION = 2;
 #endif
 
         internal const string FILE_NAME = "Codex.bin";
@@ -38,10 +39,11 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[]                  sheetNames = DatabaseFile.ReadSheetNames(reader);
-            CodexCategoryDefinition[] categories = ReadCategories(reader);
-            DeclaredIcons             pictures   = DatabaseFile.ReadIcons(reader);
-            CodexEntryDefinition[]    entries    = new CodexEntryDefinition[reader.ReadInt32()];
+            string[]                  sheetNames        = DatabaseFile.ReadSheetNames(reader);
+            CodexCategoryDefinition[] categories        = ReadCategories(reader);
+            DeclaredIcons             pictures          = DatabaseFile.ReadIcons(reader);
+            DeclaredIcons             paragraphPictures = DatabaseFile.ReadIcons(reader);
+            CodexEntryDefinition[]    entries           = new CodexEntryDefinition[reader.ReadInt32()];
 
             for (int i = 0; i < entries.Length; i++)
             {
@@ -58,8 +60,9 @@ namespace RPGFramework.Core.Databases
             }
 
             DatabaseFile.ReadIconImages(reader, pictures);
+            DatabaseFile.ReadIconImages(reader, paragraphPictures);
 
-            return new CodexDatabase(sheetNames, categories, entries, pictures);
+            return new CodexDatabase(sheetNames, categories, entries, pictures, paragraphPictures);
         }
 
         private static CodexCategoryDefinition[] ReadCategories(BinaryReader reader)
@@ -89,11 +92,14 @@ namespace RPGFramework.Core.Databases
 
             for (int i = 0; i < paragraphs.Length; i++)
             {
-                ulong textKey = reader.ReadUInt64();
-                byte  from    = reader.ReadByte();
-                byte  to      = reader.ReadByte();
+                ulong    textKey   = reader.ReadUInt64();
+                ulong    leadsTo   = reader.ReadUInt64();
+                ushort   picture   = reader.ReadUInt16();
+                byte     from      = reader.ReadByte();
+                byte     to        = reader.ReadByte();
+                string[] shownWhen = DatabaseFile.ReadShownWhen(reader);
 
-                paragraphs[i] = new CodexParagraph(textKey, from, to);
+                paragraphs[i] = new CodexParagraph(textKey, leadsTo, picture, from, to, shownWhen);
             }
 
             return paragraphs;

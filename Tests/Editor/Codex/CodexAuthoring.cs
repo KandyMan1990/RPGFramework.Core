@@ -158,7 +158,40 @@ namespace RPGFramework.Core.Tests.Codex
             paragraph.FindPropertyRelative(CodexParagraphEntry.FROM).intValue        = from;
             paragraph.FindPropertyRelative(CodexParagraphEntry.TO).intValue          = to;
 
+            // A new element is a copy of the one before it.
+            paragraph.FindPropertyRelative(CodexParagraphEntry.LEADS_TO).stringValue         = string.Empty;
+            paragraph.FindPropertyRelative(CodexParagraphEntry.PICTURE).objectReferenceValue = null;
+            paragraph.FindPropertyRelative(CodexParagraphEntry.SHOWN_WHEN).arraySize         = 0;
+
             asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>A paragraph at the end of an entry's that leads to another, its text empty for the other's title.</summary>
+        internal static void AddLink(CodexDatabaseAsset database, string entryName, string textKey, string leadsTo)
+        {
+            AddParagraph(database, entryName, textKey, 0, 0);
+            SetLastParagraph(database, entryName, CodexParagraphEntry.LEADS_TO, property => property.stringValue = leadsTo);
+        }
+
+        /// <summary>A paragraph at the end of an entry's that shows a picture, with a text or, given none, alone.</summary>
+        internal static void AddPicture(CodexDatabaseAsset database, string entryName, string textKey, Sprite picture)
+        {
+            AddParagraph(database, entryName, textKey, 0, 0);
+            SetLastParagraph(database, entryName, CodexParagraphEntry.PICTURE, property => property.objectReferenceValue = picture);
+        }
+
+        /// <summary>The variables an entry's last paragraph is shown for.</summary>
+        internal static void SetShownWhen(CodexDatabaseAsset database, string entryName, params string[] variables)
+        {
+            SetLastParagraph(database, entryName, CodexParagraphEntry.SHOWN_WHEN, property =>
+            {
+                property.arraySize = variables.Length;
+
+                for (int i = 0; i < variables.Length; i++)
+                {
+                    property.GetArrayElementAtIndex(i).stringValue = variables[i];
+                }
+            });
         }
 
         internal static void SetPicture(CodexDatabaseAsset database, string entryName, Sprite picture)
@@ -201,6 +234,11 @@ namespace RPGFramework.Core.Tests.Codex
             set(EntryProperty(asset, entryName).FindPropertyRelative(field));
 
             asset.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetLastParagraph(CodexDatabaseAsset database, string entryName, string field, System.Action<SerializedProperty> set)
+        {
+            SetEntryField(database, entryName, CodexEntry.PARAGRAPHS, paragraphs => set(paragraphs.GetArrayElementAtIndex(paragraphs.arraySize - 1).FindPropertyRelative(field)));
         }
 
         private static SerializedProperty EntryProperty(SerializedObject asset, string name)

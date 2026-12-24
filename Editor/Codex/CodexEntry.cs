@@ -40,7 +40,7 @@ namespace RPGFramework.Core.Editor
         [SerializeField, Range(1, byte.MaxValue), Tooltip("The state from which the entry is listed; below it, it stays unknown")]
         private int m_ListedFrom = 1;
 
-        [SerializeField, Tooltip("The entry's text, a paragraph each, each shown for a range of its states")]
+        [SerializeField, Tooltip("The entry's page, a paragraph each: a text, a picture, or a link to another entry, each shown for a range of its states")]
         private CodexParagraphEntry[] m_Paragraphs = Array.Empty<CodexParagraphEntry>();
 
         internal string Name => m_Name;

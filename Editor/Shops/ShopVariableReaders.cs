@@ -55,24 +55,11 @@ namespace RPGFramework.Core.Editor
         {
             for (int i = 0; i < shop.Wares.Count; i++)
             {
-                if (IsShownWhen(shop.Wares[i], variableName))
+                if (DatabaseExport.Holds(shop.Wares[i].ShownWhen, variableName))
                 {
                     readers.Add(Reader(shop, shop.Wares[i]));
                 }
             }
-        }
-
-        private static bool IsShownWhen(ShopWareEntry ware, string variableName)
-        {
-            for (int i = 0; i < ware.ShownWhen.Count; i++)
-            {
-                if (ware.ShownWhen[i] == variableName)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private static string Reader(ShopEntry shop, ShopWareEntry ware) => $"the shop {shop.Name}'s {ware.Label}";

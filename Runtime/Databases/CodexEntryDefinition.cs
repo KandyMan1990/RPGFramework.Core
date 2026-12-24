@@ -37,7 +37,7 @@ namespace RPGFramework.Core.Databases
         /// <summary>The hash of the key of the entry's title, <c>Sheet/Key</c>; 0 for none.</summary>
         public ulong TitleKey => m_TitleKey;
 
-        /// <summary>Its paragraphs, in order, each shown for a range of its states.</summary>
+        /// <summary>Its paragraphs, in order, each shown for a range of its states and while its variables hold.</summary>
         public IReadOnlyList<CodexParagraph> Paragraphs => m_Paragraphs;
 
         /// <summary>The Byte array its state is an element of: its category's.</summary>
@@ -45,6 +45,9 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>Which element of <see cref="Array" /> holds its state.</summary>
         internal ushort Element => m_Element;
+
+        /// <summary>The first state the entry is listed in, which makes it known.</summary>
+        public byte ListedFrom => m_ListedFrom;
 
         /// <summary>Whether the entry is listed while it is in this state; never at 0, while it is unknown.</summary>
         public bool IsListed(byte state) => state >= m_ListedFrom;

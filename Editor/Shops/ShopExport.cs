@@ -147,7 +147,7 @@ namespace RPGFramework.Core.Editor
             {
                 problems.Add($"{shop.Name} sells {ware.Label}, where the project has no goods called {ware.Source}");
             }
-            else if (!Holds(source.Names, ware.Name))
+            else if (!DatabaseExport.Holds(source.Names, ware.Name))
             {
                 problems.Add($"{shop.Name} sells {ware.Label}, which the project does not have");
             }
@@ -161,24 +161,7 @@ namespace RPGFramework.Core.Editor
                 problems.Add($"{shop.Name} sells {ware.Label} more than once");
             }
 
-            AddShownWhenProblems(problems, shop, ware, bools);
-        }
-
-        private static void AddShownWhenProblems(List<string> problems, ShopEntry shop, ShopWareEntry ware, IReadOnlyList<string> bools)
-        {
-            IReadOnlyList<string> shownWhen = ware.ShownWhen;
-
-            for (int i = 0; i < shownWhen.Count; i++)
-            {
-                if (string.IsNullOrEmpty(shownWhen[i]))
-                {
-                    problems.Add($"{shop.Name}'s {ware.Label} is shown when nothing holds, a row of its Shown When left at None");
-                }
-                else if (!Holds(bools, shownWhen[i]))
-                {
-                    problems.Add($"{shop.Name}'s {ware.Label} is shown when {shownWhen[i]} holds, which is not a single Bool of the variable map outside Temp");
-                }
-            }
+            DatabaseExport.AddShownWhenProblems(problems, $"{shop.Name}'s {ware.Label}", ware.ShownWhen, bools);
         }
 
         private static void WriteWares(BinaryWriter writer, IReadOnlyList<ShopWareEntry> wares)
@@ -187,16 +170,9 @@ namespace RPGFramework.Core.Editor
 
             for (int i = 0; i < wares.Count; i++)
             {
-                IReadOnlyList<string> shownWhen = wares[i].ShownWhen;
-
                 writer.Write(Fnv1a64.Hash(wares[i].Source));
                 writer.Write(Fnv1a64.Hash(wares[i].Name));
-                writer.Write((ushort)shownWhen.Count);
-
-                for (int j = 0; j < shownWhen.Count; j++)
-                {
-                    writer.Write(shownWhen[j]);
-                }
+                DatabaseExport.WriteShownWhen(writer, wares[i].ShownWhen);
             }
         }
 
@@ -211,19 +187,6 @@ namespace RPGFramework.Core.Editor
             }
 
             return null;
-        }
-
-        private static bool Holds(IReadOnlyList<string> names, string name)
-        {
-            for (int i = 0; i < names.Count; i++)
-            {
-                if (names[i] == name)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private static int IndexOfShop(IReadOnlyList<ShopEntry> shops, string name)

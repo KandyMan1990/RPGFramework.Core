@@ -157,11 +157,11 @@ namespace RPGFramework.Core.Tests.Codex
         }
 
         [Test]
-        public void ThenAParagraphWithNoTextIsRefused()
+        public void ThenAParagraphWithNothingInItIsRefused()
         {
             CodexAuthoring.AddParagraph(m_Asset, CodexAuthoring.ARRIVAL, string.Empty, 0, 0);
 
-            Assert.That(Problems(), Is.EqualTo(new[] { "Arrival's paragraph 2 has no text" }));
+            Assert.That(Problems(), Is.EqualTo(new[] { "Arrival's paragraph 2 has nothing to show: no text, no picture and no entry it leads to" }));
         }
 
         [Test]

@@ -22,5 +22,17 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>The entry's picture, made the first time it is asked for; null for an entry with none, or one the codex does not have.</summary>
         Sprite GetPicture(ulong entry);
+
+        /// <summary>
+        /// The picture a paragraph shows above its text, made the first time it is asked for; null for one with none. As
+        /// large as a page, so whatever shows an entry lets go of them with <see cref="ReleasePictures" /> once it is left.
+        /// </summary>
+        Sprite GetPicture(CodexParagraph paragraph);
+
+        /// <summary>
+        /// Destroys the pictures made for an entry's paragraphs, which are made again if they are next asked for. Called
+        /// before the next entry's are asked for, as two entries' paragraphs may show the same one.
+        /// </summary>
+        void ReleasePictures(CodexEntryDefinition entry);
     }
 }

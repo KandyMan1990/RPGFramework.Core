@@ -33,7 +33,7 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>What stops the codex being exported; empty when nothing does.</summary>
         /// <param name="database">The codex.</param>
-        /// <param name="map">The map its categories' arrays are in; null for a project with none.</param>
+        /// <param name="map">The map its categories' arrays, and what its paragraphs are shown for, are in; null for a project with none.</param>
         internal static string[] Problems(CodexDatabaseAsset database, IVariableMap map, ISheetTexts texts)
         {
             List<string> problems = new List<string>();
@@ -41,7 +41,8 @@ namespace RPGFramework.Core.Editor
             IReadOnlyList<CodexCategoryEntry> categories = database.Categories;
             IReadOnlyList<CodexEntry>         entries    = database.Entries;
 
-            int[] counts = new int[categories.Count];
+            int[]    counts = new int[categories.Count];
+            string[] bools  = map == null ? Array.Empty<string>() : VariableNames.Of(map, VariableWidth.Bool, false);
 
             for (int i = 0; i < categories.Count; i++)
             {
@@ -50,22 +51,23 @@ namespace RPGFramework.Core.Editor
 
             for (int i = 0; i < entries.Count; i++)
             {
-                AddEntryProblems(problems, categories, counts, entries, i, texts);
+                AddEntryProblems(problems, categories, counts, entries, i, bools, texts);
             }
 
             return problems.ToArray();
         }
 
         /// <summary>
-        /// Everything the file holds but the pictures' pixels: the sheets, the categories, where each picture came from,
-        /// and the entries. Two files with the same description were written from the same codex and pictures.
+        /// Everything the file holds but the pictures' pixels: the sheets, the categories, where each entry's picture and
+        /// each of the paragraphs' came from, and the entries. Two files with the same description were written from the
+        /// same codex and pictures.
         /// </summary>
         internal static byte[] Describe(CodexDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
             return Describe(database.Categories, database.Entries, icons, texts);
         }
 
-        /// <summary>The file a player reads: the description, then each entry's picture.</summary>
+        /// <summary>The file a player reads: the description, then each entry's picture and each of the paragraphs'.</summary>
         internal static byte[] Write(CodexDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
             return Write(database.Categories, database.Entries, icons, texts);
@@ -82,6 +84,8 @@ namespace RPGFramework.Core.Editor
 
         private static byte[] Describe(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, IIconEncoder icons, ISheetTexts texts)
         {
+            Sprite[] paragraphPictures = ParagraphPictures(entries);
+
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
@@ -89,11 +93,14 @@ namespace RPGFramework.Core.Editor
             WriteCategories(writer, categories);
             DatabaseExport.WriteIcons(writer, EntryNames(entries), Pictures(entries), icons);
 
+            // A paragraph names its picture by its place, so these have no names.
+            DatabaseExport.WriteIcons(writer, new ulong[paragraphPictures.Length], paragraphPictures, icons);
+
             writer.Write(entries.Count);
 
             for (int i = 0; i < entries.Count; i++)
             {
-                WriteEntry(writer, entries[i]);
+                WriteEntry(writer, entries, i, paragraphPictures);
             }
 
             writer.Flush();
@@ -110,6 +117,7 @@ namespace RPGFramework.Core.Editor
 
             DatabaseExport.WriteHeader(writer, CodexFile.VERSION, description);
             DatabaseExport.WriteIconImages(writer, Pictures(entries), icons);
+            DatabaseExport.WriteIconImages(writer, ParagraphPictures(entries), icons);
 
             writer.Flush();
 
@@ -251,7 +259,8 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        private static void AddEntryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int[] counts, IReadOnlyList<CodexEntry> entries, int index, ISheetTexts texts)
+        private static void AddEntryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int[] counts, IReadOnlyList<CodexEntry> entries, int index,
+                                             IReadOnlyList<string> bools, ISheetTexts texts)
         {
             CodexEntry entry = entries[index];
             string     name  = entry.Name;
@@ -259,6 +268,11 @@ namespace RPGFramework.Core.Editor
             if (!DatabaseExport.AddNameProblem(problems, "Entry", "Entries", name, index, IndexOfEntry(entries, name)))
             {
                 return;
+            }
+
+            if (IndexOfCategory(categories, name) >= 0)
+            {
+                problems.Add($"{name} is the name of both an entry and a category, where opening the codex at {name} could mean either");
             }
 
             AddPlaceProblems(problems, categories, counts, entries, index);
@@ -275,24 +289,42 @@ namespace RPGFramework.Core.Editor
 
             DatabaseExport.AddKeyProblem(problems, name, "title key", entry.TitleKey, texts);
 
-            IReadOnlyList<CodexParagraphEntry> paragraphs = entry.Paragraphs;
-
-            for (int i = 0; i < paragraphs.Count; i++)
+            for (int i = 0; i < entry.Paragraphs.Count; i++)
             {
-                CodexParagraphEntry paragraph = paragraphs[i];
-
-                if (string.IsNullOrEmpty(paragraph.TextKey))
-                {
-                    problems.Add($"{name}'s paragraph {i + 1} has no text");
-                }
-
-                DatabaseExport.AddMarkupKeyProblem(problems, name, $"paragraph {i + 1}'s key", paragraph.TextKey, texts);
-
-                if (paragraph.From > paragraph.To)
-                {
-                    problems.Add($"{name}'s paragraph {i + 1} shows from state {paragraph.From} to {paragraph.To}, which is none");
-                }
+                AddParagraphProblems(problems, entries, entry, i, bools, texts);
             }
+        }
+
+        // A link's own text may be left out, as it then shows the title every entry must have.
+        private static void AddParagraphProblems(List<string> problems, IReadOnlyList<CodexEntry> entries, CodexEntry entry, int index, IReadOnlyList<string> bools,
+                                                 ISheetTexts texts)
+        {
+            CodexParagraphEntry paragraph = entry.Paragraphs[index];
+            string              label     = $"{entry.Name}'s paragraph {index + 1}";
+            bool                leads     = !string.IsNullOrEmpty(paragraph.LeadsTo);
+
+            if (string.IsNullOrEmpty(paragraph.TextKey) && !leads && paragraph.Picture == null)
+            {
+                problems.Add($"{label} has nothing to show: no text, no picture and no entry it leads to");
+            }
+
+            DatabaseExport.AddMarkupKeyProblem(problems, entry.Name, $"paragraph {index + 1}'s key", paragraph.TextKey, texts);
+
+            if (paragraph.LeadsTo == entry.Name)
+            {
+                problems.Add($"{label} leads to {entry.Name} itself");
+            }
+            else if (leads && IndexOfEntry(entries, paragraph.LeadsTo) < 0)
+            {
+                problems.Add($"{label} leads to '{paragraph.LeadsTo}', which is not an entry of the codex");
+            }
+
+            if (paragraph.From > paragraph.To)
+            {
+                problems.Add($"{label} shows from state {paragraph.From} to {paragraph.To}, which is none");
+            }
+
+            DatabaseExport.AddShownWhenProblems(problems, label, paragraph.ShownWhen, bools);
         }
 
         // Each entry's category, and the element of its array it keeps its state in, which no other entry may share.
@@ -412,8 +444,9 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        private static void WriteEntry(BinaryWriter writer, CodexEntry entry)
+        private static void WriteEntry(BinaryWriter writer, IReadOnlyList<CodexEntry> entries, int index, Sprite[] paragraphPictures)
         {
+            CodexEntry                         entry      = entries[index];
             IReadOnlyList<CodexParagraphEntry> paragraphs = entry.Paragraphs;
 
             writer.Write(DatabaseExport.HashOrNone(entry.Name));
@@ -425,10 +458,28 @@ namespace RPGFramework.Core.Editor
 
             for (int i = 0; i < paragraphs.Count; i++)
             {
-                writer.Write(DatabaseExport.HashOrNone(paragraphs[i].TextKey));
-                writer.Write((byte)paragraphs[i].From);
-                writer.Write((byte)paragraphs[i].To);
+                CodexParagraphEntry paragraph = paragraphs[i];
+
+                writer.Write(DatabaseExport.HashOrNone(TextKeyOf(entries, paragraph)));
+                writer.Write(DatabaseExport.HashOrNone(paragraph.LeadsTo));
+                writer.Write(paragraph.Picture == null ? CodexParagraph.NO_PICTURE : (ushort)Array.IndexOf(paragraphPictures, paragraph.Picture));
+                writer.Write((byte)paragraph.From);
+                writer.Write((byte)paragraph.To);
+                DatabaseExport.WriteShownWhen(writer, paragraph.ShownWhen);
             }
+        }
+
+        // Its own, or for a link with none the title of the entry it leads to.
+        private static string TextKeyOf(IReadOnlyList<CodexEntry> entries, CodexParagraphEntry paragraph)
+        {
+            if (!string.IsNullOrEmpty(paragraph.TextKey) || string.IsNullOrEmpty(paragraph.LeadsTo))
+            {
+                return paragraph.TextKey;
+            }
+
+            int target = IndexOfEntry(entries, paragraph.LeadsTo);
+
+            return target < 0 ? null : entries[target].TitleKey;
         }
 
         private static ulong[] EntryNames(IReadOnlyList<CodexEntry> entries)
@@ -453,6 +504,29 @@ namespace RPGFramework.Core.Editor
             }
 
             return pictures;
+        }
+
+        // Each picture any paragraph shows, once however many show it.
+        private static Sprite[] ParagraphPictures(IReadOnlyList<CodexEntry> entries)
+        {
+            List<Sprite> pictures = new List<Sprite>();
+
+            for (int i = 0; i < entries.Count; i++)
+            {
+                IReadOnlyList<CodexParagraphEntry> paragraphs = entries[i].Paragraphs;
+
+                for (int j = 0; j < paragraphs.Count; j++)
+                {
+                    Sprite picture = paragraphs[j].Picture;
+
+                    if (picture != null && !pictures.Contains(picture))
+                    {
+                        pictures.Add(picture);
+                    }
+                }
+            }
+
+            return pictures.ToArray();
         }
     }
 }
