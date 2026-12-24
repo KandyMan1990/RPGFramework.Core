@@ -204,6 +204,8 @@ namespace RPGFramework.Core
 
         private static void InstallCoreBindings(ICoreModule core, IDIContainer container)
         {
+            IStreamingAssetLoader streamingAssets = PlatformStreamingAssets();
+
             container.BindSingletonFromInstance<ICoreModule>(core);
 
             container.BindInterfacesToSelfSingletonIfNotRegistered<InputRouter>();
@@ -247,22 +249,23 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IVibrationService, VibrationService>();
             container.BindSingletonIfNotRegistered<ISettingsStore, SettingsStore>();
 
-            container.BindSingletonFromInstanceIfNotRegistered<IItemDatabaseLoader>(new ItemDatabaseLoader(PlatformStreamingAssets(), ItemFile.Location));
+            container.BindSingletonFromInstanceIfNotRegistered<IStreamingAssetLoader>(streamingAssets);
+            container.BindSingletonFromInstanceIfNotRegistered<IItemDatabaseLoader>(new ItemDatabaseLoader(streamingAssets, ItemFile.Location));
             container.BindSingletonIfNotRegistered<IItemEffectDatabase, NullItemEffectDatabase>();
             container.BindSingletonIfNotRegistered<IItemUseService, ItemUseService>();
-            container.BindSingletonFromInstanceIfNotRegistered<ISpellDatabaseLoader>(new SpellDatabaseLoader(PlatformStreamingAssets(), SpellFile.Location));
+            container.BindSingletonFromInstanceIfNotRegistered<ISpellDatabaseLoader>(new SpellDatabaseLoader(streamingAssets, SpellFile.Location));
             container.BindSingletonIfNotRegistered<ISpellProvider, NullSpellProvider>();
             container.BindSingletonIfNotRegistered<ISpellEffectDatabase, NullSpellEffectDatabase>();
             container.BindSingletonIfNotRegistered<ISpellCastService, SpellCastService>();
-            container.BindSingletonFromInstanceIfNotRegistered<IEquipmentDatabaseLoader>(new EquipmentDatabaseLoader(PlatformStreamingAssets(), EquipmentFile.Location));
+            container.BindSingletonFromInstanceIfNotRegistered<IEquipmentDatabaseLoader>(new EquipmentDatabaseLoader(streamingAssets, EquipmentFile.Location));
             container.BindSingletonIfNotRegistered<IEquipmentProvider, NullEquipmentProvider>();
             container.BindSingletonIfNotRegistered<IEquipService, EquipService>();
             container.BindSingletonIfNotRegistered<IEquipmentOptimiser, EquipmentOptimiser>();
-            container.BindSingletonFromInstanceIfNotRegistered<IShopDatabaseLoader>(new ShopDatabaseLoader(PlatformStreamingAssets(), ShopFile.Location));
+            container.BindSingletonFromInstanceIfNotRegistered<IShopDatabaseLoader>(new ShopDatabaseLoader(streamingAssets, ShopFile.Location));
             container.BindSingletonIfNotRegistered<IGoodsProviderDatabase, NullGoodsProviderDatabase>();
             container.BindSingletonIfNotRegistered<IShopProvider, NullShopProvider>();
             container.BindSingletonIfNotRegistered<IShopService, ShopService>();
-            container.BindSingletonFromInstanceIfNotRegistered<ICodexDatabaseLoader>(new CodexDatabaseLoader(PlatformStreamingAssets(), CodexFile.Location));
+            container.BindSingletonFromInstanceIfNotRegistered<ICodexDatabaseLoader>(new CodexDatabaseLoader(streamingAssets, CodexFile.Location));
             container.BindSingletonIfNotRegistered<ICodexStateStore, CodexStateStore>();
         }
 

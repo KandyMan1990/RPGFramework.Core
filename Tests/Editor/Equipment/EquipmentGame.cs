@@ -89,7 +89,7 @@ namespace RPGFramework.Core.Tests.Equipment
             m_Database  = CreateDatabase();
 
             IPartyStore      party = new PartyStore(memory, map);
-            ISaveDataService saves = new SaveDataService(memory, memory, map, new FakeSaveStorage());
+            ISaveDataService saves = new SaveDataService(memory, memory, map, new FakeSaveStorage(), null);
 
             m_Service   = new EquipService(m_Equipment, m_Inventory, party, m_Provider, saves, memory);
             m_Optimiser = new EquipmentOptimiser(m_Service, m_Equipment, m_Inventory, m_Provider, memory);

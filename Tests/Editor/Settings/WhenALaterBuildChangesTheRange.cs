@@ -33,7 +33,7 @@ namespace RPGFramework.Core.Tests.Settings
 
             TestSettings.Launch(next, storage, out IMemoryService memory);
 
-            ISaveDataService saves = new SaveDataService((IMemoryBankAccess)memory, memory, next, storage);
+            ISaveDataService saves = new SaveDataService((IMemoryBankAccess)memory, memory, next, storage, null);
 
             saves.BeginSave(SaveFiles.FILE_NAME);
 

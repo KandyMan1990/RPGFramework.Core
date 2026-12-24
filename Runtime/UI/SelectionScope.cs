@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine.UIElements;
 
@@ -14,6 +15,14 @@ namespace RPGFramework.Core.UI
     public sealed class SelectionScope
     {
         internal const string SELECTABLE_CLASS = "rpg-selectable";
+
+        private static readonly NavigationMoveEvent.Direction[] m_Directions =
+        {
+            NavigationMoveEvent.Direction.Up,
+            NavigationMoveEvent.Direction.Down,
+            NavigationMoveEvent.Direction.Left,
+            NavigationMoveEvent.Direction.Right
+        };
 
         /// <summary>
         /// The player moved the cursor to another element, by a direction or the pointer. Focus the code sets is not a
@@ -116,6 +125,69 @@ namespace RPGFramework.Core.UI
         public void RegisterChosen(VisualElement element, Action chosen)
         {
             Add(element).Chosen += chosen;
+        }
+
+        /// <summary>
+        /// Names <paramref name="element" /> by the hash of what it shows — an item, a character — for
+        /// <see cref="TryFindStep" /> to look for; zero for nothing. A row that comes to show something else is named again.
+        /// </summary>
+        public void SetName(VisualElement element, ulong name)
+        {
+            Add(element).Name = name;
+        }
+
+        /// <summary>
+        /// The next press on the shortest way from where the cursor is to the nearest element named
+        /// <paramref name="name" />, by the neighbours a press moves it between; none where it is on one already. False where
+        /// no presses lead to one.
+        /// </summary>
+        public bool TryFindStep(ulong name, out NavigationMoveEvent.Direction direction)
+        {
+            VisualElement start = FindSelectable(m_Root.focusController?.focusedElement as VisualElement, out _);
+
+            direction = NavigationMoveEvent.Direction.None;
+
+            if (start == null)
+            {
+                return false;
+            }
+
+            // The first press on the way to each element found so far, in the order they were found, so the nearest first.
+            Dictionary<VisualElement, NavigationMoveEvent.Direction> firstPresses = new Dictionary<VisualElement, NavigationMoveEvent.Direction>();
+            Queue<VisualElement>                                     found        = new Queue<VisualElement>();
+
+            firstPresses.Add(start, direction);
+            found.Enqueue(start);
+
+            while (found.Count > 0)
+            {
+                VisualElement element = found.Dequeue();
+
+                if (!m_Selectables.TryGetValue(element, out Selectable selectable))
+                {
+                    continue;
+                }
+
+                if (selectable.Name == name)
+                {
+                    direction = firstPresses[element];
+
+                    return true;
+                }
+
+                for (int i = 0; i < m_Directions.Length; i++)
+                {
+                    VisualElement neighbour = Neighbour(selectable, m_Directions[i]);
+
+                    if (neighbour != null && neighbour.focusable && !firstPresses.ContainsKey(neighbour))
+                    {
+                        firstPresses.Add(neighbour, element == start ? m_Directions[i] : firstPresses[element]);
+                        found.Enqueue(neighbour);
+                    }
+                }
+            }
+
+            return false;
         }
 
         private Selectable Add(VisualElement element)
@@ -245,7 +317,10 @@ namespace RPGFramework.Core.UI
             return next >= 0 && next != index ? elements[next] : null;
         }
 
-        /// <summary>An element the scope links: where each direction takes the cursor from it, and what choosing it does.</summary>
+        /// <summary>
+        /// An element the scope links: where each direction takes the cursor from it, what choosing it does, and the name a way
+        /// to it is looked for by.
+        /// </summary>
         private sealed class Selectable
         {
             internal VisualElement Up    { get; set; }
@@ -254,6 +329,8 @@ namespace RPGFramework.Core.UI
             internal VisualElement Right { get; set; }
 
             internal Action Chosen { get; set; }
+
+            internal ulong Name { get; set; }
         }
     }
 }

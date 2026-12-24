@@ -7,11 +7,13 @@ namespace RPGFramework.Core.Tests.Tooling
     /// <summary>Sheets holding every key, no text of theirs having a command, for a test whose text is not what it checks.</summary>
     internal sealed class EveryKey : ISheetTexts
     {
-        bool ISheetTexts.Holds(string key) => true;
+        bool IMenuTextValidator.Holds(string key) => true;
 
         string[] ISheetTexts.DescriptionProblems(string key, bool hasFirst, bool hasSecond) => Array.Empty<string>();
 
         string[] IMenuTextValidator.Problems(string key) => Array.Empty<string>();
+
+        string[] IMenuTextValidator.MessageProblems(string key) => Array.Empty<string>();
 
         string[] IMenuTextValidator.PlainProblems(string key) => Array.Empty<string>();
 

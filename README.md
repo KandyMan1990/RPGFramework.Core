@@ -782,12 +782,29 @@ of your own, and `TryGetPlace` gives where an entry keeps its state, as `CodexBe
   name as scripts write it: `Money`, `Items[3]`, `Roster[0].Level`. `PreviewPlaythrough` reads the game in progress
   the same way, as a save made now would hold it, so a menu shows the playthrough's values as a save slot shows a
   save's. `ReadChosenName` takes a character and gives the name the player chose for them, null for none.
+- **Playing on another save for a while:** `IPlaythroughAsideService` puts the playthrough aside, its Persistent and
+  Session variables, and begins a save file's bytes in its place; `PutBack` returns it as it was. The play time and the
+  countdown are held between, the player's settings stay their own, and no file is written.
 - **Files are checksummed and written safely**: a write that is cut short leaves the previous file whole.
 - **A save records its layout**, so it still loads after the variable map has changed: a variable added since takes its
   default, a renamed or moved one keeps its value, and a deleted one is dropped.
 - **A save that can't be loaded says why**: it is damaged, or was made by a newer version of the game.
 - **Saves and settings are files** in the player's data folder, written through `System.IO`, so consoles, which save
   through their own platform services, aren't supported yet.
+
+### Scenarios
+
+**A scenario is a made-up save, kept as an asset** (Create > RPG Framework > Core > Scenario): the values it sets apart from
+the Variable Map's defaults, every other persistent variable starting as a new game does. The debug room starts a playthrough
+from one, and a tutorial of RPGFramework.Menu's plays on one.
+
+- **Its inspector lists the map's persistent variables** in their own types, arrays and records opened out, with the
+  Variable Map's own pickers: a field by name, a spawn point from that field's, a character by name for a roster record's.
+- **It keeps only what differs from the map**, shown in bold, each with a reset, and by the variables' ids, so renaming or
+  moving one keeps its value. The Variable Map's Delete lists the scenarios setting a variable.
+- **For a tool of your own**, `IScenarioLibrary` (`new ScenarioLibrary()`), in Core's editor assembly, lists them by name,
+  gives one as the save file it makes, and makes one from a save.
+- **`IStreamingAssetLoader`** reads such a file, or any other in StreamingAssets, at run time, on every platform. Core binds it.
 
 ## Settings
 
@@ -849,7 +866,10 @@ them, since they belong to whoever is playing, not to a playthrough:
   pointer alike, and a direction with none goes to the element, as a slider's row wants. `RegisterChosen` says what
   choosing one does — a click on it or anything inside it, or a submit while it has focus. While its input is off
   nothing in it reacts at all. It plays no sound: it raises `Moved` when the player moves the cursor, for your logic to
-  play the cursor sound — focus your code sets is not a move.
+  play the cursor sound — focus your code sets is not a move. **An element can have a name**, given with `SetName` as the
+  hash of what it shows, an item or a character, and given again as a row comes to show something else. `TryFindStep`
+  then says which direction to press next to reach the nearest element of a name: none on it already, and false where no
+  presses lead to one.
 - **The cursor is drawn by USS.** Every element a scope links gets the class `rpg-selectable`: room at its left, and
   the hand drawn there while it has focus (`.rpg-selectable:focus` in `UIShared.uss`). Restyle both in your own
   stylesheet — another image, size or place — and every cursor in the game follows. **`rpg-greyed`** is a choice not
@@ -1099,6 +1119,7 @@ Unity's Undo. Each package brings its own tabs, so you see those of the packages
 | Equipment | the Equipment Database | Core |
 | Shops | the Shop Database | Core |
 | Codex | the Codex Database | Core |
+| Tutorials | the Tutorial Database | Menu |
 | Enemies | the Enemy Database | Battle |
 | Enemy Groups | the Enemy Group Database | Battle |
 | Encounters | the Encounter Database (Battle), then the Encounter Config (Field) | Battle, Field |
@@ -1116,7 +1137,7 @@ picker above the inspector chooses which to show. An asset is found by its type 
 or a sample's, is still the project's. The window opens on the tab it was last on.
 
 **A database lists its entries master–detail** — the Item, Spell, Equipment, Shop, Codex and Character Databases, the Dialogue
-Text Styles, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the
+Text Styles, Menu's Tutorial Database, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the
 search field above them, and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and
 **Paste** are on the toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves
 its entry while nothing is searched for. A name is an entry's identity, so Add, Duplicate and Paste give a free one, a
@@ -1211,7 +1232,8 @@ internal sealed class CardDatabaseEditor : UnityEditor.Editor
 ```
 
 The arguments are the array of entries, each entry's name, what Add names a new one, and what else names an entry,
-given its name, for Delete's question to list — null where nothing does.
+given its name, for Delete's question to list — null where nothing does. A sixth, of the entry's name too, gives what
+the chosen entry shows below its fields, such as a button that tries it in the game.
 
 **A list of assets of your own** goes through `CreateForAssets`, given the array, the asset within each element (empty
 where the element is the asset) and an `IListedAssetFactory`, which says what Add makes:
@@ -1271,7 +1293,7 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 | Tab | What its export writes |
 | --- | --- |
 | Text | the `.locbin` files, the manifest and any keys classes, from the master's last Pull (Generate files) |
-| Items, Spells, Equipment, Shops | the database's file in `StreamingAssets` |
+| Items, Spells, Equipment, Shops, Codex, Tutorials | the database's file in `StreamingAssets` |
 | Music, Sound Effects | a bundle per song or sound, once the project reads them from bundles: build them first with the provider's Build bundles |
 | Battle Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
 | Fields | `FieldDatabase.cs` and a bundle per field, its scripts compiled into it |
@@ -1341,12 +1363,21 @@ root.Add(exports.Create(serializedObject, new CardRulesExport(), "The file holds
 
 It looks again a moment after the asset changes, and asks for a compile when the export wrote a script.
 
+**An export of one asset to one file**, as the framework's databases are, is made by `IDatabaseFileExportFactory`, given what
+finds its problems and what writes its bytes. It finds the project's one asset of the type, says so where there are several,
+and writes only what changed, so each member of your `IGameDataExport` passes on to it:
+
+```csharp
+IDatabaseFileExportFactory files = new DatabaseFileExportFactory();
+IDatabaseFileExport        cards = files.Create<CardDatabase>("Card Database", "Cards.bin", FindProblems, Write);
+```
+
 ### A player build
 
 **Every player build runs the exports first**, before it starts, in Export All's order, so nothing it ships is stale:
 
 - **What is data is written again for the build's platform**, each file only where it has changed: the item, spell,
-  equipment and shop files, the text's `.locbin` files and manifest, and the music, sound, arena and field bundles, the
+  equipment, shop, codex and tutorial files, the text's `.locbin` files and manifest, and the music, sound, arena and field bundles, the
   fields' scripts compiled against the variable map and the opcodes as they are.
 - **What is code is compared**, as a build cannot compile a script it writes: `BattleArenaDatabase.cs`,
   `FieldDatabase.cs` and a sheet's keys class. **One that would change refuses the build**: Export All, let it compile,

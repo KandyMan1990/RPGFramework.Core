@@ -34,14 +34,16 @@ namespace RPGFramework.Core.Editor.Dialogue
 
         private DialogueMarkupValidator Markup => m_Markup ??= new DialogueMarkupValidator();
 
-        bool ISheetTexts.Holds(string key) => Keys.Contains(key);
+        bool IMenuTextValidator.Holds(string key) => Keys.Contains(key);
 
         string[] ISheetTexts.DescriptionProblems(string key, bool hasFirst, bool hasSecond)
         {
-            return ProblemsOf(key, new long?[] { hasFirst ? 0 : (long?)null, hasSecond ? 0 : (long?)null });
+            return ProblemsOf(key, new long?[] { hasFirst ? 0 : (long?)null, hasSecond ? 0 : (long?)null }, false);
         }
 
-        string[] IMenuTextValidator.Problems(string key) => ProblemsOf(key, null);
+        string[] IMenuTextValidator.Problems(string key) => ProblemsOf(key, null, false);
+
+        string[] IMenuTextValidator.MessageProblems(string key) => ProblemsOf(key, null, true);
 
         string[] IMenuTextValidator.PlainProblems(string key)
         {
@@ -81,7 +83,7 @@ namespace RPGFramework.Core.Editor.Dialogue
             return shown.ToArray();
         }
 
-        private string[] ProblemsOf(string key, IReadOnlyList<long?> amounts)
+        private string[] ProblemsOf(string key, IReadOnlyList<long?> amounts, bool isMessage)
         {
             List<string> problems = new List<string>();
 
@@ -94,7 +96,7 @@ namespace RPGFramework.Core.Editor.Dialogue
                     continue;
                 }
 
-                string[] found = Markup.ValidateMenuText(text, language, amounts);
+                string[] found = isMessage ? ProblemsOfMessage(text, language) : Markup.ValidateMenuText(text, language, amounts);
 
                 for (int j = 0; j < found.Length; j++)
                 {
@@ -105,6 +107,13 @@ namespace RPGFramework.Core.Editor.Dialogue
             }
 
             return problems.ToArray();
+        }
+
+        private string[] ProblemsOfMessage(string text, string language)
+        {
+            IDialogueMarkupValidator markup = Markup;
+
+            return markup.ValidateMessage(text, language);
         }
 
         // What a text puts in is shown as written, so a command of its own would be too.

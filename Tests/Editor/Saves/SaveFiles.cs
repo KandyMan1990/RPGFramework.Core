@@ -18,7 +18,7 @@ namespace RPGFramework.Core.Tests.Saves
 
             memory = service;
 
-            ISaveDataService saves = new SaveDataService(service, service, map, storage);
+            ISaveDataService saves = new SaveDataService(service, service, map, storage, null);
 
             return saves;
         }

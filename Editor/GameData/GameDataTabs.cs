@@ -109,5 +109,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>The order of the Codex tab's first section.</summary>
         public const int CODEX_ORDER = 1700;
+
+        /// <summary>The tutorials that play the menus by themselves.</summary>
+        public const string TUTORIALS = "Tutorials";
+
+        /// <summary>The order of the Tutorials tab's first section.</summary>
+        public const int TUTORIALS_ORDER = 1800;
     }
 }

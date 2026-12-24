@@ -25,6 +25,8 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         Task ILocalisationService.LoadNewLocalisationDataAsync(string[] sheetNames) => throw new NotSupportedException();
 
+        bool ILocalisationService.IsLoaded(string sheetName) => throw new NotSupportedException();
+
         void ILocalisationService.UnloadLocalisationData(string sheetName) => throw new NotSupportedException();
 
         void ILocalisationService.UnloadLocalisationData(string[] sheetNames) => throw new NotSupportedException();

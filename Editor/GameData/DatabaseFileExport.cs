@@ -8,7 +8,7 @@ namespace RPGFramework.Core.Editor
     /// The project's one database of a type, exported to the file a player reads. A project with none has nothing to
     /// export; one with several cannot say which to write.
     /// </summary>
-    internal sealed class DatabaseFileExport<T> where T : ScriptableObject
+    internal sealed class DatabaseFileExport<T> : IDatabaseFileExport where T : ScriptableObject
     {
         private readonly string           m_Title;
         private readonly string           m_FilePath;
@@ -25,27 +25,26 @@ namespace RPGFramework.Core.Editor
             m_Export       = export;
         }
 
-        internal string[] Problems
+        string[] IDatabaseFileExport.Problems => FindProblems();
+
+        private string[] FindProblems()
         {
-            get
+            string[] paths = DatabaseExport.ProjectDatabasePaths<T>();
+
+            if (paths.Length == 0)
             {
-                string[] paths = DatabaseExport.ProjectDatabasePaths<T>();
-
-                if (paths.Length == 0)
-                {
-                    return Array.Empty<string>();
-                }
-
-                if (paths.Length > 1)
-                {
-                    return new[] { $"{paths.Length} {m_Title}s in the project ({string.Join(", ", paths)}), where a game has one, which its export writes to {m_FilePath}" };
-                }
-
-                return m_FindProblems(AssetDatabase.LoadAssetAtPath<T>(paths[0]));
+                return Array.Empty<string>();
             }
+
+            if (paths.Length > 1)
+            {
+                return new[] { $"{paths.Length} {m_Title}s in the project ({string.Join(", ", paths)}), where a game has one, which its export writes to {m_FilePath}" };
+            }
+
+            return m_FindProblems(AssetDatabase.LoadAssetAtPath<T>(paths[0]));
         }
 
-        internal bool IsExported
+        bool IDatabaseFileExport.IsExported
         {
             get
             {
@@ -60,7 +59,12 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        internal void Export()
+        void IDatabaseFileExport.Export()
+        {
+            Export();
+        }
+
+        private void Export()
         {
             string[] paths = DatabaseExport.ProjectDatabasePaths<T>();
 
@@ -70,11 +74,9 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        /// <summary>For a player build: the file written where it would change, the file being the same on every platform.</summary>
-        /// <returns>The problems that refuse the build; empty when nothing does.</returns>
-        internal string[] BuildForPlayer()
+        string[] IDatabaseFileExport.BuildForPlayer()
         {
-            string[] problems = Problems;
+            string[] problems = FindProblems();
 
             if (problems.Length > 0)
             {

@@ -6,8 +6,17 @@ namespace RPGFramework.Core.Editor.Dialogue
     /// </summary>
     public interface IMenuTextValidator
     {
+        /// <summary>Whether a sheet holds the key.</summary>
+        bool Holds(string key);
+
         /// <summary>What is wrong with a text a menu reads as marked up, each problem beginning with its language.</summary>
         string[] Problems(string key);
+
+        /// <summary>
+        /// What is wrong with a text a message window shows, as a tutorial's words are over a menu, each problem beginning with
+        /// its language.
+        /// </summary>
+        string[] MessageProblems(string key);
 
         /// <summary>What is wrong with a text shown as written, which a command in it would be too, braces and all.</summary>
         string[] PlainProblems(string key);

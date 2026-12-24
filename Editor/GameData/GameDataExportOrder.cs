@@ -25,6 +25,9 @@ namespace RPGFramework.Core.Editor
         /// <summary>The codex database's file.</summary>
         public const int CODEX = 600;
 
+        /// <summary>The tutorials' file, its checks reading every other database's.</summary>
+        public const int TUTORIALS = 650;
+
         /// <summary>The songs' bundles.</summary>
         public const int MUSIC = 700;
 

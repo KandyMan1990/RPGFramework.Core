@@ -19,6 +19,16 @@ namespace RPGFramework.Core.Editor
         /// <param name="namedBy">What names an entry elsewhere, given its name, for Delete's question to list; null where nothing does.</param>
         VisualElement Create(SerializedObject serializedObject, string entries, string nameField, string newName, Func<string, string[]> namedBy);
 
+        /// <summary>As the other, the chosen entry showing something of its own below its fields.</summary>
+        /// <param name="serializedObject">The database's, as its editor has it.</param>
+        /// <param name="entries">The array of entries, a field of the database, such as <c>m_Enemies</c>.</param>
+        /// <param name="nameField">Each entry's name, its identity, relative to the entry, such as <c>m_Name</c>.</param>
+        /// <param name="newName">What Add names an entry, such as NewEnemy, a number added while it is taken.</param>
+        /// <param name="namedBy">What names an entry elsewhere, given its name, for Delete's question to list; null where nothing does.</param>
+        /// <param name="more">What the chosen entry shows below its fields, given its name.</param>
+        VisualElement Create(SerializedObject serializedObject, string entries, string nameField, string newName, Func<string, string[]> namedBy,
+                             Func<string, VisualElement> more);
+
         /// <summary>
         /// The inspector of a list of assets, each named by its file: Add makes one through the factory, Duplicate copies
         /// the file, Remove takes it off the list and keeps it, and the chosen asset's own inspector shows beside the

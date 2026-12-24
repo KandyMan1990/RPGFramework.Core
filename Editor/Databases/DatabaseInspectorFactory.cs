@@ -10,6 +10,10 @@ namespace RPGFramework.Core.Editor
         VisualElement IDatabaseInspectorFactory.Create(SerializedObject serializedObject, string entries, string nameField, string newName, Func<string, string[]> namedBy)
             => DatabaseInspector.Create(serializedObject, entries, nameField, newName, namedBy);
 
+        VisualElement IDatabaseInspectorFactory.Create(SerializedObject serializedObject, string entries, string nameField, string newName, Func<string, string[]> namedBy,
+                                                       Func<string, VisualElement> more)
+            => DatabaseInspector.Create(serializedObject, entries, nameField, newName, namedBy, more);
+
         VisualElement IDatabaseInspectorFactory.CreateForAssets(SerializedObject serializedObject, string entries, string reference, IListedAssetFactory factory)
             => DatabaseInspector.CreateForAssets(serializedObject, entries, reference, factory);
     }

@@ -4,6 +4,7 @@ using System.Globalization;
 using RPGFramework.Core.Data;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
+using RPGFramework.Core.Store;
 
 namespace RPGFramework.Core.SaveData
 {
@@ -62,7 +63,7 @@ namespace RPGFramework.Core.SaveData
         Damaged
     }
 
-    internal sealed class SaveDataService : ISaveDataService
+    internal sealed class SaveDataService : ISaveDataService, IPlaythroughAsideService
 #if ENABLE_RPG_FRAMEWORK_DEBUG
         , IDebugSaveDataService
 #endif
@@ -82,22 +83,32 @@ namespace RPGFramework.Core.SaveData
         private readonly IMemoryService                 m_MemoryService;
         private readonly IVariableMap                   m_VariableMap;
         private readonly ISaveStorage                   m_SaveStorage;
+        private readonly IPlayTimeStore                 m_PlayTimeStore;
         private readonly BankFileFormat                 m_Format;
 
         private string m_CurrentFileName;
 
+        // The banks of a playthrough put aside; null while none is.
+        private byte[] m_AsidePersistent;
+        private byte[] m_AsideSession;
+
         public SaveDataService(IMemoryBankAccess memoryBankAccess,
                                IMemoryService    memoryService,
                                IVariableMap      variableMap,
-                               ISaveStorage      saveStorage)
+                               ISaveStorage      saveStorage,
+                               IPlayTimeStore    playTimeStore)
         {
             m_Sections         = new Dictionary<ulong, SectionBlob>();
             m_MemoryBankAccess = memoryBankAccess;
             m_MemoryService    = memoryService;
             m_VariableMap      = variableMap;
             m_SaveStorage      = saveStorage;
+            m_PlayTimeStore    = playTimeStore;
             m_Format           = new BankFileFormat(variableMap, MemoryBank.Persistent, memoryBankAccess.GetByteCount(MemoryBank.Persistent),
                                                     FrameworkSaveSections.PERSISTENT_MEMORY, FrameworkSaveSections.PERSISTENT_MEMORY_LAYOUT);
+            m_CurrentFileName  = null;
+            m_AsidePersistent  = null;
+            m_AsideSession     = null;
         }
 
         void ISaveDataService.BeginSave(string filename)
@@ -186,6 +197,31 @@ namespace RPGFramework.Core.SaveData
             }
 
             return filenames;
+        }
+
+        // The save's other sections are not the playthrough's, so are read and dropped. One that cannot be read plays on the
+        // map's defaults.
+        void IPlaythroughAsideService.PutAside(byte[] save)
+        {
+            m_Format.Read(save, new Dictionary<ulong, SectionBlob>(), out byte[] bank);
+
+            m_PlayTimeStore.PauseCounting();
+
+            m_AsidePersistent = m_MemoryBankAccess.Copy(MemoryBank.Persistent);
+            m_AsideSession    = m_MemoryBankAccess.Copy(MemoryBank.Session);
+
+            Restore(bank, false);
+        }
+
+        void IPlaythroughAsideService.PutBack()
+        {
+            m_MemoryBankAccess.Restore(MemoryBank.Persistent, m_AsidePersistent);
+            m_MemoryBankAccess.Restore(MemoryBank.Session, m_AsideSession);
+
+            m_AsidePersistent = null;
+            m_AsideSession    = null;
+
+            m_PlayTimeStore.ResumeCounting();
         }
 
 #if ENABLE_RPG_FRAMEWORK_DEBUG

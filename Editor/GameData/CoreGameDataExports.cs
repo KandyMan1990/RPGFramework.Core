@@ -88,7 +88,7 @@ namespace RPGFramework.Core.Editor
 
     internal sealed class ItemFileExport : IGameDataExport
     {
-        private readonly DatabaseFileExport<ItemDatabaseAsset> m_File;
+        private readonly IDatabaseFileExport m_File;
 
         public ItemFileExport()
         {
@@ -115,7 +115,7 @@ namespace RPGFramework.Core.Editor
 
     internal sealed class SpellFileExport : IGameDataExport
     {
-        private readonly DatabaseFileExport<SpellDatabaseAsset> m_File;
+        private readonly IDatabaseFileExport m_File;
 
         public SpellFileExport()
         {
@@ -142,7 +142,7 @@ namespace RPGFramework.Core.Editor
 
     internal sealed class EquipmentFileExport : IGameDataExport
     {
-        private readonly DatabaseFileExport<EquipmentDatabaseAsset> m_File;
+        private readonly IDatabaseFileExport m_File;
 
         public EquipmentFileExport()
         {
@@ -169,7 +169,7 @@ namespace RPGFramework.Core.Editor
 
     internal sealed class ShopFileExport : IGameDataExport
     {
-        private readonly DatabaseFileExport<ShopDatabaseAsset> m_File;
+        private readonly IDatabaseFileExport m_File;
 
         public ShopFileExport()
         {
@@ -196,7 +196,7 @@ namespace RPGFramework.Core.Editor
 
     internal sealed class CodexFileExport : IGameDataExport
     {
-        private readonly DatabaseFileExport<CodexDatabaseAsset> m_File;
+        private readonly IDatabaseFileExport m_File;
 
         public CodexFileExport()
         {
