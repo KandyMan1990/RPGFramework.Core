@@ -21,7 +21,7 @@ namespace RPGFramework.Core.Tests.Input.Prompts
 
             yield return m_Screen.WaitUntilBuilt();
 
-            m_Input = new InputTestFixture();
+            m_Input = new PlayModeInputFixture();
             m_Input.Setup();
 
             m_Pad = InputSystem.AddDevice<Gamepad>();

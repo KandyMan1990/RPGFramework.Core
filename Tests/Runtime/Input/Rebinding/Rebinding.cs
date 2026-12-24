@@ -43,7 +43,7 @@ namespace RPGFramework.Core.Tests.Input.Rebinding
             m_Context = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(null);
 
-            m_Input = new InputTestFixture();
+            m_Input = new PlayModeInputFixture();
             m_Input.Setup();
 
             Keyboard = InputSystem.AddDevice<Keyboard>();
