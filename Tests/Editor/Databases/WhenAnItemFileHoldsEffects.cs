@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEngine;
 
@@ -39,7 +40,7 @@ namespace RPGFramework.Core.Tests.Databases
             ItemAuthoring.SetItemNumber(m_Asset, TENT_ITEM, ItemEntry.FIRST_ARGUMENT, 5);
             ItemAuthoring.SetItemNumber(m_Asset, TENT_ITEM, ItemEntry.SECOND_ARGUMENT, 9);
 
-            byte[] file = ItemExport.Write(m_Asset, new FakeIconEncoder(1));
+            byte[] file = ItemExport.Write(m_Asset, new FakeIconEncoder(1), new EveryKey());
 
             m_Database = ItemFile.Read(file);
         }

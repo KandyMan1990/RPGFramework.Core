@@ -7,7 +7,7 @@ using UnityEngine;
 namespace RPGFramework.Core.Dialogue
 {
     /// <summary>
-    /// Turns a page of dialogue as a writer typed it into the text shown and what happens to it.<br /><br />
+    /// Turns a page of dialogue, or a menu's text, as a writer typed it into the text shown and what happens to it.<br /><br />
     /// Commands sit in curly braces. A command that takes a value is followed by a space and the value; a run
     /// of styled text is opened with the style's name and closed with a slash before it:
     /// <code>
@@ -19,7 +19,12 @@ namespace RPGFramework.Core.Dialogue
     /// <item><c>{Text k}</c> — the text of key k, such as <c>{Text Items/Potion}</c>.</item>
     /// <item><c>{Var n}</c> — message variable n, 0 to <see cref="MESSAGE_VARIABLE_COUNT" /> - 1, its thousands grouped as
     /// the language groups them; <c>{Var n plain}</c> its digits alone and <c>{Var n hex}</c> in hexadecimal.</item>
-    /// <item><c>{Plural n one|other}</c> — the word's form for message variable n, by the language's own rule.</item>
+    /// <item><c>{Var v}</c> — the variable map's whole number v, by the name the map lists it by, such as <c>{Var Money}</c>
+    /// or <c>{Var Roster[0].Level}</c>, shown as a message variable's is.</item>
+    /// <item><c>{Amount}</c> — in an item's or a spell's description, the first number its effect is given, and
+    /// <c>{Amount 2}</c> the second, shown as a variable's is: <c>{Amount plain}</c>.</item>
+    /// <item><c>{Plural n one|other}</c> — the word's form for a number, named as after <c>Var</c>, or <c>Amount</c>, by the
+    /// language's own rule.</item>
     /// <item><c>{Button a}</c> — the player's button for action a, such as <c>{Button Confirm}</c>: its icon, or its name.</item>
     /// <item><c>{Icon s}</c> — sprite s, from the Sprite Asset the button icons come from.</item>
     /// <item><c>{Name}…{/Name}</c> — a style declared in <see cref="DialogueTextStyles" />.</item>
@@ -32,6 +37,8 @@ namespace RPGFramework.Core.Dialogue
     /// <item><c>{Name a}</c> — a command of the game's own, an <see cref="IDialogueCommand" />.</item>
     /// <item><c>{{</c> — a literal brace.</item>
     /// </list>
+    /// A menu's text is shown whole, so <c>Wait</c>, <c>Speed</c>, <c>Instant</c> and <c>Mark</c> do nothing in it, and it has
+    /// neither pages nor message variables.<br /><br />
     /// The text produced carries no markup of any kind, so a character position in it is a character position on
     /// screen; colour, blinking, icons, speeds, pauses and marks are kept beside it by position. What a command puts in goes in
     /// after the markup is read, so nothing a player typed is ever taken for markup.
@@ -45,6 +52,7 @@ namespace RPGFramework.Core.Dialogue
         internal const string CHARACTER = "Character";
         internal const string MEMBER    = "Member";
         internal const string TEXT      = "Text";
+        internal const string AMOUNT    = "Amount";
         internal const string PLURAL    = "Plural";
         internal const string BUTTON    = "Button";
         internal const string ICON      = "Icon";
@@ -60,7 +68,7 @@ namespace RPGFramework.Core.Dialogue
         internal const string UNMARKED = "Unmarked";
 
 #if UNITY_EDITOR
-        private static readonly string[] m_Commands = { VAR, CHARACTER, MEMBER, TEXT, PLURAL, BUTTON, ICON, COLOUR, BLINK, WAIT, SPEED, INSTANT, MARK, NEW_PAGE };
+        private static readonly string[] m_Commands = { VAR, AMOUNT, CHARACTER, MEMBER, TEXT, PLURAL, BUTTON, ICON, COLOUR, BLINK, WAIT, SPEED, INSTANT, MARK, NEW_PAGE };
 
 #endif
         private static readonly Dictionary<string, Color> m_ColourNames = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase)
@@ -92,7 +100,7 @@ namespace RPGFramework.Core.Dialogue
             return reader.ToText();
         }
 
-        /// <summary>Text with no speaker, such as an answer.</summary>
+        /// <summary>Text with no speaker, such as an answer or a menu's.</summary>
         /// <param name="problems">Collects a readable line per mistake. Null to ignore them.</param>
         internal static DialogueText Parse(string source, DialogueMarkupContext context, List<string> problems)
         {
@@ -126,6 +134,24 @@ namespace RPGFramework.Core.Dialogue
             }
 
             return problems.ToArray();
+        }
+
+        /// <summary>The mistakes of a menu's text, which is all one page and has no speaker.</summary>
+        internal static string[] ValidateMenuText(string source, DialogueMarkupContext context)
+        {
+            List<string> problems = new List<string>();
+
+            Parse(source, context, problems);
+
+            return problems.ToArray();
+        }
+
+        /// <summary>Whether text holds what reads as a command, which text never read for any shows as written, braces and all.</summary>
+        internal static bool HoldsCommand(string source)
+        {
+            int open = source.IndexOf('{');
+
+            return open >= 0 && source.IndexOf('}', open) >= 0;
         }
 
         /// <summary>The names of a line's marks, on any of its pages, in the order they are typed.</summary>

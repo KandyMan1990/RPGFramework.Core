@@ -2,7 +2,7 @@ namespace RPGFramework.Core.Dialogue
 {
     /// <summary>
     /// What a message's commands stand for where the text alone cannot say: a character's name, a word kept under a key,
-    /// what a game's own command gives. Each is only ever words, put in once the markup is read.
+    /// a variable's number, what a game's own command gives. Each is only put in once the markup is read.
     /// </summary>
     internal interface IDialogueWords
     {
@@ -23,6 +23,11 @@ namespace RPGFramework.Core.Dialogue
         /// <param name="text">Its text; null where this returns false.</param>
         /// <returns>False where no sheet has it.</returns>
         bool TryGetText(string key, out string text);
+
+        /// <param name="variable">A variable by the name the map lists it by, <c>Money</c> or <c>Roster[0].Level</c>.</param>
+        /// <param name="number">What it holds, a Bool 1 or 0; 0 where this returns false.</param>
+        /// <returns>False where the map has none of that name, or it holds no whole number a text can show.</returns>
+        bool TryGetNumber(string variable, out long number);
 
         /// <param name="command">A command of the game's own, <c>Weather</c>.</param>
         /// <param name="argument">What the writer put after it, or empty.</param>

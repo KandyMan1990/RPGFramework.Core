@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace RPGFramework.Core.Dialogue
 {
     /// <summary>
-    /// The words a page opened with, each asked for once. An open page is read again as its buttons change, which can be
-    /// under the menu, with the sheets its names are in unloaded.
+    /// The words and numbers a page, or a menu's text, opened with, each asked for once. An open page is read again as its
+    /// buttons change, which can be under the menu, with the sheets its names are in unloaded.
     /// </summary>
     internal sealed class KeptDialogueWords : IDialogueWords
     {
@@ -13,6 +13,7 @@ namespace RPGFramework.Core.Dialogue
         private readonly Dictionary<string, string> m_Characters;
         private readonly Dictionary<int, string>    m_Members;
         private readonly Dictionary<string, string> m_Texts;
+        private readonly Dictionary<string, long?>  m_Numbers;
         private readonly Dictionary<string, string> m_Commands;
 
         internal KeptDialogueWords(IDialogueWords words)
@@ -22,6 +23,7 @@ namespace RPGFramework.Core.Dialogue
             m_Characters = new Dictionary<string, string>();
             m_Members    = new Dictionary<int, string>();
             m_Texts      = new Dictionary<string, string>();
+            m_Numbers    = new Dictionary<string, long?>();
             m_Commands   = new Dictionary<string, string>();
         }
 
@@ -58,6 +60,19 @@ namespace RPGFramework.Core.Dialogue
             }
 
             return text != null;
+        }
+
+        bool IDialogueWords.TryGetNumber(string variable, out long number)
+        {
+            if (!m_Numbers.TryGetValue(variable, out long? kept))
+            {
+                kept = m_Words.TryGetNumber(variable, out long found) ? found : (long?)null;
+                m_Numbers.Add(variable, kept);
+            }
+
+            number = kept ?? 0;
+
+            return kept.HasValue;
         }
 
         bool IDialogueWords.TryGetCommand(string command, string argument, out string text)

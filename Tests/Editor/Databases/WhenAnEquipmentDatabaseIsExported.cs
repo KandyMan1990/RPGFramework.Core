@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ namespace RPGFramework.Core.Tests.Databases
             m_Icon  = ItemAuthoring.Icon();
             m_Asset = EquipmentAuthoring.Usual(m_Icon);
 
-            byte[] file = EquipmentExport.Write(m_Asset, new FakeIconEncoder(1));
+            byte[] file = EquipmentExport.Write(m_Asset, new FakeIconEncoder(1), new EveryKey());
 
             m_Database  = EquipmentFile.Read(file);
             m_IronSword = Fnv1a64.Hash(EquipmentAuthoring.IRON_SWORD);

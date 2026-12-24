@@ -26,6 +26,10 @@ namespace RPGFramework.Core.Tests.Shops
 
         ulong IGoodsDefinition.DescriptionKey => 0;
 
+        long IGoodsDefinition.FirstArgument => 0;
+
+        long IGoodsDefinition.SecondArgument => 0;
+
         ulong IGoodsDefinition.Kind => 0;
 
         uint IGoodsDefinition.Price => m_Price;

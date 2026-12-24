@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Editor.Dialogue;
 using RPGFramework.Core.Memory;
 using RPGFramework.Hashing;
 using UnityEditor;
@@ -28,14 +29,14 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the database being exported in this project, checked against its characters and its variable map.</summary>
         internal static string[] ProjectProblems(EquipmentDatabaseAsset database)
         {
-            return Problems(database, new CharacterNames(), RosterSlotsInProject(), new ProjectSheetKeys());
+            return Problems(database, new CharacterNames(), RosterSlotsInProject(), new MenuTextValidator());
         }
 
         /// <summary>
         /// What stops the database being exported, its wearers checked against <paramref name="characters" /> and its slots
         /// against the <paramref name="rosterSlots" /> each record wears; empty when nothing does.
         /// </summary>
-        internal static string[] Problems(EquipmentDatabaseAsset database, ICharacterNames characters, int rosterSlots, ISheetKeys sheets)
+        internal static string[] Problems(EquipmentDatabaseAsset database, ICharacterNames characters, int rosterSlots, ISheetTexts texts)
         {
             List<string> problems = new List<string>();
 
@@ -62,7 +63,7 @@ namespace RPGFramework.Core.Editor
                     continue;
                 }
 
-                DatabaseExport.AddKeyProblem(problems, slot.Name, "name key", slot.NameKey, sheets);
+                DatabaseExport.AddKeyProblem(problems, slot.Name, "name key", slot.NameKey, texts);
                 AddSlotKindProblems(problems, slot, kinds);
             }
 
@@ -84,8 +85,8 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{piece.Name} is of kind '{piece.Kind}', which the database does not declare");
                 }
 
-                DatabaseExport.AddKeyProblem(problems, piece.Name, "name key", piece.NameKey, sheets);
-                DatabaseExport.AddKeyProblem(problems, piece.Name, "description key", piece.DescriptionKey, sheets);
+                DatabaseExport.AddKeyProblem(problems, piece.Name, "name key", piece.NameKey, texts);
+                DatabaseExport.AddDescriptionProblems(problems, piece.Name, piece.DescriptionKey, false, false, texts);
                 AddWearerProblems(problems, piece, characters.Names);
             }
 
@@ -117,7 +118,7 @@ namespace RPGFramework.Core.Editor
         /// Everything the file holds but the icons' pixels: the sheets, the kinds with where each icon came from, the slots
         /// and the pieces. Two files with the same description were written from the same database and icons.
         /// </summary>
-        internal static byte[] Describe(EquipmentDatabaseAsset database, IIconEncoder icons)
+        internal static byte[] Describe(EquipmentDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
             IReadOnlyList<EquipSlotEntry> slots  = database.Slots;
             IReadOnlyList<EquipmentEntry> pieces = database.Pieces;
@@ -125,7 +126,7 @@ namespace RPGFramework.Core.Editor
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, SheetsOf(slots, pieces));
+            DatabaseExport.WriteSheetNames(writer, SheetsOf(slots, pieces, texts));
             DatabaseExport.WriteKinds(writer, database.Kinds, icons);
 
             writer.Write((ushort)slots.Count);
@@ -161,9 +162,9 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>The file a player reads: the description, then each kind's icon.</summary>
-        internal static byte[] Write(EquipmentDatabaseAsset database, IIconEncoder icons)
+        internal static byte[] Write(EquipmentDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
-            byte[] description = Describe(database, icons);
+            byte[] description = Describe(database, icons, texts);
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
@@ -177,9 +178,9 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>Whether a file was written from the database and its icons as they are now, by this version.</summary>
-        internal static bool IsCurrent(byte[] file, EquipmentDatabaseAsset database, IIconEncoder icons)
+        internal static bool IsCurrent(byte[] file, EquipmentDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
-            return DatabaseExport.IsCurrent(file, EquipmentFile.VERSION, Describe(database, icons));
+            return DatabaseExport.IsCurrent(file, EquipmentFile.VERSION, Describe(database, icons, texts));
         }
 
         /// <summary>Whether the project's file holds the database as it is now.</summary>
@@ -192,13 +193,13 @@ namespace RPGFramework.Core.Editor
 
             byte[] file = File.ReadAllBytes(FILE_PATH);
 
-            return IsCurrent(file, database, new IconEncoder());
+            return IsCurrent(file, database, new IconEncoder(), new MenuTextValidator());
         }
 
         /// <summary>Writes the project's file, only when what it holds would change; true when it was written.</summary>
         internal static bool Export(EquipmentDatabaseAsset database)
         {
-            byte[] file = Write(database, new IconEncoder());
+            byte[] file = Write(database, new IconEncoder(), new MenuTextValidator());
 
             return DatabaseExport.WriteIfChanged(FILE_PATH, file);
         }
@@ -243,7 +244,7 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        private static List<string> SheetsOf(IReadOnlyList<EquipSlotEntry> slots, IReadOnlyList<EquipmentEntry> pieces)
+        private static List<string> SheetsOf(IReadOnlyList<EquipSlotEntry> slots, IReadOnlyList<EquipmentEntry> pieces, ISheetTexts texts)
         {
             List<string> sheets = new List<string>();
 
@@ -255,7 +256,7 @@ namespace RPGFramework.Core.Editor
             for (int i = 0; i < pieces.Count; i++)
             {
                 DatabaseExport.AddSheet(sheets, pieces[i].NameKey);
-                DatabaseExport.AddSheet(sheets, pieces[i].DescriptionKey);
+                DatabaseExport.AddMarkupSheets(sheets, pieces[i].DescriptionKey, texts);
             }
 
             return sheets;

@@ -3,6 +3,7 @@ using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEditor;
 using UnityEngine;
@@ -79,7 +80,7 @@ namespace RPGFramework.Core.Tests.Codex
         /// <summary>The usual codex as a player reads it, its pictures from the one encoder.</summary>
         internal static ICodexDatabase Exported(CodexDatabaseAsset asset)
         {
-            byte[] file = CodexExport.Write(asset, new Databases.FakeIconEncoder(1));
+            byte[] file = CodexExport.Write(asset, new Databases.FakeIconEncoder(1), new EveryKey());
 
             return CodexFile.Read(file);
         }

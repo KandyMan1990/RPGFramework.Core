@@ -1,10 +1,11 @@
 using System;
 using NUnit.Framework;
+using Object = UnityEngine.Object;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace RPGFramework.Core.Tests.Databases
 {
@@ -28,7 +29,7 @@ namespace RPGFramework.Core.Tests.Databases
             SpellAuthoring.SetSpellPrices(m_Asset, SpellAuthoring.MEND_SPELL, PRICE, SELL_PRICE);
             ShopAuthoring.AddShop(m_Shops, "MagicShop", "Shops/MagicShop");
 
-            byte[]         file     = SpellExport.Write(m_Asset);
+            byte[]         file     = SpellExport.Write(m_Asset, new EveryKey());
             ISpellDatabase database = SpellFile.Read(file);
 
             database.TryGetDefinition(Fnv1a64.Hash(SpellAuthoring.MEND), out SpellDefinition mend);

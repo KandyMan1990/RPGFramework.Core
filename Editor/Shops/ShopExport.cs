@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Editor.Dialogue;
 using RPGFramework.Core.Memory;
 using RPGFramework.Hashing;
 
@@ -24,14 +25,14 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the database being exported in this project, checked against every goods it has and its variable map.</summary>
         internal static string[] ProjectProblems(ShopDatabaseAsset database)
         {
-            return Problems(database, ProjectGoods.Find(), VariableNames.InProject(VariableWidth.Bool), new ProjectSheetKeys());
+            return Problems(database, ProjectGoods.Find(), VariableNames.InProject(VariableWidth.Bool), new MenuTextValidator());
         }
 
         /// <summary>
         /// What stops the database being exported, its wares checked against <paramref name="goods" /> and what they are
         /// shown for against <paramref name="bools" />, the map's single Bools; empty when nothing does.
         /// </summary>
-        internal static string[] Problems(ShopDatabaseAsset database, IReadOnlyList<IGoodsNames> goods, IReadOnlyList<string> bools, ISheetKeys sheets)
+        internal static string[] Problems(ShopDatabaseAsset database, IReadOnlyList<IGoodsNames> goods, IReadOnlyList<string> bools, ISheetTexts texts)
         {
             List<string>             problems = new List<string>();
             IReadOnlyList<ShopEntry> shops    = database.Shops;
@@ -45,7 +46,7 @@ namespace RPGFramework.Core.Editor
                     continue;
                 }
 
-                DatabaseExport.AddKeyProblem(problems, shop.Name, "name key", shop.NameKey, sheets);
+                DatabaseExport.AddKeyProblem(problems, shop.Name, "name key", shop.NameKey, texts);
 
                 for (int j = 0; j < shop.Wares.Count; j++)
                 {

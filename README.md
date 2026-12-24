@@ -847,7 +847,8 @@ them, since they belong to whoever is playing, not to a playthrough:
 
 ## Dialogue
 
-Dialogue windows type text with markup in curly braces:
+Dialogue windows type text with markup in curly braces, which a menu's help and descriptions read too (*Marked-up text
+in a menu*, below):
 
 ```
 You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
@@ -862,7 +863,9 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Member n}` | the name of whoever is in that place in the party, 0 the leader; nothing for an empty place |
 | `{Text k}` | the text of any key, such as `{Text Items/Potion}` |
 | `{Var n}` | message variable n, 0 to 7, set by the module showing the window, its thousands grouped as the language groups them: `1,234`. `{Var n plain}` is its digits alone, and `{Var n hex}` hexadecimal |
-| `{Plural n a\|b}` | the form of a word that fits message variable n: `{Plural 0 potion\|potions}` |
+| `{Var name}` | a whole number of your Variable Map's, by the name the map lists it by: `{Var Money}`, `{Var Roster[0].Level}`, with `plain` and `hex` as above |
+| `{Plural n a\|b}` | the form of a word that fits a number, message variable n or one of the map's: `{Plural 0 potion\|potions}`, `{Plural Money coin\|coins}` |
+| `{Amount}` | in an item's or a spell's description alone, the first number its effect is given; `{Amount 2}` is the second |
 | `{Button a}` | the player's button for an action, by its icon or its name: `{Button Confirm}`, `{Button Battle/Confirm}` for one map's, `{Button Movement up}` for one direction |
 | `{Icon s}` | a sprite, by its name in the Sprite Asset the button icons come from |
 | `{Wait s}` | a pause of s seconds, which a press never skips; one at the end of a page holds it before it can be closed |
@@ -884,10 +887,15 @@ The `\|` in the table is the table's own: a line has a plain `|`.
   Character Database keeps a character's name in for `{Character Knight}`, as the player may not have chosen one.
   `{Member n}` can be anyone, so it needs every sheet with a character's name. A key no loaded sheet has shows as
   `MISSING KEY` or `MISSING SHEET`. Field's export says which sheet a field is short of.
+- **A number by its name is any the map keeps** but a Float, a `ULong`, which holds a hash, and one in Temp, which is the
+  running script's. It is the number as the page opens. One of several is named with its place, counting from 0:
+  `{Var Inventory[3].Count}`.
 - **A plural has as many forms as the language does**, in the order Unicode lists them: two in English, German, Spanish and
   Italian, one and then the rest; two in French, where 0 takes the first; one in Japanese; three in Polish and Russian;
   six in Arabic. It does not show the number, so write `{Var 0}` beside it.
-- **Tell your translators** that a word put into a line does not change to suit it: "a" or "an", a gender or a case
+- **A command is written the same in every language**: tell your translators to leave `{Button Cancel}` or `{Amount}` as it
+  is and translate only the words around it, and a `{Plural}`'s own words.
+- **Tell your translators** too that a word put into a line does not change to suit it: "a" or "an", a gender or a case
   cannot follow `{Text Items/Potion}`. A language that needs them writes the word out in that line.
 - **A speaker can have a name, a colour, a style or an icon**, but nothing that types, as their line is shown whole.
 - **A run's speed multiplies the message's**, so a player who chose slow text still reads it slowly. A `{Wait}` inside an
@@ -961,6 +969,36 @@ internal sealed class GameDialogueCommands : IDialogueCommandDatabase
   in the editor, an error names a command declared and not in the database, or in it and not declared.
 - **It is asked once as each page opens**, and gives words alone. To play a sound or shake the screen, use a script.
 - **If it reads text from a sheet**, list that sheet yourself wherever the command is used: export cannot see into code.
+
+### Marked-up text in a menu
+
+**`MarkupLabel`** is a label whose text is read as a message's is and shown all at once: buttons by the player's own
+control, icons, colours, styles, names, words, numbers and your own commands. Use it for a menu's help line and its longer
+texts, and bind its **`markup`**, not its `text`:
+
+```xml
+<RPGFramework.Core.UI.MarkupLabel class="rpg-ui-label">
+    <Bindings>
+        <RPGFramework.Localisation.StaticLocalisedText property="markup" key="CodexMenu/ReadHelp"/>
+    </Bindings>
+</RPGFramework.Core.UI.MarkupLabel>
+```
+
+A menu of RPGFramework.Menu's reads every one in its layout. In a UI of your own, take **`IMarkupService`**, which Core
+binds, and call `Attach(root)` once the layout is made, and again for any label you add later; until then a label shows
+its text as written.
+
+- **It follows the player's controls**: a button in it changes as they turn to another device or rebind it.
+- **What only a message does is left out** — `{Wait}`, `{Speed}`, `{Instant}`, `{Mark}`, `{NewPage}` and the message
+  variables 0 to 7 — and the editor says so. A `[` begins no speaker.
+- **An item's or a spell's description can show its own number**: `Restores {Amount} HP to one member.` is right however
+  you change the Potion. `{Amount}` and `{Amount 2}` are the two numbers the entry gives its effect, as the database
+  shows them, and `{Plural Amount turn|turns}` and `{Plural Amount 2 turn|turns}` fit a word to one. A line of your own
+  shows one with `ShowDescription`.
+- **Every other text is shown as written**, a name, a title or a plain label's, so a command in one would show its braces.
+- **The exports check these texts** in every language you have them in: a description asking for a number its effect is not
+  given, a mistake in the markup, or a command in a name stops the export. The sheets of the words a description shows,
+  such as `{Text Items/Potion}`'s, are loaded with the database.
 
 ### Button icons
 

@@ -1,9 +1,10 @@
+using ItemAuthoring = RPGFramework.Core.Tests.Databases.ItemAuthoring;
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEngine;
-using ItemAuthoring = RPGFramework.Core.Tests.Databases.ItemAuthoring;
 
 namespace RPGFramework.Core.Tests.Codex
 {
@@ -99,17 +100,17 @@ namespace RPGFramework.Core.Tests.Codex
         [Test]
         public void ThenTheFileIsCurrent()
         {
-            byte[] file = CodexExport.Write(m_Asset, new Databases.FakeIconEncoder(1));
+            byte[] file = CodexExport.Write(m_Asset, new Databases.FakeIconEncoder(1), new EveryKey());
 
-            Assert.IsTrue(CodexExport.IsCurrent(file, m_Asset, new Databases.FakeIconEncoder(1)));
+            Assert.IsTrue(CodexExport.IsCurrent(file, m_Asset, new Databases.FakeIconEncoder(1), new EveryKey()));
         }
 
         [Test]
         public void ThenAChangedPictureMakesItStale()
         {
-            byte[] file = CodexExport.Write(m_Asset, new Databases.FakeIconEncoder(1));
+            byte[] file = CodexExport.Write(m_Asset, new Databases.FakeIconEncoder(1), new EveryKey());
 
-            Assert.IsFalse(CodexExport.IsCurrent(file, m_Asset, new Databases.FakeIconEncoder(2)));
+            Assert.IsFalse(CodexExport.IsCurrent(file, m_Asset, new Databases.FakeIconEncoder(2), new EveryKey()));
         }
     }
 }

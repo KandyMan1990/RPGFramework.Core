@@ -17,6 +17,7 @@ namespace RPGFramework.Core.Editor
     internal static class DatabaseExport
     {
         private const string STREAMING_ASSETS = "Assets/StreamingAssets";
+        private const string DESCRIPTION      = "description key";
         private const char   KEY_SEPARATOR    = '/';
         private const int    HEADER_SIZE      = sizeof(ushort) + sizeof(int);
 
@@ -88,26 +89,48 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        /// <summary>Each of an entry's keys not written <c>Sheet/Key</c>.</summary>
-        internal static void AddKeyProblems(List<string> problems, IUsableEntry entry, ISheetKeys sheets)
+        /// <summary>
+        /// The problems of an entry's name and of its description, which can show each number the entry's effect is given.
+        /// </summary>
+        internal static void AddKeyProblems(List<string> problems, IUsableEntry entry, IReadOnlyList<EffectEntry> effects, ISheetTexts texts)
         {
-            AddKeyProblem(problems, entry.Name, "name key", entry.NameKey, sheets);
-            AddKeyProblem(problems, entry.Name, "description key", entry.DescriptionKey, sheets);
+            EffectEntry effect = FindEffect(effects, entry.Effect);
+
+            AddKeyProblem(problems, entry.Name, "name key", entry.NameKey, texts);
+            AddDescriptionProblems(problems, entry.Name, entry.DescriptionKey, effect != null && TakesNumber(effect.First), effect != null && TakesNumber(effect.Second), texts);
         }
 
         /// <summary>
         /// A key not written <c>Sheet/Key</c>, or one no sheet holds, named as its owner's, by what it is for: name key,
-        /// description key. A player's text is then read with no check of its own.
+        /// title key. A player's text is then read with no check of its own, and shown as written, so a command in it is a
+        /// problem too.
         /// </summary>
-        internal static void AddKeyProblem(List<string> problems, string owner, string label, string key, ISheetKeys sheets)
+        internal static void AddKeyProblem(List<string> problems, string owner, string label, string key, ISheetTexts texts)
         {
-            if (!IsKeyOrEmpty(key))
+            if (HasText(problems, owner, label, key, texts))
             {
-                problems.Add($"{owner}'s {label} '{key}' is not written Sheet/Key");
+                AddTextProblems(problems, owner, label, key, texts.PlainProblems(key));
             }
-            else if (!string.IsNullOrEmpty(key) && !sheets.Holds(key))
+        }
+
+        /// <summary>As for any key, for a text the menu reads as marked up: a page's.</summary>
+        internal static void AddMarkupKeyProblem(List<string> problems, string owner, string label, string key, ISheetTexts texts)
+        {
+            if (HasText(problems, owner, label, key, texts))
             {
-                problems.Add($"{owner}'s {label} '{key}' is in no sheet: add it to the spreadsheet, then pull and generate the text");
+                AddTextProblems(problems, owner, label, key, texts.Problems(key));
+            }
+        }
+
+        /// <summary>
+        /// As for a marked-up text, a description also showing the first number its owner's effect is given where it
+        /// <paramref name="hasFirst" />, and the second where it <paramref name="hasSecond" />.
+        /// </summary>
+        internal static void AddDescriptionProblems(List<string> problems, string owner, string key, bool hasFirst, bool hasSecond, ISheetTexts texts)
+        {
+            if (HasText(problems, owner, DESCRIPTION, key, texts))
+            {
+                AddTextProblems(problems, owner, DESCRIPTION, key, texts.DescriptionProblems(key, hasFirst, hasSecond));
             }
         }
 
@@ -146,15 +169,18 @@ namespace RPGFramework.Core.Editor
             return effect;
         }
 
-        /// <summary>The sheets the entries' keys are in, each key's part before <c>/</c>, sorted.</summary>
-        internal static void WriteSheetNames(BinaryWriter writer, IReadOnlyList<IUsableEntry> entries)
+        /// <summary>
+        /// The sheets the entries' keys are in, each key's part before <c>/</c>, and those of the words their descriptions
+        /// show, sorted.
+        /// </summary>
+        internal static void WriteSheetNames(BinaryWriter writer, IReadOnlyList<IUsableEntry> entries, ISheetTexts texts)
         {
             List<string> sheets = new List<string>();
 
             for (int i = 0; i < entries.Count; i++)
             {
                 AddSheet(sheets, entries[i].NameKey);
-                AddSheet(sheets, entries[i].DescriptionKey);
+                AddMarkupSheets(sheets, entries[i].DescriptionKey, texts);
             }
 
             WriteSheetNames(writer, sheets);
@@ -364,6 +390,60 @@ namespace RPGFramework.Core.Editor
             }
         }
 
+        /// <summary>The sheet of a marked-up text's key, and those of the words it shows through its commands.</summary>
+        internal static void AddMarkupSheets(List<string> sheets, string key, ISheetTexts texts)
+        {
+            if (!IsKey(key))
+            {
+                return;
+            }
+
+            string[] shown = texts.KeysShown(key);
+
+            AddSheet(sheets, key);
+
+            for (int i = 0; i < shown.Length; i++)
+            {
+                AddSheet(sheets, shown[i]);
+            }
+        }
+
+        // Whether there is a text to check: a key left blank has none, and nothing wrong.
+        private static bool HasText(List<string> problems, string owner, string label, string key, ISheetTexts texts)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return false;
+            }
+
+            if (!IsKey(key))
+            {
+                problems.Add($"{owner}'s {label} '{key}' is not written Sheet/Key");
+                return false;
+            }
+
+            if (!texts.Holds(key))
+            {
+                problems.Add($"{owner}'s {label} '{key}' is in no sheet: add it to the spreadsheet, then pull and generate the text");
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void AddTextProblems(List<string> problems, string owner, string label, string key, string[] found)
+        {
+            for (int i = 0; i < found.Length; i++)
+            {
+                problems.Add($"{owner}'s {label} '{key}', in {found[i]}");
+            }
+        }
+
+        private static bool TakesNumber(EffectArgumentDeclaration declaration)
+        {
+            return declaration.Kind == EffectArgumentKind.Number;
+        }
+
         private static void AddArgumentProblem(List<string> problems, string entry, EffectArgument argument, EffectArgumentDeclaration declaration, string place)
         {
             if (declaration.Kind != EffectArgumentKind.Name || !string.IsNullOrEmpty(argument.Name))
@@ -449,11 +529,6 @@ namespace RPGFramework.Core.Editor
             }
 
             return -1;
-        }
-
-        private static bool IsKeyOrEmpty(string key)
-        {
-            return string.IsNullOrEmpty(key) || IsKey(key);
         }
 
         private static bool IsKey(string key)

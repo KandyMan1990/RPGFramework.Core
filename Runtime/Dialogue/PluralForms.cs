@@ -33,9 +33,9 @@ namespace RPGFramework.Core.Dialogue
         }
 
         /// <summary>Which of the language's forms a number takes, counting from 0; a negative one takes its positive's.</summary>
-        internal static int FormOf(string language, int number)
+        internal static int FormOf(string language, long number)
         {
-            long n        = number < 0 ? -(long)number : number;
+            long n        = number < 0 ? -number : number;
             long tens     = n % 10;
             long hundreds = n % 100;
             bool isTeen   = hundreds >= 11 && hundreds <= 19;

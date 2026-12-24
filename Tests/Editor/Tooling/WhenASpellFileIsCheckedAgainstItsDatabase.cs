@@ -16,7 +16,7 @@ namespace RPGFramework.Core.Tests.Tooling
         public void SetUp()
         {
             m_Asset = SpellAuthoring.Usual();
-            m_File  = SpellExport.Write(m_Asset);
+            m_File  = SpellExport.Write(m_Asset, new EveryKey());
         }
 
         [TearDown]
@@ -28,7 +28,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheFileAsWrittenIsCurrent()
         {
-            bool current = SpellExport.IsCurrent(m_File, m_Asset);
+            bool current = SpellExport.IsCurrent(m_File, m_Asset, new EveryKey());
 
             Assert.That(current, Is.True);
         }
@@ -38,7 +38,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetSpellText(m_Asset, SpellAuthoring.SOOTHE_SPELL, SpellEntry.NAME, "Calm");
 
-            bool current = SpellExport.IsCurrent(m_File, m_Asset);
+            bool current = SpellExport.IsCurrent(m_File, m_Asset, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -48,7 +48,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             SpellAuthoring.SetEffectSound(m_Asset, 0, 0x50FF);
 
-            bool current = SpellExport.IsCurrent(m_File, m_Asset);
+            bool current = SpellExport.IsCurrent(m_File, m_Asset, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -58,7 +58,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_File[0]++;
 
-            bool current = SpellExport.IsCurrent(m_File, m_Asset);
+            bool current = SpellExport.IsCurrent(m_File, m_Asset, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -70,7 +70,7 @@ namespace RPGFramework.Core.Tests.Tooling
 
             Array.Copy(m_File, cut, cut.Length);
 
-            bool current = SpellExport.IsCurrent(cut, m_Asset);
+            bool current = SpellExport.IsCurrent(cut, m_Asset, new EveryKey());
 
             Assert.That(current, Is.False);
         }

@@ -2,10 +2,15 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Editor.Dialogue;
+using RPGFramework.Core.Memory;
+using RPGFramework.Core.SharedTypes;
 
 namespace RPGFramework.Core.Tests.Dialogue
 {
-    /// <summary>A project of two named characters, a party of three and a Weather command that is raining for a sample.</summary>
+    /// <summary>
+    /// A project of two named characters, a party of three, Money in its variable map, and a Weather command that is raining
+    /// for a sample.
+    /// </summary>
     internal sealed class WhenTheEditorGivesAMessageItsWords
     {
         private Characters m_Characters;
@@ -27,6 +32,7 @@ namespace RPGFramework.Core.Tests.Dialogue
         [TestCase("{Member 2}",          "")]
         [TestCase("{Text Items/Potion}", "Items/Potion in de-DE")]
         [TestCase("{Weather}",           "raining")]
+        [TestCase("{Var Money}",         "0")]
         public void ThenThePreviewShowsTheTextLastGenerated(string line, string shown)
         {
             ProjectDialogueWords words = Words(new FakeGeneratedText());
@@ -54,6 +60,7 @@ namespace RPGFramework.Core.Tests.Dialogue
         [TestCase("{Character Nobody}")]
         [TestCase("{Member 3}")]
         [TestCase("{Wether}")]
+        [TestCase("{Var Moeny}")]
         public void ThenWhatTheProjectDoesNotHaveIsAProblem(string line)
         {
             Assert.AreEqual(1, Markup.Validate(line, Words(null)).Length);
@@ -75,7 +82,9 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         private ProjectDialogueWords Words(FakeGeneratedText files)
         {
-            return new ProjectDialogueWords(m_Characters.Named, 3, new[] { new DialogueCommandAttribute("Weather", "raining") }, files);
+            IVariableMap map = new TestVariableMap().Add(CoreVariables.MONEY, MemoryBank.Persistent, VariableWidth.UInt, 0, 0);
+
+            return new ProjectDialogueWords(m_Characters.Named, 3, new[] { new DialogueCommandAttribute("Weather", "raining") }, map, files);
         }
     }
 }

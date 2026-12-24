@@ -4,12 +4,25 @@ namespace RPGFramework.Core.Editor.Dialogue
     public interface IDialogueMarkupValidator
     {
         /// <summary>
-        /// What is wrong with the markup of every page of <paramref name="source" />; none when it reads. A key the line
-        /// names is not looked for, as it may be arriving with the line: <see cref="KeysShown" /> gives those to check once
+        /// What is wrong with the markup of every page of <paramref name="source" /> wherever it is shown, a menu or a
+        /// message; none when it reads. A key the line names is not looked for, as it may be arriving with the line: <see cref="KeysShown" /> gives those to check once
         /// the text is in.
         /// </summary>
         /// <param name="language">The language it is written in, <c>en-GB</c>, by which a word's plural forms are counted.</param>
         string[] Validate(string source, string language);
+
+        /// <summary>
+        /// What is wrong with it as a message, what <see cref="Validate" /> finds and what only a menu's text can show: an
+        /// item's or a spell's <c>{Amount}</c>.
+        /// </summary>
+        /// <param name="language">The language it is written in, as for <see cref="Validate" />.</param>
+        string[] ValidateMessage(string source, string language);
+
+        /// <summary>
+        /// Whether <paramref name="source" /> holds what reads as a command, for text another puts in, a name or a word, which
+        /// is shown as written, braces and all.
+        /// </summary>
+        bool HoldsCommand(string source);
 
         /// <summary>
         /// Every key whose text <paramref name="source" /> shows through its commands: a word's own, a character's name, and

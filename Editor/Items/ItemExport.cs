@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Editor.Dialogue;
 using RPGFramework.Hashing;
 
 namespace RPGFramework.Core.Editor
@@ -23,11 +24,11 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the project's database being exported; empty when nothing does.</summary>
         internal static string[] ProjectProblems(ItemDatabaseAsset database)
         {
-            return Problems(database, new ProjectSheetKeys());
+            return Problems(database, new MenuTextValidator());
         }
 
         /// <summary>What stops the database being exported, its keys checked against these sheets; empty when nothing does.</summary>
-        internal static string[] Problems(ItemDatabaseAsset database, ISheetKeys sheets)
+        internal static string[] Problems(ItemDatabaseAsset database, ISheetTexts texts)
         {
             List<string> problems = new List<string>();
 
@@ -57,7 +58,7 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{item.Name} is of kind '{item.Kind}', which the database does not declare");
                 }
 
-                DatabaseExport.AddKeyProblems(problems, item, sheets);
+                DatabaseExport.AddKeyProblems(problems, item, effects, texts);
 
                 if (DatabaseExport.AddEffectProblems(problems, item, effects) != null)
                 {
@@ -73,7 +74,7 @@ namespace RPGFramework.Core.Editor
         /// effects with their sounds, and the items. Two files with the same description were written from the same
         /// database and icons.
         /// </summary>
-        internal static byte[] Describe(ItemDatabaseAsset database, IIconEncoder icons)
+        internal static byte[] Describe(ItemDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
             IReadOnlyList<KindEntry>   kinds   = database.Kinds;
             IReadOnlyList<EffectEntry> effects = database.Effects;
@@ -82,7 +83,7 @@ namespace RPGFramework.Core.Editor
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, items);
+            DatabaseExport.WriteSheetNames(writer, items, texts);
             DatabaseExport.WriteKinds(writer, kinds, icons);
             DatabaseExport.WriteEffects(writer, effects);
 
@@ -104,9 +105,9 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>The file a player reads: the description, then each kind's icon.</summary>
-        internal static byte[] Write(ItemDatabaseAsset database, IIconEncoder icons)
+        internal static byte[] Write(ItemDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
-            byte[] description = Describe(database, icons);
+            byte[] description = Describe(database, icons, texts);
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
@@ -120,9 +121,9 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>Whether a file was written from the database and its icons as they are now, by this version.</summary>
-        internal static bool IsCurrent(byte[] file, ItemDatabaseAsset database, IIconEncoder icons)
+        internal static bool IsCurrent(byte[] file, ItemDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
-            return DatabaseExport.IsCurrent(file, ItemFile.VERSION, Describe(database, icons));
+            return DatabaseExport.IsCurrent(file, ItemFile.VERSION, Describe(database, icons, texts));
         }
 
         /// <summary>Whether the project's file holds the database as it is now.</summary>
@@ -135,13 +136,13 @@ namespace RPGFramework.Core.Editor
 
             byte[] file = File.ReadAllBytes(FILE_PATH);
 
-            return IsCurrent(file, database, new IconEncoder());
+            return IsCurrent(file, database, new IconEncoder(), new MenuTextValidator());
         }
 
         /// <summary>Writes the project's file, only when what it holds would change; true when it was written.</summary>
         internal static bool Export(ItemDatabaseAsset database)
         {
-            byte[] file = Write(database, new IconEncoder());
+            byte[] file = Write(database, new IconEncoder(), new MenuTextValidator());
 
             return DatabaseExport.WriteIfChanged(FILE_PATH, file);
         }

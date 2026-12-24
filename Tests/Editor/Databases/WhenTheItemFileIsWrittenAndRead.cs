@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ namespace RPGFramework.Core.Tests.Databases
             m_Icon  = ItemAuthoring.Icon();
             m_Asset = ItemAuthoring.Usual(m_Icon);
 
-            byte[] file = ItemExport.Write(m_Asset, new FakeIconEncoder(1));
+            byte[] file = ItemExport.Write(m_Asset, new FakeIconEncoder(1), new EveryKey());
 
             m_Database = ItemFile.Read(file);
             m_Potion   = Fnv1a64.Hash(ItemAuthoring.POTION);

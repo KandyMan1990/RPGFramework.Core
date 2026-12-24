@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Editor.Dialogue;
 
 namespace RPGFramework.Core.Editor
 {
@@ -22,11 +23,11 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the project's database being exported; empty when nothing does.</summary>
         internal static string[] ProjectProblems(SpellDatabaseAsset database)
         {
-            return Problems(database, new ProjectSheetKeys());
+            return Problems(database, new MenuTextValidator());
         }
 
         /// <summary>What stops the database being exported, its keys checked against these sheets; empty when nothing does.</summary>
-        internal static string[] Problems(SpellDatabaseAsset database, ISheetKeys sheets)
+        internal static string[] Problems(SpellDatabaseAsset database, ISheetTexts texts)
         {
             List<string> problems = new List<string>();
 
@@ -43,7 +44,7 @@ namespace RPGFramework.Core.Editor
                     continue;
                 }
 
-                DatabaseExport.AddKeyProblems(problems, spells[i], sheets);
+                DatabaseExport.AddKeyProblems(problems, spells[i], effects, texts);
 
                 if (DatabaseExport.AddEffectProblems(problems, spells[i], effects) != null)
                 {
@@ -58,7 +59,7 @@ namespace RPGFramework.Core.Editor
         /// Everything the file holds: the sheets, the effects with their sounds, and the spells. Two files with the same
         /// description were written from the same database.
         /// </summary>
-        internal static byte[] Describe(SpellDatabaseAsset database)
+        internal static byte[] Describe(SpellDatabaseAsset database, ISheetTexts texts)
         {
             IReadOnlyList<EffectEntry> effects = database.Effects;
             IReadOnlyList<SpellEntry>  spells  = database.Spells;
@@ -66,7 +67,7 @@ namespace RPGFramework.Core.Editor
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, spells);
+            DatabaseExport.WriteSheetNames(writer, spells, texts);
             DatabaseExport.WriteEffects(writer, effects);
 
             writer.Write(spells.Count);
@@ -84,9 +85,9 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>The file a player reads: the version, then the description.</summary>
-        internal static byte[] Write(SpellDatabaseAsset database)
+        internal static byte[] Write(SpellDatabaseAsset database, ISheetTexts texts)
         {
-            byte[] description = Describe(database);
+            byte[] description = Describe(database, texts);
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
@@ -99,9 +100,9 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>Whether a file was written from the database as it is now, by this version.</summary>
-        internal static bool IsCurrent(byte[] file, SpellDatabaseAsset database)
+        internal static bool IsCurrent(byte[] file, SpellDatabaseAsset database, ISheetTexts texts)
         {
-            return DatabaseExport.IsCurrent(file, SpellFile.VERSION, Describe(database));
+            return DatabaseExport.IsCurrent(file, SpellFile.VERSION, Describe(database, texts));
         }
 
         /// <summary>Whether the project's file holds the database as it is now.</summary>
@@ -114,13 +115,13 @@ namespace RPGFramework.Core.Editor
 
             byte[] file = File.ReadAllBytes(FILE_PATH);
 
-            return IsCurrent(file, database);
+            return IsCurrent(file, database, new MenuTextValidator());
         }
 
         /// <summary>Writes the project's file, only when what it holds would change; true when it was written.</summary>
         internal static bool Export(SpellDatabaseAsset database)
         {
-            return DatabaseExport.WriteIfChanged(FILE_PATH, Write(database));
+            return DatabaseExport.WriteIfChanged(FILE_PATH, Write(database, new MenuTextValidator()));
         }
     }
 }

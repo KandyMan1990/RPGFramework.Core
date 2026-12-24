@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Editor.Dialogue;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
 using UnityEditor;
@@ -27,13 +28,13 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the codex being exported, its arrays checked against the project's variable map.</summary>
         internal static string[] ProjectProblems(CodexDatabaseAsset database)
         {
-            return Problems(database, ProjectMap(), new ProjectSheetKeys());
+            return Problems(database, ProjectMap(), new MenuTextValidator());
         }
 
         /// <summary>What stops the codex being exported; empty when nothing does.</summary>
         /// <param name="database">The codex.</param>
         /// <param name="map">The map its categories' arrays are in; null for a project with none.</param>
-        internal static string[] Problems(CodexDatabaseAsset database, IVariableMap map, ISheetKeys sheets)
+        internal static string[] Problems(CodexDatabaseAsset database, IVariableMap map, ISheetTexts texts)
         {
             List<string> problems = new List<string>();
 
@@ -44,12 +45,12 @@ namespace RPGFramework.Core.Editor
 
             for (int i = 0; i < categories.Count; i++)
             {
-                counts[i] = AddCategoryProblems(problems, categories, i, map, sheets);
+                counts[i] = AddCategoryProblems(problems, categories, i, map, texts);
             }
 
             for (int i = 0; i < entries.Count; i++)
             {
-                AddEntryProblems(problems, categories, counts, entries, i, sheets);
+                AddEntryProblems(problems, categories, counts, entries, i, texts);
             }
 
             return problems.ToArray();
@@ -59,15 +60,15 @@ namespace RPGFramework.Core.Editor
         /// Everything the file holds but the pictures' pixels: the sheets, the categories, where each picture came from,
         /// and the entries. Two files with the same description were written from the same codex and pictures.
         /// </summary>
-        internal static byte[] Describe(CodexDatabaseAsset database, IIconEncoder icons)
+        internal static byte[] Describe(CodexDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
-            return Describe(database.Categories, database.Entries, icons);
+            return Describe(database.Categories, database.Entries, icons, texts);
         }
 
         /// <summary>The file a player reads: the description, then each entry's picture.</summary>
-        internal static byte[] Write(CodexDatabaseAsset database, IIconEncoder icons)
+        internal static byte[] Write(CodexDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
-            return Write(database.Categories, database.Entries, icons);
+            return Write(database.Categories, database.Entries, icons, texts);
         }
 
         /// <summary>
@@ -76,15 +77,15 @@ namespace RPGFramework.Core.Editor
         /// </summary>
         internal static byte[] WriteEmpty(IIconEncoder icons)
         {
-            return Write(Array.Empty<CodexCategoryEntry>(), Array.Empty<CodexEntry>(), icons);
+            return Write(Array.Empty<CodexCategoryEntry>(), Array.Empty<CodexEntry>(), icons, new MenuTextValidator());
         }
 
-        private static byte[] Describe(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, IIconEncoder icons)
+        private static byte[] Describe(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, IIconEncoder icons, ISheetTexts texts)
         {
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, SheetNames(categories, entries));
+            DatabaseExport.WriteSheetNames(writer, SheetNames(categories, entries, texts));
             WriteCategories(writer, categories);
             DatabaseExport.WriteIcons(writer, EntryNames(entries), Pictures(entries), icons);
 
@@ -100,9 +101,9 @@ namespace RPGFramework.Core.Editor
             return stream.ToArray();
         }
 
-        private static byte[] Write(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, IIconEncoder icons)
+        private static byte[] Write(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, IIconEncoder icons, ISheetTexts texts)
         {
-            byte[] description = Describe(categories, entries, icons);
+            byte[] description = Describe(categories, entries, icons, texts);
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
@@ -116,9 +117,9 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>Whether a file was written from the codex and its pictures as they are now, by this version.</summary>
-        internal static bool IsCurrent(byte[] file, CodexDatabaseAsset database, IIconEncoder icons)
+        internal static bool IsCurrent(byte[] file, CodexDatabaseAsset database, IIconEncoder icons, ISheetTexts texts)
         {
-            return DatabaseExport.IsCurrent(file, CodexFile.VERSION, Describe(database, icons));
+            return DatabaseExport.IsCurrent(file, CodexFile.VERSION, Describe(database, icons, texts));
         }
 
         /// <summary>Whether the project's file holds the codex as it is now.</summary>
@@ -131,13 +132,13 @@ namespace RPGFramework.Core.Editor
 
             byte[] file = File.ReadAllBytes(FILE_PATH);
 
-            return IsCurrent(file, database, new IconEncoder());
+            return IsCurrent(file, database, new IconEncoder(), new MenuTextValidator());
         }
 
         /// <summary>Writes the project's file, only when what it holds would change; true when it was written.</summary>
         internal static bool Export(CodexDatabaseAsset database)
         {
-            byte[] file = Write(database, new IconEncoder());
+            byte[] file = Write(database, new IconEncoder(), new MenuTextValidator());
 
             return DatabaseExport.WriteIfChanged(FILE_PATH, file);
         }
@@ -151,7 +152,7 @@ namespace RPGFramework.Core.Editor
             }
 
             byte[] file  = File.ReadAllBytes(FILE_PATH);
-            byte[] empty = Describe(Array.Empty<CodexCategoryEntry>(), Array.Empty<CodexEntry>(), new IconEncoder());
+            byte[] empty = Describe(Array.Empty<CodexCategoryEntry>(), Array.Empty<CodexEntry>(), new IconEncoder(), new MenuTextValidator());
 
             return DatabaseExport.IsCurrent(file, CodexFile.VERSION, empty);
         }
@@ -187,7 +188,7 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <returns>How many elements the category's array has; 0 where it names none the map holds.</returns>
-        private static int AddCategoryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int index, IVariableMap map, ISheetKeys sheets)
+        private static int AddCategoryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int index, IVariableMap map, ISheetTexts texts)
         {
             CodexCategoryEntry category = categories[index];
             string             name     = category.Name;
@@ -197,7 +198,7 @@ namespace RPGFramework.Core.Editor
                 return 0;
             }
 
-            AddStateKeyProblems(problems, category, sheets);
+            AddStateKeyProblems(problems, category, texts);
 
             if (string.IsNullOrEmpty(category.Array))
             {
@@ -229,7 +230,7 @@ namespace RPGFramework.Core.Editor
             return array.Count;
         }
 
-        private static void AddStateKeyProblems(List<string> problems, CodexCategoryEntry category, ISheetKeys sheets)
+        private static void AddStateKeyProblems(List<string> problems, CodexCategoryEntry category, ISheetTexts texts)
         {
             IReadOnlyList<string> keys = category.StateKeys;
             int                   last = LastNamedState(keys);
@@ -241,7 +242,7 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{category.Name}'s state {i + 1} has no name, where a later state has one");
                 }
 
-                DatabaseExport.AddKeyProblem(problems, category.Name, $"state {i + 1}'s key", keys[i], sheets);
+                DatabaseExport.AddKeyProblem(problems, category.Name, $"state {i + 1}'s key", keys[i], texts);
             }
 
             if (keys.Count > byte.MaxValue)
@@ -250,7 +251,7 @@ namespace RPGFramework.Core.Editor
             }
         }
 
-        private static void AddEntryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int[] counts, IReadOnlyList<CodexEntry> entries, int index, ISheetKeys sheets)
+        private static void AddEntryProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int[] counts, IReadOnlyList<CodexEntry> entries, int index, ISheetTexts texts)
         {
             CodexEntry entry = entries[index];
             string     name  = entry.Name;
@@ -272,7 +273,7 @@ namespace RPGFramework.Core.Editor
                 problems.Add($"{name} has no title");
             }
 
-            DatabaseExport.AddKeyProblem(problems, name, "title key", entry.TitleKey, sheets);
+            DatabaseExport.AddKeyProblem(problems, name, "title key", entry.TitleKey, texts);
 
             IReadOnlyList<CodexParagraphEntry> paragraphs = entry.Paragraphs;
 
@@ -285,7 +286,7 @@ namespace RPGFramework.Core.Editor
                     problems.Add($"{name}'s paragraph {i + 1} has no text");
                 }
 
-                DatabaseExport.AddKeyProblem(problems, name, $"paragraph {i + 1}'s key", paragraph.TextKey, sheets);
+                DatabaseExport.AddMarkupKeyProblem(problems, name, $"paragraph {i + 1}'s key", paragraph.TextKey, texts);
 
                 if (paragraph.From > paragraph.To)
                 {
@@ -360,7 +361,7 @@ namespace RPGFramework.Core.Editor
             return -1;
         }
 
-        private static List<string> SheetNames(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries)
+        private static List<string> SheetNames(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, ISheetTexts texts)
         {
             List<string> sheets = new List<string>();
 
@@ -382,7 +383,7 @@ namespace RPGFramework.Core.Editor
 
                 for (int j = 0; j < paragraphs.Count; j++)
                 {
-                    DatabaseExport.AddSheet(sheets, paragraphs[j].TextKey);
+                    DatabaseExport.AddMarkupSheets(sheets, paragraphs[j].TextKey, texts);
                 }
             }
 

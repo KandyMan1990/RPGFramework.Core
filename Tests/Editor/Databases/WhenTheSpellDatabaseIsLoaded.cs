@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEngine;
 
@@ -20,7 +21,7 @@ namespace RPGFramework.Core.Tests.Databases
         {
             m_Asset = SpellAuthoring.Usual();
 
-            byte[] file = SpellExport.Write(m_Asset);
+            byte[] file = SpellExport.Write(m_Asset, new EveryKey());
 
             m_StreamingAssets = new FakeStreamingAssetLoader(file);
 

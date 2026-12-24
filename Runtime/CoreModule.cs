@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System;
 #endif
 using System.Threading.Tasks;
@@ -16,6 +16,7 @@ using RPGFramework.Core.Spells;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.StreamingAssets;
 using RPGFramework.Core.Transitions;
+using RPGFramework.Core.UI;
 using RPGFramework.DI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -220,6 +221,7 @@ namespace RPGFramework.Core
             container.BindTransientIfNotRegistered<IDialogueWindow, DialogueWindow>();
             container.BindSingletonIfNotRegistered<IDialogueCommandDatabase, NullDialogueCommandDatabase>();
             container.BindSingletonIfNotRegistered<IDialogueWords, DialogueWords>();
+            container.BindSingletonIfNotRegistered<IMarkupService, MarkupService>();
 
             container.BindSingletonIfNotRegistered<ICurrentModuleStore, CurrentModuleStore>();
             container.BindSingletonIfNotRegistered<ISaveEnabledStore, SaveEnabledStore>();

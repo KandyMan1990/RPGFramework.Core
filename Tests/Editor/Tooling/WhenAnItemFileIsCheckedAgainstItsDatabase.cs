@@ -21,7 +21,7 @@ namespace RPGFramework.Core.Tests.Tooling
             m_Icon  = ItemAuthoring.Icon();
             m_Asset = ItemAuthoring.Usual(m_Icon);
             m_Icons = new FakeIconEncoder(1);
-            m_File  = ItemExport.Write(m_Asset, m_Icons);
+            m_File  = ItemExport.Write(m_Asset, m_Icons, new EveryKey());
         }
 
         [TearDown]
@@ -34,7 +34,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheFileAsWrittenIsCurrent()
         {
-            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons);
+            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.True);
         }
@@ -44,7 +44,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 1, ItemEntry.NAME, "Cottage");
 
-            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons);
+            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -54,7 +54,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 0, ItemEntry.KIND, ItemAuthoring.KEY_KIND);
 
-            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons);
+            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -64,7 +64,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             FakeIconEncoder changed = new FakeIconEncoder(2);
 
-            bool current = ItemExport.IsCurrent(m_File, m_Asset, changed);
+            bool current = ItemExport.IsCurrent(m_File, m_Asset, changed, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -74,7 +74,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_File[0]++;
 
-            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons);
+            bool current = ItemExport.IsCurrent(m_File, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -86,7 +86,7 @@ namespace RPGFramework.Core.Tests.Tooling
 
             Array.Copy(m_File, cut, cut.Length);
 
-            bool current = ItemExport.IsCurrent(cut, m_Asset, m_Icons);
+            bool current = ItemExport.IsCurrent(cut, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.False);
         }

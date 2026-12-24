@@ -35,6 +35,9 @@ namespace RPGFramework.Core.Dialogue
         /// <summary>Whether a label needs rich text to show it, as drawing an icon does.</summary>
         internal bool HasIcons => Icons.Count > 0;
 
+        /// <summary>Whether any of it flashes, so what shows it has to keep it ticking.</summary>
+        internal bool Blinks { get; }
+
         internal DialogueText(string text, int typedFrom, IReadOnlyList<DialoguePause> pauses, IReadOnlyList<DialogueMark> marks, IReadOnlyList<DialogueTextSpan> spans, IReadOnlyList<DialogueIcon> icons)
         {
             Text      = text;
@@ -43,6 +46,7 @@ namespace RPGFramework.Core.Dialogue
             Marks     = marks;
             Spans     = spans;
             Icons     = icons;
+            Blinks    = HasBlink(spans);
         }
 
         /// <summary>
@@ -145,6 +149,19 @@ namespace RPGFramework.Core.Dialogue
                 DialogueTextSpan span = Spans[i];
 
                 if (span.Blink && span.Contains(index))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool HasBlink(IReadOnlyList<DialogueTextSpan> spans)
+        {
+            for (int i = 0; i < spans.Count; i++)
+            {
+                if (spans[i].Blink)
                 {
                     return true;
                 }

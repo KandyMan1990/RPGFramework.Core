@@ -19,6 +19,12 @@ namespace RPGFramework.Core.Databases
         /// <summary>The hash of the key of what it is, as the menus' help line shows it; 0 for none.</summary>
         ulong DescriptionKey { get; }
 
+        /// <summary>The first number its effect is given, which its description shows as <c>{Amount}</c>; 0 for goods with none.</summary>
+        long FirstArgument { get; }
+
+        /// <summary>The second, which its description shows as <c>{Amount 2}</c>; 0 for goods with none.</summary>
+        long SecondArgument { get; }
+
         /// <summary>The hash of its kind, one of those its own database declares, whose icon it shows; 0 for none.</summary>
         ulong Kind { get; }
 

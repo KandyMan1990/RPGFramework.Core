@@ -7,7 +7,7 @@ using UnityEngine;
 namespace RPGFramework.Core.Dialogue
 {
     /// <summary>
-    /// One reading of a page, its speaker and then its text, gathered into a <see cref="DialogueText" />. See
+    /// One reading of a page, its speaker and then its text, or of a menu's text, gathered into a <see cref="DialogueText" />. See
     /// <see cref="DialogueMarkup" /> for what it reads.
     /// </summary>
     internal sealed class DialogueMarkupReader
@@ -17,6 +17,8 @@ namespace RPGFramework.Core.Dialogue
 
         private const string PLAIN = "plain";
         private const string HEX   = "hex";
+
+        private const string SECOND = "2";
 
         private const char FORM_SEPARATOR = '|';
         private const char KEY_SEPARATOR  = '/';
@@ -144,6 +146,10 @@ namespace RPGFramework.Core.Dialogue
                     ReadVariable(argument);
                     break;
 
+                case DialogueMarkup.AMOUNT:
+                    ReadAmount(argument);
+                    break;
+
                 case DialogueMarkup.CHARACTER:
                     ReadCharacter(argument);
                     break;
@@ -193,7 +199,9 @@ namespace RPGFramework.Core.Dialogue
                     break;
 
                 case DialogueMarkup.NEW_PAGE:
-                    m_Problems?.Add($"{{{DialogueMarkup.NEW_PAGE} {argument}}} takes nothing after it but {DialogueMarkup.UNMARKED}, for a page turned without the marker");
+                    m_Problems?.Add(m_Context.InMenu
+                                        ? $"{{{DialogueMarkup.NEW_PAGE}}} does nothing in a menu, whose text has no pages"
+                                        : $"{{{DialogueMarkup.NEW_PAGE} {argument}}} takes nothing after it but {DialogueMarkup.UNMARKED}, for a page turned without the marker");
                     break;
 
                 default:
@@ -204,14 +212,39 @@ namespace RPGFramework.Core.Dialogue
 
         private void ReadVariable(string argument)
         {
-            SplitFirst(argument, out string slot, out string form);
+            SplitFirst(argument, out string variable, out string form);
 
-            if (!TryReadVariable(slot, out int value))
+            if (TryReadVariable(variable, out long value))
             {
-                m_Problems?.Add($"{{{DialogueMarkup.VAR} {argument}}} needs a slot from 0 to {DialogueMarkup.MESSAGE_VARIABLE_COUNT - 1}, such as {{{DialogueMarkup.VAR} 0}}");
-                return;
+                AddNumber(value, form, DialogueMarkup.VAR, argument);
             }
+            else if (m_Context.InMenu)
+            {
+                m_Problems?.Add($"{{{DialogueMarkup.VAR} {argument}}} needs a whole number of the Variable Map, by the name the map lists it by, such as {{{DialogueMarkup.VAR} Money}}: a menu has no message variables, and a Float, a ULong, which holds a hash, and anything in Temp cannot be shown");
+            }
+            else
+            {
+                m_Problems?.Add($"{{{DialogueMarkup.VAR} {argument}}} needs a slot from 0 to {DialogueMarkup.MESSAGE_VARIABLE_COUNT - 1}, such as {{{DialogueMarkup.VAR} 0}}, or a whole number of the Variable Map, by the name the map lists it by, such as {{{DialogueMarkup.VAR} Money}}: a Float, a ULong, which holds a hash, and anything in Temp cannot be shown");
+            }
+        }
 
+        private void ReadAmount(string argument)
+        {
+            SplitAmount(argument, out int place, out string form);
+
+            if (TryReadAmount(place, out long value))
+            {
+                AddNumber(value, form, DialogueMarkup.AMOUNT, argument);
+            }
+            else
+            {
+                m_Problems?.Add($"{Written(DialogueMarkup.AMOUNT, argument)} has no number here: only the description of an item or a spell has one, where its effect is given a number there");
+            }
+        }
+
+        /// <param name="command">The command showing it, and <paramref name="argument" /> what is written after it, for a problem to name.</param>
+        private void AddNumber(long value, string form, string command, string argument)
+        {
             switch (form)
             {
                 case PLAIN:
@@ -219,13 +252,14 @@ namespace RPGFramework.Core.Dialogue
                     break;
 
                 case HEX:
-                    m_Text.Append(value.ToString(HEXADECIMAL, CultureInfo.InvariantCulture));
+                    // A negative number that fits 32 bits is written in 32.
+                    m_Text.Append((value < 0 && value >= int.MinValue ? (uint)value : value).ToString(HEXADECIMAL, CultureInfo.InvariantCulture));
                     break;
 
                 default:
                     if (form.Length > 0)
                     {
-                        m_Problems?.Add($"{{{DialogueMarkup.VAR} {argument}}} shows a number as {PLAIN} or {HEX}, or grouped with nothing after its slot, not as '{form}'");
+                        m_Problems?.Add($"{Written(command, argument)} shows a number as {PLAIN} or {HEX}, or grouped with nothing after it, not as '{form}'");
                     }
 
                     m_Text.Append(value.ToString(GROUPED, CultureInfo.GetCultureInfo(m_Context.Words.Language)));
@@ -275,11 +309,11 @@ namespace RPGFramework.Core.Dialogue
 
         private void ReadPlural(string argument)
         {
-            SplitFirst(argument, out string slot, out string written);
+            SplitFirst(argument, out string number, out string written);
 
-            if (!TryReadVariable(slot, out int value) || written.Length == 0)
+            if (!TryReadNumber(number, ref written, out long value) || written.Length == 0)
             {
-                m_Problems?.Add($"{{{DialogueMarkup.PLURAL} {argument}}} needs a slot from 0 to {DialogueMarkup.MESSAGE_VARIABLE_COUNT - 1} and a word's forms, such as {{{DialogueMarkup.PLURAL} 0 potion{FORM_SEPARATOR}potions}}");
+                m_Problems?.Add($"{{{DialogueMarkup.PLURAL} {argument}}} needs a number {{{DialogueMarkup.VAR}}} could show here, or {DialogueMarkup.AMOUNT}, and a word's forms, such as {{{DialogueMarkup.PLURAL} Money coin{FORM_SEPARATOR}coins}}");
                 return;
             }
 
@@ -404,15 +438,19 @@ namespace RPGFramework.Core.Dialogue
             m_Open.Push(new OpenSpan(name, m_Text.Length, null, false, IsTyped(name) ? speed : DialogueTextSpan.NO_SPEED));
         }
 
-        // The speaker's line is shown whole, so a command of the typing's does nothing there.
+        // The speaker's line and a menu's text are shown whole, so a command of the typing's does nothing in them.
         private bool IsTyped(string command)
         {
             if (m_InSpeaker)
             {
                 m_Problems?.Add($"{{{command}}} does nothing between the speaker's brackets, as their line is never typed");
             }
+            else if (m_Context.InMenu)
+            {
+                m_Problems?.Add($"{{{command}}} does nothing in a menu, whose text is never typed");
+            }
 
-            return !m_InSpeaker;
+            return !m_InSpeaker && !m_Context.InMenu;
         }
 
         private bool IsBlank()
@@ -445,15 +483,56 @@ namespace RPGFramework.Core.Dialogue
             m_Spans.Add(new DialogueTextSpan(span.Start, m_Text.Length, span.Colour, span.Blink, span.Speed));
         }
 
-        private bool TryReadVariable(string argument, out int value)
+        // The number a word's form is chosen by, taking from what is written after it which of the two amounts it is.
+        private bool TryReadNumber(string number, ref string after, out long value)
+        {
+            if (number != DialogueMarkup.AMOUNT)
+            {
+                return TryReadVariable(number, out value);
+            }
+
+            SplitAmount(after, out int place, out after);
+
+            return TryReadAmount(place, out value);
+        }
+
+        // One of the message's variables by its slot, or one of the map's by its name.
+        private bool TryReadVariable(string variable, out long value)
         {
             IReadOnlyList<int> variables = m_Context.Variables;
 
-            bool isSlot = int.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out int slot) && slot < DialogueMarkup.MESSAGE_VARIABLE_COUNT;
+            if (!int.TryParse(variable, NumberStyles.None, CultureInfo.InvariantCulture, out int slot))
+            {
+                return m_Context.Words.TryGetNumber(variable, out value);
+            }
 
-            value = isSlot && variables != null && slot < variables.Count ? variables[slot] : 0;
+            value = variables != null && slot < variables.Count ? variables[slot] : 0;
 
-            return isSlot;
+            return !m_Context.InMenu && slot < DialogueMarkup.MESSAGE_VARIABLE_COUNT;
+        }
+
+        private bool TryReadAmount(int place, out long value)
+        {
+            long? amount = m_Context.Amounts == null ? null : m_Context.Amounts[place];
+
+            value = amount ?? 0;
+
+            return amount.HasValue;
+        }
+
+        private static void SplitAmount(string written, out int place, out string rest)
+        {
+            SplitFirst(written, out string first, out string after);
+
+            bool isSecond = first == SECOND;
+
+            place = isSecond ? 1 : 0;
+            rest  = isSecond ? after : written;
+        }
+
+        private static string Written(string command, string argument)
+        {
+            return argument.Length == 0 ? $"{{{command}}}" : $"{{{command} {argument}}}";
         }
 
         private static bool TryParseNumber(string value, out float number)

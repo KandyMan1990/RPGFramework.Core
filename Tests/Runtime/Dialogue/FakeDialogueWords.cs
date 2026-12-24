@@ -4,7 +4,8 @@ namespace RPGFramework.Core.Tests.Dialogue
 {
     /// <summary>
     /// A game in English with a character, Knight, called what the test says; a party of three, Knight leading it and its
-    /// last place empty; one word, Items/Potion; and one command of its own, Weather, that says how it was asked.
+    /// last place empty; one word, Items/Potion; one number, Money; and one command of its own, Weather, that says how it
+    /// was asked.
     /// </summary>
     internal sealed class FakeDialogueWords : IDialogueWords
     {
@@ -17,6 +18,7 @@ namespace RPGFramework.Core.Tests.Dialogue
             Language  = "en-GB";
             Knight    = "Arthur";
             Potion    = "Potion";
+            Money     = 1500;
             GamesName = "Weather";
             m_Asked   = 0;
         }
@@ -27,6 +29,8 @@ namespace RPGFramework.Core.Tests.Dialogue
         internal string Knight { get; set; }
 
         internal string Potion { get; set; }
+
+        internal long Money { get; set; }
 
         /// <summary>The name of the game's own command.</summary>
         internal string GamesName { get; set; }
@@ -58,6 +62,14 @@ namespace RPGFramework.Core.Tests.Dialogue
             text = key == "Items/Potion" ? Potion : null;
 
             return text != null;
+        }
+
+        bool IDialogueWords.TryGetNumber(string variable, out long number)
+        {
+            m_Asked++;
+            number = variable == "Money" ? Money : 0;
+
+            return variable == "Money";
         }
 
         bool IDialogueWords.TryGetCommand(string command, string argument, out string text)

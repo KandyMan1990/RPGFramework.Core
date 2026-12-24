@@ -1,42 +1,76 @@
+using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
+using RPGFramework.Core.Input;
+using UnityEngine.TextCore.Text;
 
 namespace RPGFramework.Core.Editor.Dialogue
 {
     /// <summary>
     /// <see cref="IDialogueMarkupValidator" /> against the styles dialogue uses in play — those on the project's dialogue
     /// window UI provider, or failing that the first styles asset in the project — and the project's input actions,
-    /// characters, icons and commands of its own.
+    /// characters, variables, icons and commands of its own.
     /// </summary>
     public sealed class DialogueMarkupValidator : IDialogueMarkupValidator
     {
         private readonly ProjectDialogueWords  m_Words;
-        private readonly DialogueMarkupContext m_Context;
+        private readonly IDialogueTextStyles   m_Styles;
+        private readonly IButtonNames          m_Buttons;
+        private readonly SpriteAsset           m_Icons;
+        private readonly DialogueMarkupContext m_Anywhere;
+        private readonly DialogueMarkupContext m_InAMessage;
 
-        public DialogueMarkupValidator()
+        public DialogueMarkupValidator() : this(ProjectDialogueWords.Find(null), ProjectDialogueStyles.Find(), new ProjectButtonNames(), ProjectDialogueIcons.Find())
         {
-            m_Words   = ProjectDialogueWords.Find(null);
-            m_Context = new DialogueMarkupContext(null, ProjectDialogueStyles.Find(), new ProjectButtonNames(), ProjectDialogueIcons.Find(), m_Words);
+        }
+
+        internal DialogueMarkupValidator(ProjectDialogueWords words, IDialogueTextStyles styles, IButtonNames buttons, SpriteAsset icons)
+        {
+            m_Words      = words;
+            m_Styles     = styles;
+            m_Buttons    = buttons;
+            m_Icons      = icons;
+            m_Anywhere   = DialogueMarkupContext.Anywhere(styles, buttons, icons, words);
+            m_InAMessage = new DialogueMarkupContext(null, styles, buttons, icons, words);
         }
 
         string[] IDialogueMarkupValidator.Validate(string source, string language)
         {
             m_Words.Language = language;
 
-            return DialogueMarkup.Validate(source, m_Context);
+            return DialogueMarkup.Validate(source, m_Anywhere);
         }
 
-        string[] IDialogueMarkupValidator.KeysShown(string source)
+        string[] IDialogueMarkupValidator.ValidateMessage(string source, string language)
+        {
+            m_Words.Language = language;
+
+            return DialogueMarkup.Validate(source, m_InAMessage);
+        }
+
+        bool IDialogueMarkupValidator.HoldsCommand(string source) => DialogueMarkup.HoldsCommand(source);
+
+        string[] IDialogueMarkupValidator.KeysShown(string source) => KeysIn(source);
+
+        string[] IDialogueMarkupValidator.MarksIn(string source)
+        {
+            return DialogueMarkup.MarksIn(source, m_Anywhere);
+        }
+
+        internal string[] KeysIn(string source)
         {
             m_Words.ForgetKeys();
 
-            DialogueMarkup.Validate(source, m_Context);
+            DialogueMarkup.Validate(source, m_Anywhere);
 
             return m_Words.KeysShown;
         }
 
-        string[] IDialogueMarkupValidator.MarksIn(string source)
+        /// <summary>What is wrong with a menu's text, <paramref name="amounts" /> being null for one that can show no <c>{Amount}</c>.</summary>
+        internal string[] ValidateMenuText(string source, string language, IReadOnlyList<long?> amounts)
         {
-            return DialogueMarkup.MarksIn(source, m_Context);
+            m_Words.Language = language;
+
+            return DialogueMarkup.ValidateMenuText(source, DialogueMarkupContext.InAMenu(amounts, m_Styles, m_Buttons, m_Icons, m_Words));
         }
     }
 }

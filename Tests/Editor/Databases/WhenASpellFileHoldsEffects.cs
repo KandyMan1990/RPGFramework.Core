@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Tooling;
 using RPGFramework.Hashing;
 using UnityEngine;
 
@@ -34,7 +35,7 @@ namespace RPGFramework.Core.Tests.Databases
             SpellAuthoring.SetSpellEffect(m_Asset, SpellAuthoring.MEND_SPELL, SpellAuthoring.HEAL, ItemTarget.One, true);
             SpellAuthoring.SetSpellNumber(m_Asset, SpellAuthoring.EMBER_SPELL, SpellEntry.FIRST_ARGUMENT, 9);
 
-            byte[] file = SpellExport.Write(m_Asset);
+            byte[] file = SpellExport.Write(m_Asset, new EveryKey());
 
             m_Database = SpellFile.Read(file);
         }

@@ -1,6 +1,5 @@
 using System;
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
@@ -110,60 +109,23 @@ namespace RPGFramework.Core.SaveData
 
         private int Locate(string path, out VariableWidth width)
         {
-            int    dot   = path.IndexOf('.');
-            string name  = SplitIndex(dot < 0 ? path : path.Substring(0, dot), path, out int index);
-            string field = dot < 0 ? null : path.Substring(dot + 1);
+            bool isPath = VariablePathParts.TryParse(path, out VariablePathParts parts);
 
-            m_VariableMap.TryGetVariable(name, out VariableDefinition variable);
+            m_VariableMap.TryGetVariable(parts.Name, out VariableDefinition variable);
 #if UNITY_EDITOR
-            CheckVariable(path, name, index, field, variable);
-#endif
-            int offset = variable.GetElementOffset(index);
-
-            if (field == null)
-            {
-                width = variable.Width;
-
-                return offset;
-            }
-
-            string fieldName = SplitIndex(field, path, out int fieldIndex);
-#if UNITY_EDITOR
-            CheckField(path, name, variable, fieldName, fieldIndex);
-#endif
-            int next = 0;
-
-            while (variable.Fields[next].Name != fieldName)
-            {
-                offset += variable.Fields[next].ByteCount;
-                next++;
-            }
-
-            width = variable.Fields[next].Width;
-
-            return offset + fieldIndex * width.GetByteCount();
-        }
-
-        private static string SplitIndex(string part, string path, out int index)
-        {
-            int open = part.IndexOf('[');
-
-            index = 0;
-
-            if (open < 0)
-            {
-                return part;
-            }
-
-#if UNITY_EDITOR
-            if (part[part.Length - 1] != ']' || !int.TryParse(part.AsSpan(open + 1, part.Length - open - 2), NumberStyles.None, CultureInfo.InvariantCulture, out index))
+            if (!isPath)
             {
                 throw new ArgumentException($"{nameof(SavePreview)} '{path}': an index is a whole number in brackets, as in Items[3]");
             }
-#endif
-            index = int.Parse(part.AsSpan(open + 1, part.Length - open - 2), NumberStyles.None, CultureInfo.InvariantCulture);
 
-            return part.Substring(0, open);
+            CheckVariable(path, parts.Name, parts.Index, parts.Field, variable);
+
+            if (parts.Field != null)
+            {
+                CheckField(path, parts.Name, variable, parts.Field, parts.FieldIndex);
+            }
+#endif
+            return parts.OffsetIn(variable, out width);
         }
 
 #if UNITY_EDITOR

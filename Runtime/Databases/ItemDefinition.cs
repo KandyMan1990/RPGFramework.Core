@@ -113,6 +113,10 @@ namespace RPGFramework.Core.Databases
 
         ulong IGoodsDefinition.DescriptionKey => m_DescriptionKey;
 
+        long IGoodsDefinition.FirstArgument => m_FirstArgument;
+
+        long IGoodsDefinition.SecondArgument => m_SecondArgument;
+
         ulong IGoodsDefinition.Kind => m_Kind;
 
         uint IGoodsDefinition.Price => m_Price;

@@ -19,7 +19,7 @@ namespace RPGFramework.Core.Tests.Tooling
             m_Icon  = ItemAuthoring.Icon();
             m_Asset = EquipmentAuthoring.Usual(m_Icon);
             m_Icons = new FakeIconEncoder(1);
-            m_File  = EquipmentExport.Write(m_Asset, m_Icons);
+            m_File  = EquipmentExport.Write(m_Asset, m_Icons, new EveryKey());
         }
 
         [TearDown]
@@ -32,7 +32,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheFileAsWrittenIsCurrent()
         {
-            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, m_Icons);
+            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.True);
         }
@@ -42,7 +42,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             EquipmentAuthoring.SetWornBy(m_Asset, EquipmentAuthoring.IRON_SWORD_PIECE, new[] { EquipmentAuthoring.MAGE });
 
-            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, m_Icons);
+            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -52,7 +52,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             EquipmentAuthoring.SetSlotKinds(m_Asset, EquipmentAuthoring.WEAPON_SLOT, new[] { EquipmentAuthoring.SWORD });
 
-            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, m_Icons);
+            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, m_Icons, new EveryKey());
 
             Assert.That(current, Is.False);
         }
@@ -62,7 +62,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             FakeIconEncoder changed = new FakeIconEncoder(2);
 
-            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, changed);
+            bool current = EquipmentExport.IsCurrent(m_File, m_Asset, changed, new EveryKey());
 
             Assert.That(current, Is.False);
         }

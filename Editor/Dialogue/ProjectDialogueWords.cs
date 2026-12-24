@@ -10,35 +10,42 @@ namespace RPGFramework.Core.Editor.Dialogue
 {
     /// <summary>
     /// What a line's commands stand for in the editor, where no game runs: the character databases' names, the text last
-    /// generated, and the words each of the game's own commands gives for a sample.
+    /// generated, 0 for each of the variable map's numbers, and the words each of the game's own commands gives for a sample.
     /// </summary>
     internal sealed class ProjectDialogueWords : IDialogueWords
     {
         private readonly CharacterDefinition[]      m_Characters;
         private readonly int                        m_PartySize;
         private readonly DialogueCommandAttribute[] m_Commands;
+        private readonly IVariableMap               m_VariableMap;
         private readonly ILocalisationFiles         m_Files;
         private readonly List<string>               m_KeysShown;
 
         /// <param name="characters">Those with a name for the player to read.</param>
+        /// <param name="partySize">How many places the party has.</param>
+        /// <param name="commands">The game's own.</param>
+        /// <param name="variableMap">The map a line's numbers are named in; null for none.</param>
         /// <param name="files">
         /// The text last generated; null to take every key as there and show the key itself, as while text arrives, since
         /// what a line names may be arriving with it.
         /// </param>
-        internal ProjectDialogueWords(CharacterDefinition[] characters, int partySize, DialogueCommandAttribute[] commands, ILocalisationFiles files)
+        internal ProjectDialogueWords(CharacterDefinition[] characters, int partySize, DialogueCommandAttribute[] commands, IVariableMap variableMap, ILocalisationFiles files)
         {
-            m_Characters = characters;
-            m_PartySize  = partySize;
-            m_Commands   = commands;
-            m_Files      = files;
-            m_KeysShown  = new List<string>();
-            Language     = string.Empty;
+            m_Characters  = characters;
+            m_PartySize   = partySize;
+            m_Commands    = commands;
+            m_VariableMap = variableMap;
+            m_Files       = files;
+            m_KeysShown   = new List<string>();
+            Language      = string.Empty;
         }
 
         /// <summary>The words of the open project.</summary>
         internal static ProjectDialogueWords Find(ILocalisationFiles files)
         {
-            return new ProjectDialogueWords(NamedCharacters(), PartySize(), DialogueCommandDatabaseCheck.FindDeclared(), files);
+            IVariableMap map = ProjectMap();
+
+            return new ProjectDialogueWords(NamedCharacters(), PartySize(map), DialogueCommandDatabaseCheck.FindDeclared(), map, files);
         }
 
         /// <summary>The language the words are read in.</summary>
@@ -102,6 +109,13 @@ namespace RPGFramework.Core.Editor.Dialogue
             return true;
         }
 
+        bool IDialogueWords.TryGetNumber(string variable, out long number)
+        {
+            number = 0;
+
+            return m_VariableMap != null && ListedNumber.TryFind(m_VariableMap, variable, out ListedNumber _);
+        }
+
         bool IDialogueWords.TryGetCommand(string command, string argument, out string text)
         {
             DialogueCommandAttribute declared = Array.Find(m_Commands, candidate => candidate.Name == command);
@@ -147,25 +161,18 @@ namespace RPGFramework.Core.Editor.Dialogue
             return named.ToArray();
         }
 
-        // As many places as the project's variable map gives the party, or as many as the framework asks for without one.
-        private static int PartySize()
+        // The first map's, as a project holds one.
+        private static IVariableMap ProjectMap()
         {
             string[] guids = AssetDatabase.FindAssets("t:" + nameof(VariableMapAsset));
 
-            if (guids.Length > 0)
-            {
-                IVariableMap map = AssetDatabase.LoadAssetAtPath<VariableMapAsset>(AssetDatabase.GUIDToAssetPath(guids[0]));
+            return guids.Length == 0 ? null : AssetDatabase.LoadAssetAtPath<VariableMapAsset>(AssetDatabase.GUIDToAssetPath(guids[0]));
+        }
 
-                for (int i = 0; i < map.Variables.Count; i++)
-                {
-                    if (map.Variables[i].Name == CoreVariables.PARTY)
-                    {
-                        return map.Variables[i].Count;
-                    }
-                }
-            }
-
-            return CoreVariables.PARTY_COUNT;
+        // As many places as the variable map gives the party, or as many as the framework asks for without one.
+        private static int PartySize(IVariableMap map)
+        {
+            return map != null && map.TryGetVariable(CoreVariables.PARTY, out VariableDefinition party) ? party.Count : CoreVariables.PARTY_COUNT;
         }
     }
 }

@@ -49,7 +49,7 @@ namespace RPGFramework.Core.Tests.Dialogue
             names.SetName(Fnv1a64.Hash(Characters.KNIGHT), CHOSEN);
 
             m_Characters = new Characters();
-            m_Words      = new DialogueWords(m_Characters.Database, party, names, new FakeLocalisation(), new FakeDialogueCommands("Weather"));
+            m_Words      = new DialogueWords(m_Characters.Database, party, names, new FakeLocalisation(), new FakeDialogueCommands("Weather"), map, memory);
         }
 
         [TearDown]
