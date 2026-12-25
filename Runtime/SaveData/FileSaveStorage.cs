@@ -42,13 +42,18 @@ namespace RPGFramework.Core.SaveData
             return bytes;
         }
 
-        // Written beside the file and moved over it, so a write cut short leaves the previous file as it was.
+        // Written beside the file and moved over it, so a write cut short leaves the previous file as it was; and flushed to
+        // the disk first, as after a power cut the move could otherwise have outlived the bytes it moved.
         void ISaveStorage.Write(string fileName, byte[] bytes)
         {
             string path      = PathOf(fileName);
             string temporary = path + TEMPORARY_SUFFIX;
 
-            File.WriteAllBytes(temporary, bytes);
+            using (FileStream stream = new FileStream(temporary, FileMode.Create, FileAccess.Write))
+            {
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(true);
+            }
 
             if (File.Exists(path))
             {

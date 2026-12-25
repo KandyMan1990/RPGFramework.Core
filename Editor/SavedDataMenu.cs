@@ -66,12 +66,14 @@ namespace RPGFramework.Core.Editor
                 return Array.Empty<string>();
             }
 
-            string[] settings = Directory.GetFiles(folder, SettingsService.SETTINGS_FILE_NAME + "*");
-            string[] saves    = Directory.GetFiles(folder, SaveDataService.SAVE_FILE_SEARCH_PATTERN + "*");
-            string[] found    = new string[settings.Length + saves.Length];
+            string[] settings  = Directory.GetFiles(folder, SettingsService.SETTINGS_FILE_NAME + "*");
+            string[] saves     = Directory.GetFiles(folder, SaveDataService.SAVE_FILE_SEARCH_PATTERN + "*");
+            string[] autosaves = Directory.GetFiles(folder, SaveDataService.AUTOSAVE_FILE_SEARCH_PATTERN + "*");
+            string[] found     = new string[settings.Length + saves.Length + autosaves.Length];
 
             settings.CopyTo(found, 0);
             saves.CopyTo(found, settings.Length);
+            autosaves.CopyTo(found, settings.Length + saves.Length);
 
             return found;
         }

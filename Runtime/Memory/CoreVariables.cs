@@ -42,6 +42,12 @@ namespace RPGFramework.Core.Memory
         public const string PARTY_SELECT_ENABLED = "PartySelectEnabled";
 
         /// <summary>
+        /// How many autosaves the game keeps, the oldest written over once there are that many. Only its default is used:
+        /// the game's own number, zero for none.
+        /// </summary>
+        public const string AUTOSAVE_SLOTS = "AutosaveSlots";
+
+        /// <summary>
         /// Whether party select may be left with a slot empty that a member out of the party could fill: the game's
         /// policy. Only its default is used, so every new game and load takes the current build's.
         /// </summary>
@@ -260,6 +266,7 @@ namespace RPGFramework.Core.Memory
         private const int ROSTER_COUNT        = 8;
         private const int INVENTORY_SLOTS     = 100;
         private const int ITEMS_IN_A_SLOT     = 100;
+        private const int AUTOSAVES           = 3;
         private const int EQUIPMENT_SLOTS     = 3;
         private const int CHOSEN_NAME_COUNT   = 8;
 
@@ -275,6 +282,7 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(LOADED_FROM_SAVE,      MemoryBank.Session,    VariableWidth.Bool,  "Set when a save is loaded, and cleared once the player is back where it was made. Its default is not used"),
             new RequiredVariable(SAVE_ENABLED,          MemoryBank.Session,    VariableWidth.Bool,  "Whether the player can save from the party menu. Its default is the game's policy: false to save only where a script allows it, true to save anywhere"),
             new RequiredVariable(PARTY_SELECT_ENABLED,  MemoryBank.Session,    VariableWidth.Bool,  "Whether the party menu offers party select. Its default is the game's policy: false to change the party only where a script allows it, true to change it anywhere"),
+            new RequiredVariable(AUTOSAVE_SLOTS,        MemoryBank.Session,    VariableWidth.Byte,  "How many autosaves the game keeps, the oldest written over once there are that many. Only its default is used: the game's own number, zero for none", AUTOSAVES),
             new RequiredVariable(PARTY_MAY_BE_SHORT,    MemoryBank.Session,    VariableWidth.Bool,  "Whether party select may be left with a slot empty that a member out of the party could fill. Only its default is used: the game's policy, false to fill the party as far as its members allow"),
             new RequiredVariable(PLAY_TIME,             MemoryBank.Persistent, VariableWidth.UInt,  "How long the playthrough has been played, in whole seconds. Counted by the framework"),
             new RequiredVariable(COUNTDOWN,             MemoryBank.Persistent, VariableWidth.UInt,  "The countdown's seconds left, counted down whenever it is above zero. Set by scripts; its default is a new game's"),

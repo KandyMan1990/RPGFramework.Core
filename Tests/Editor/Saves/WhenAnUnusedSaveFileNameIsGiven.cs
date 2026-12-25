@@ -15,6 +15,15 @@ namespace RPGFramework.Core.Tests.Saves
             Assert.AreEqual("save002.sav", saves.GetUnusedSaveFileName());
         }
 
+        [Test]
+        public void ThenAnAutosaveTakesNoSlot()
+        {
+            FakeSaveStorage  storage = new FakeSaveStorage("save000.sav", "autosave000.sav", "autosave001.sav");
+            ISaveDataService saves   = SaveFiles.Service(new TestVariableMap(), storage, out _);
+
+            Assert.AreEqual("save001.sav", saves.GetUnusedSaveFileName());
+        }
+
         // A name the slot search could not read back would be given again, so each is taken before the next is asked.
         [Test]
         public void ThenEverySlotIsGivenInTurn()

@@ -5,6 +5,7 @@ using RPGFramework.Core.Data;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Core.Store;
+using UnityEngine;
 
 namespace RPGFramework.Core.SaveData
 {
@@ -30,10 +31,22 @@ namespace RPGFramework.Core.SaveData
         /// </summary>
         void CommitSave(string filename);
 
+        /// <summary>
+        /// Write the playthrough to an autosave: a save file of the game's own, apart from the player's slots. The first
+        /// not written yet is taken, then the oldest of the <see cref="CoreVariables.AUTOSAVE_SLOTS" /> the game keeps; a
+        /// game keeping none writes nothing. The current file stays the player's. A write that fails, as on a full disk,
+        /// is logged, the older autosave left as it was.<br /><br />
+        /// Not while a tutorial plays, from a menu's command or an item's effect say: the save it is played on would be
+        /// written in place of the player's (<see cref="IPlaythroughAsideService" />).
+        /// </summary>
+        void WriteAutosave();
+
         /// <summary>Deletes the save file.</summary>
         void DeleteSave(string filename);
 
-        /// <summary>The names of the save files in the player's data folder, in no particular order.</summary>
+        /// <summary>
+        /// The names of the save files in the player's data folder, autosaves among them, in no particular order.
+        /// </summary>
         string[] GetListOfSaveFiles();
 
         /// <summary>The lowest-numbered save file name no file has yet; throws when every slot is taken.</summary>
@@ -68,14 +81,14 @@ namespace RPGFramework.Core.SaveData
         , IDebugSaveDataService
 #endif
     {
-        private const string SAVE_FILE_PREFIX    = "save";
-        private const string SAVE_FILE_EXTENSION = ".sav";
-        private const int    SAVE_INDEX_DIGITS   = 3;
-
-        private static readonly int SAVE_FILE_NAME_LENGTH = SAVE_FILE_PREFIX.Length + SAVE_INDEX_DIGITS + SAVE_FILE_EXTENSION.Length;
+        private const string SAVE_FILE_PREFIX     = "save";
+        private const string AUTOSAVE_FILE_PREFIX = "autosave";
+        private const string SAVE_FILE_EXTENSION  = ".sav";
+        private const int    SAVE_INDEX_DIGITS    = 3;
 
 #if UNITY_EDITOR
-        internal static readonly string SAVE_FILE_SEARCH_PATTERN = SAVE_FILE_PREFIX + new string('?', SAVE_INDEX_DIGITS) + SAVE_FILE_EXTENSION;
+        internal static readonly string SAVE_FILE_SEARCH_PATTERN     = SAVE_FILE_PREFIX     + new string('?', SAVE_INDEX_DIGITS) + SAVE_FILE_EXTENSION;
+        internal static readonly string AUTOSAVE_FILE_SEARCH_PATTERN = AUTOSAVE_FILE_PREFIX + new string('?', SAVE_INDEX_DIGITS) + SAVE_FILE_EXTENSION;
 #endif
 
         private readonly Dictionary<ulong, SectionBlob> m_Sections;
@@ -150,7 +163,25 @@ namespace RPGFramework.Core.SaveData
         {
             m_CurrentFileName = filename;
 
-            m_SaveStorage.Write(filename, m_Format.Write(m_Sections, m_MemoryBankAccess.Copy(MemoryBank.Persistent)));
+            Write(filename);
+        }
+
+        // Nobody waits on an autosave, so there is nobody to answer a failed one but the log.
+        void ISaveDataService.WriteAutosave()
+        {
+            try
+            {
+                string filename = NextAutosaveFileName();
+
+                if (filename != null)
+                {
+                    Write(filename);
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
 
         void ISaveDataService.DeleteSave(string filename)
@@ -179,7 +210,7 @@ namespace RPGFramework.Core.SaveData
 
             for (int i = 0; i < candidates.Length; i++)
             {
-                if (TryGetSaveSlotIndex(candidates[i], out byte _))
+                if (IsSaveFile(candidates[i]))
                 {
                     count++;
                 }
@@ -190,7 +221,7 @@ namespace RPGFramework.Core.SaveData
 
             for (int i = 0; i < candidates.Length; i++)
             {
-                if (TryGetSaveSlotIndex(candidates[i], out byte _))
+                if (IsSaveFile(candidates[i]))
                 {
                     filenames[next++] = candidates[i];
                 }
@@ -271,7 +302,7 @@ namespace RPGFramework.Core.SaveData
                     continue;
                 }
 
-                string filename = BuildSaveFileName((byte)index);
+                string filename = BuildFileName(SAVE_FILE_PREFIX, (byte)index);
 
                 return filename;
             }
@@ -279,9 +310,46 @@ namespace RPGFramework.Core.SaveData
             throw new InvalidOperationException($"{nameof(SaveDataService)}::{nameof(ISaveDataService.GetUnusedSaveFileName)} all {byte.MaxValue + 1} save slots are in use, so there is no unused name to give out. Delete a save first");
         }
 
-        private static string BuildSaveFileName(byte index)
+        // The first with no file yet, else the one written longest ago; null for a game that keeps none.
+        private string NextAutosaveFileName()
         {
-            string filename = SAVE_FILE_PREFIX + index.ToString("D" + SAVE_INDEX_DIGITS, CultureInfo.InvariantCulture) + SAVE_FILE_EXTENSION;
+            m_VariableMap.TryGetVariable(CoreVariables.AUTOSAVE_SLOTS, out VariableDefinition variable);
+
+            byte     slots         = m_MemoryService.ReadByte(MemoryBank.Session, (ushort)variable.Offset);
+            string   oldest        = null;
+            DateTime oldestWritten = DateTime.MaxValue;
+
+            for (int index = 0; index < slots; index++)
+            {
+                string filename = BuildFileName(AUTOSAVE_FILE_PREFIX, (byte)index);
+
+                if (!m_SaveStorage.Exists(filename))
+                {
+                    return filename;
+                }
+
+                DateTime written = m_SaveStorage.GetLastWriteTime(filename);
+
+                if (written < oldestWritten)
+                {
+                    oldest        = filename;
+                    oldestWritten = written;
+                }
+            }
+
+            return oldest;
+        }
+
+        private void Write(string filename)
+        {
+            byte[] file = m_Format.Write(m_Sections, m_MemoryBankAccess.Copy(MemoryBank.Persistent));
+
+            m_SaveStorage.Write(filename, file);
+        }
+
+        private static string BuildFileName(string prefix, byte index)
+        {
+            string filename = prefix + index.ToString("D" + SAVE_INDEX_DIGITS, CultureInfo.InvariantCulture) + SAVE_FILE_EXTENSION;
 
             return filename;
         }
@@ -294,7 +362,7 @@ namespace RPGFramework.Core.SaveData
 
             for (int i = 0; i < files.Length; i++)
             {
-                if (TryGetSaveSlotIndex(files[i], out byte index))
+                if (TryGetIndex(files[i], SAVE_FILE_PREFIX, out byte index))
                 {
                     usedIndices.Add(index);
                 }
@@ -303,16 +371,20 @@ namespace RPGFramework.Core.SaveData
             return usedIndices;
         }
 
-        private static bool TryGetSaveSlotIndex(string filename, out byte index)
+        internal static bool IsAutosaveFile(string filename) => TryGetIndex(filename, AUTOSAVE_FILE_PREFIX, out byte _);
+
+        private static bool IsSaveFile(string filename) => TryGetIndex(filename, SAVE_FILE_PREFIX, out byte _) || IsAutosaveFile(filename);
+
+        private static bool TryGetIndex(string filename, string prefix, out byte index)
         {
             index = 0;
 
-            if (filename.Length != SAVE_FILE_NAME_LENGTH)
+            if (filename.Length != prefix.Length + SAVE_INDEX_DIGITS + SAVE_FILE_EXTENSION.Length)
             {
                 return false;
             }
 
-            if (!filename.StartsWith(SAVE_FILE_PREFIX, StringComparison.Ordinal))
+            if (!filename.StartsWith(prefix, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -322,7 +394,7 @@ namespace RPGFramework.Core.SaveData
                 return false;
             }
 
-            bool parsed = byte.TryParse(filename.AsSpan(SAVE_FILE_PREFIX.Length, SAVE_INDEX_DIGITS),
+            bool parsed = byte.TryParse(filename.AsSpan(prefix.Length, SAVE_INDEX_DIGITS),
                                         NumberStyles.None, CultureInfo.InvariantCulture, out index);
 
             return parsed;

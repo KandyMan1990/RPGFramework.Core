@@ -17,6 +17,12 @@ namespace RPGFramework.Core.SaveData
         public DateTime LastWritten { get; }
 
         /// <summary>
+        /// One of the game's autosaves, not a save the player made. The player may load or delete it, but never saves over
+        /// it, as the game writes over it itself.
+        /// </summary>
+        public bool IsAutosave { get; }
+
+        /// <summary>
         /// Written by a newer version of the game, holding variables this one does not know. It cannot be loaded —
         /// that would drop them — though saving over it is the player's choice.
         /// </summary>
@@ -37,6 +43,7 @@ namespace RPGFramework.Core.SaveData
         {
             FileName           = fileName;
             LastWritten        = lastWritten;
+            IsAutosave         = fileName != null && SaveDataService.IsAutosaveFile(fileName);
             IsFromNewerVersion = state == SaveState.FromNewerVersion;
             IsDamaged          = state == SaveState.Damaged;
             m_Persistent       = persistent;

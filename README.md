@@ -207,6 +207,7 @@ Core requires these:
 | `CurrentModule` | Persistent | the module the playthrough is in; its default is where a new game begins |
 | `LoadedFromSave` | Session | whether the playthrough was loaded from a save |
 | `SaveEnabled` | Session | whether saving is allowed; its default is your game's policy, saving anywhere or at save points |
+| `AutosaveSlots` | Session | how many autosaves the game keeps, the oldest written over once there are that many; only its default is used, 3 in a new map, zero for no autosaves, up to 255 |
 | `PartySelectEnabled` | Session | whether the party may be changed from the party menu; its default is your game's policy, anywhere or only where a script allows it |
 | `PartyMayBeShort` | Session | whether party select may be left with a slot empty that a member out of the party could fill; only its default is used, your game's policy, false as added: the party is filled as far as its members allow |
 | `PlayTime` | Persistent | seconds played |
@@ -775,8 +776,16 @@ of your own, and `TryGetPlace` gives where an entry keeps its state, as `CodexBe
 
 - **Starting:** `BeginSave` begins a playthrough, from a save file if one exists or as a new game if not. A new game
   writes nothing until the player saves.
-- **Writing and managing saves:** `CommitSave` writes it, `DeleteSave` deletes one, and `GetListOfSaveFiles` and
-  `GetUnusedSaveFileName` list the slots, `save000.sav` to `save255.sav`.
+- **Writing and managing saves:** `CommitSave` writes it, `DeleteSave` deletes one, and `GetListOfSaveFiles` lists every
+  save, autosaves among them. The player's slots are `save000.sav` to `save255.sav`, and `GetUnusedSaveFileName` gives
+  the first one free.
+- **Autosaving:** `WriteAutosave` saves the playthrough to a file of the game's own, `autosave000.sav` and up, taking the
+  first not written yet and then the oldest of the `AutosaveSlots` your game keeps, which every playthrough shares. It never touches the player's slots,
+  and the save they are playing on stays the current one. It loads as any save does, and its preview says what it is,
+  `IsAutosave`. A write that fails, on a full disk say, is logged and the older autosave kept, the game going on. Nothing
+  autosaves by itself: a field's script does it with `AUTOSAVE`, and your own code calls `WriteAutosave`, **except while a
+  tutorial plays**, from a menu's command or an item's effect say, as the save it plays on would be written in place of
+  the player's.
 - **Previews:** `ReadPreview` reads a save without loading it, so a save menu can show each slot's location, play time
   or any other saved value with the game in progress untouched. `SavePreview.Read` and `ReadNumber` take a value's
   name as scripts write it: `Money`, `Items[3]`, `Roster[0].Level`. `PreviewPlaythrough` reads the game in progress
@@ -785,7 +794,8 @@ of your own, and `TryGetPlace` gives where an entry keeps its state, as `CodexBe
 - **Playing on another save for a while:** `IPlaythroughAsideService` puts the playthrough aside, its Persistent and
   Session variables, and begins a save file's bytes in its place; `PutBack` returns it as it was. The play time and the
   countdown are held between, the player's settings stay their own, and no file is written.
-- **Files are checksummed and written safely**: a write that is cut short leaves the previous file whole.
+- **Files are checksummed and written safely**: a write that is cut short, or a power cut just after one, leaves the
+  previous file or the new one whole.
 - **A save records its layout**, so it still loads after the variable map has changed: a variable added since takes its
   default, a renamed or moved one keeps its value, and a deleted one is dropped.
 - **A save that can't be loaded says why**: it is damaged, or was made by a newer version of the game.

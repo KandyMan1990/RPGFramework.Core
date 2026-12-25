@@ -8,6 +8,8 @@ namespace RPGFramework.Core.Tests.Saves
         [TestCase("save000.sav")]
         [TestCase("save007.sav")]
         [TestCase("save255.sav")]
+        [TestCase("autosave000.sav")]
+        [TestCase("autosave254.sav")]
         public void ThenASaveIsListed(string fileName)
         {
             ISaveDataService saves = SaveFiles.Service(new TestVariableMap(), new FakeSaveStorage(fileName), out _);
@@ -26,6 +28,10 @@ namespace RPGFramework.Core.Tests.Saves
         [TestCase("save000.txt")]
         [TestCase("save0000.sav")]
         [TestCase("settings.dat")]
+        [TestCase("autosave.sav")]
+        [TestCase("autosave0.sav")]
+        [TestCase("autosave999.sav")]
+        [TestCase("autosave000.sav.tmp")]
         public void ThenAnyOtherFileIsLeftOut(string fileName)
         {
             ISaveDataService saves = SaveFiles.Service(new TestVariableMap(), new FakeSaveStorage(fileName), out _);
