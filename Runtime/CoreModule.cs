@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
+using RPGFramework.Core.Display;
 using RPGFramework.Core.Equipment;
 using RPGFramework.Core.Input;
 using RPGFramework.Core.Items;
@@ -71,6 +72,7 @@ namespace RPGFramework.Core
             // Before the game's own start-up, which may read a setting.
             core.m_GlobalResolver.Resolve<ISettingsLoader>().Load();
             core.m_GlobalResolver.Resolve<IInputBindingsLoader>().Load();
+            core.m_GlobalResolver.Resolve<IDisplayService>().Start(core.m_GlobalResolver.Resolve<ISettingsStore>().FrameRate);
 
             await globalInstaller.Bootstrap(core.m_GlobalResolver);
 
@@ -248,6 +250,14 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IGamepadMotors, InputSystemGamepadMotors>();
             container.BindSingletonIfNotRegistered<IVibrationService, VibrationService>();
             container.BindSingletonIfNotRegistered<ISettingsStore, SettingsStore>();
+
+#if UNITY_EDITOR
+            container.BindSingletonIfNotRegistered<IGameWindow, EditorGameWindow>();
+#else
+            container.BindSingletonIfNotRegistered<IGameWindow, UnityGameWindow>();
+#endif
+            container.BindSingletonIfNotRegistered<IGameQuality, UnityGameQuality>();
+            container.BindSingletonIfNotRegistered<IDisplayService, DisplayService>();
 
             container.BindSingletonFromInstanceIfNotRegistered<IStreamingAssetLoader>(streamingAssets);
             container.BindSingletonFromInstanceIfNotRegistered<IItemDatabaseLoader>(new ItemDatabaseLoader(streamingAssets, ItemFile.Location));

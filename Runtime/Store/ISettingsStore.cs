@@ -1,3 +1,4 @@
+using RPGFramework.Core.Display;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Hashing;
@@ -5,8 +6,8 @@ using RPGFramework.Hashing;
 namespace RPGFramework.Core.Store
 {
     /// <summary>
-    /// The player's settings Core's menus and modules read — the language, the volumes and the message speeds — as the
-    /// settings file last held them or the player has set them since. <see cref="Settings.ISettingsService.Commit" />
+    /// The player's settings Core's menus and modules read — the language, the volumes, the message speeds and the frame rate — as
+    /// the settings file last held them or the player has set them since. <see cref="Settings.ISettingsService.Commit" />
     /// writes them.
     /// </summary>
     public interface ISettingsStore
@@ -48,6 +49,17 @@ namespace RPGFramework.Core.Store
 
         /// <summary>Records how fast the field's dialogue appears, 0 to 1.</summary>
         void SetFieldMessageSpeed(float speed);
+
+        /// <summary>
+        /// The most frames a second the game is drawn at, <see cref="FrameRates.VSYNC" /> to follow the display or
+        /// <see cref="FrameRates.UNLIMITED" />.
+        /// </summary>
+        ushort FrameRate { get; }
+
+        /// <summary>
+        /// Records the player's frame rate. It does not change the display's (<see cref="IDisplayService.SetFrameRate" />).
+        /// </summary>
+        void SetFrameRate(ushort rate);
     }
 
     /// <summary>
@@ -62,6 +74,7 @@ namespace RPGFramework.Core.Store
         private readonly ushort         m_SfxVolumeAddress;
         private readonly ushort         m_BattleMessageSpeedAddress;
         private readonly ushort         m_FieldMessageSpeedAddress;
+        private readonly ushort         m_FrameRateAddress;
 
         public SettingsStore(IMemoryService memoryService, IVariableMap variableMap)
         {
@@ -71,6 +84,7 @@ namespace RPGFramework.Core.Store
             m_SfxVolumeAddress          = GetAddress(variableMap, CoreVariables.SFX_VOLUME);
             m_BattleMessageSpeedAddress = GetAddress(variableMap, CoreVariables.BATTLE_MESSAGE_SPEED);
             m_FieldMessageSpeedAddress  = GetAddress(variableMap, CoreVariables.FIELD_MESSAGE_SPEED);
+            m_FrameRateAddress          = GetAddress(variableMap, CoreVariables.FRAME_RATE);
         }
 
         bool ISettingsStore.IsLanguageChosen => m_MemoryService.ReadUlong(MemoryBank.Settings, m_LanguageAddress) != 0;
@@ -94,6 +108,10 @@ namespace RPGFramework.Core.Store
         float ISettingsStore.FieldMessageSpeed => m_MemoryService.ReadFloat(MemoryBank.Settings, m_FieldMessageSpeedAddress);
 
         void ISettingsStore.SetFieldMessageSpeed(float speed) => m_MemoryService.WriteFloat(MemoryBank.Settings, m_FieldMessageSpeedAddress, speed);
+
+        ushort ISettingsStore.FrameRate => m_MemoryService.ReadUshort(MemoryBank.Settings, m_FrameRateAddress);
+
+        void ISettingsStore.SetFrameRate(ushort rate) => m_MemoryService.WriteUshort(MemoryBank.Settings, m_FrameRateAddress, rate);
 
         private static ushort GetAddress(IVariableMap variableMap, string name)
         {

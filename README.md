@@ -157,7 +157,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `IPausedMusicStore` | the music a battle paused, for the module it returns to to resume |
 | `IPlayTimeStore` | how long the playthrough has been played, in seconds, counted from leaving the title until back at it, each playthrough from no part of a second; `PauseCounting` and `ResumeCounting` hold it through a pause, which loses none |
 | `ICountdownStore` | the countdown's seconds left, counted down beside the play time whenever above zero, and whether it is shown; saved |
-| `ISettingsStore` | the player's language, music and sound effect volumes and message speeds; in the settings file |
+| `ISettingsStore` | the player's language, music and sound effect volumes, message speeds and frame rate; in the settings file |
 
 **Core binds** the input router, transitions, the save, settings and memory services, dialogue windows, the vibration
 service and the stores above, after your global installer and each only where it bound nothing, so binding one of their interfaces yourself
@@ -234,6 +234,7 @@ Core requires these:
 | `SfxVolume` | Settings | the player's sound effects' volume, 0 to 1 |
 | `BattleMessageSpeed` | Settings | how fast battle messages appear, 0 the slowest to 1 the fastest |
 | `FieldMessageSpeed` | Settings | how fast the field's dialogue types, 0 to 1 across the range `MessageSpeedSlowest` to `MessageSpeedFastest` |
+| `FrameRate` | Settings | the most frames a second the player has the game drawn at, 0 to follow their display, 65,535 for no limit; its default is what a first launch has, 0 as added. Used only on a desktop (*The display*, below) |
 | `InputBindings` | Settings | the player's own bindings, set on Menu's Controls page: a record a binding, its id and the control it is bound to instead; its defaults are none |
 
 **The party** is those two variables. A record holds everything your game keeps of a character — a level, MP,
@@ -829,6 +830,34 @@ them, since they belong to whoever is playing, not to a playthrough:
 - **The file records its layout**, as a save does, so settings survive a changed map: one moved or renamed keeps its
   value, and one added starts at its default. A damaged file starts every setting at its default, and one from a newer
   build keeps what this build knows.
+
+### The display
+
+`IDisplayService` is how the game is shown: its window, its frame rate and its graphics quality level. Core binds it, and
+RPGFramework.Menu's Config menu puts it in the player's hands.
+
+- **Unity remembers the window and the quality level** between launches by itself, so neither is a setting of Core's. Only
+  the frame rate is, `ISettingsStore.FrameRate`: whoever changes it calls `SetFrameRate` on both, and `Commit`.
+- **As the game starts, Core puts right a window its display cannot show**, one larger than the display or a full screen at
+  a size the display does not list, and sets the player's frame rate.
+- **`HasWindow` says whether the game may choose** its size, full screen and frame rate: on Windows, macOS and Linux. On a
+  console, on a phone or in a browser it is false, and there Core leaves the rate alone: a console's is its quality level's.
+- **A frame rate** is a number of frames a second, `FrameRates.VSYNC`, which follows the display and is what a new map
+  begins at, or `FrameRates.UNLIMITED`. A cap waits for no refresh, as Unity ignores a cap while it waits for one, so a
+  picture may tear where VSync's would not.
+- **VSync waits for as many refreshes as the quality level's own VSync Count**, or one where that is Don't Sync.
+- **In the editor the window is only pretended**, the Game view being the editor's; the frame rate and the quality level are
+  real, and Unity puts both back as play mode ends.
+
+**A console's Performance and Quality** are two quality levels of your project. In Edit > Project Settings > Quality, add
+the two, tick them for the console, and give each its own Render Pipeline Asset — its render scale, its shadows, its
+anti-aliasing — and its VSync Count: Every V Blank for 60 frames a second on a 60 Hz television, Every Second V Blank for
+30. `GetLevels` lists the levels ticked for the platform the game is on, `SetLevel` chooses one by its name, and Menu's
+Config shows them to the player. A desktop's Low, Medium and High are the same, the player's frame rate kept whichever is
+chosen.
+
+**To do any of it otherwise** — a television's 40 frames a second, a console's own interface — bind an `IDisplayService` of
+your own in your global installer, and Core uses yours.
 
 ---
 

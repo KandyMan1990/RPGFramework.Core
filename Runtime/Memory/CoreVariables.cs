@@ -217,6 +217,12 @@ namespace RPGFramework.Core.Memory
         public const string FIELD_MESSAGE_SPEED = "FieldMessageSpeed";
 
         /// <summary>
+        /// The most frames a second the player has the game drawn at: 0 follows the display, vsync, and 65,535 is no limit.
+        /// Read only where the game has a window; elsewhere its quality level decides.
+        /// </summary>
+        public const string FRAME_RATE = "FrameRate";
+
+        /// <summary>
         /// The characters a second dialogue types at with the player's message speed at 0, the slowest of the game's
         /// range. Only its default is used, so every new game and load takes the current build's.
         /// </summary>
@@ -344,6 +350,7 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(SFX_VOLUME,            MemoryBank.Settings,   VariableWidth.Float, "The player's sound effects' volume, 0 to 1. Its default is a first launch's",                                               VariableDefaults.FromFloat(1f)),
             new RequiredVariable(BATTLE_MESSAGE_SPEED,  MemoryBank.Settings,   VariableWidth.Float, "How fast battle messages appear, 0 the slowest to 1 the fastest. Its default is a first launch's",                          VariableDefaults.FromFloat(0.5f)),
             new RequiredVariable(FIELD_MESSAGE_SPEED,   MemoryBank.Settings,   VariableWidth.Float, "How fast the field's dialogue types, 0 the game's slowest message speed to 1 its fastest. Its default is a first launch's", VariableDefaults.FromFloat(0.5f)),
+            new RequiredVariable(FRAME_RATE,            MemoryBank.Settings,   VariableWidth.UShort, "The most frames a second the player has the game drawn at, on a computer: 0 to follow the display, vsync, or 65535 for no limit. Its default is a first launch's"),
             new RequiredVariable(INPUT_BINDINGS, MemoryBank.Settings, new[]
                                                                       {
                                                                           new VariableRecordField(INPUT_BINDING,      VariableWidth.Byte, INPUT_BINDING_BYTES,      0),

@@ -36,7 +36,8 @@ namespace RPGFramework.Core.Tests.Settings
                                                         .Add(CoreVariables.SFX_VOLUME,           TestSettings.S, VariableWidth.Float, 12,                 VariableDefaults.FromFloat(1f),   id: 3)
                                                         .Add(CoreVariables.BATTLE_MESSAGE_SPEED, TestSettings.S, VariableWidth.Float, 16,                 VariableDefaults.FromFloat(0.5f), id: 4)
                                                         .Add(CoreVariables.FIELD_MESSAGE_SPEED,  TestSettings.S, VariableWidth.Float, 20,                 VariableDefaults.FromFloat(0.5f), id: 5)
-                                                        .Add("Subtitles",                        TestSettings.S, VariableWidth.Bool,  SUBTITLES,          VariableDefaults.FromBool(true),  id: 6);
+                                                        .Add(CoreVariables.FRAME_RATE,           TestSettings.S, VariableWidth.UShort, 30,                0,                                id: 6)
+                                                        .Add("Subtitles",                        TestSettings.S, VariableWidth.Bool,  SUBTITLES,          VariableDefaults.FromBool(true),  id: 7);
 
             TestSettings.Launch(next, storage, out m_Memory);
 
