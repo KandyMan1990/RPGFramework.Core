@@ -19,8 +19,9 @@ namespace RPGFramework.Core.Dialogue
             remove => m_OnCursorMoved -= value;
         }
 
-        private const string TEXT      = "Text";
-        private const string NEXT_PAGE = "NextPage";
+        internal const string NEXT_PAGE = "NextPage";
+
+        private const string TEXT = "Text";
 
         private const string STYLE_CLASS_PREFIX = "dialogue-window--";
 

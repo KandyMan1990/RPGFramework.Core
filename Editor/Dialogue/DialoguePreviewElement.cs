@@ -8,8 +8,9 @@ namespace RPGFramework.Core.Editor.Dialogue
 {
     /// <summary>
     /// A page of dialogue drawn by the same <see cref="DialogueTextView" /> the game uses, so what the editor shows
-    /// is what a player sees: the colours, the flashing, the speeds and pauses in the typing, and the marker under a page
-    /// another follows. Under it, what no player sees: the marks the typing has passed.
+    /// is what a player sees: the colours, the flashing, the speeds and pauses in the typing, and, where the project's
+    /// window layout has one, the marker under a page another follows. Under it, what no player sees: the marks the typing
+    /// has passed.
     /// </summary>
     internal sealed class DialoguePreviewElement : VisualElement
     {
@@ -66,7 +67,7 @@ namespace RPGFramework.Core.Editor.Dialogue
         /// <param name="typed">Type it out as the game does, rather than showing it all at once.</param>
         public void Show(DialoguePage page, DialogueMarkupContext context, bool isLast, bool typed)
         {
-            m_IsMarked = page.IsMarked && !isLast;
+            m_IsMarked = page.IsMarked && !isLast && ProjectDialogueWindow.HasNextPageMarker();
 
             m_Text                = DialogueMarkup.Parse(page, context, null);
             m_Marks.style.display = m_Text.Marks.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;

@@ -941,7 +941,7 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Speed x}…{/Speed}` | a run typed at x times the message's speed: 0.5 half as fast, 2 twice |
 | `{Instant}…{/Instant}` | a run shown all at once |
 | `{Mark m}` | nothing: a point called m, `{Mark Slam}`, that whatever shows the window can wait for the typing to pass |
-| `{NewPage}` | a new page, the window showing a marker while the page before it waits to be turned; `{NewPage Unmarked}` for no marker |
+| `{NewPage}` | a new page; where your window shows an arrow while a page waits to be turned, `{NewPage Unmarked}` leaves it off at that break |
 | `[…]` | at the start of a page, who is speaking, on a line of their own: `[Old Man]`, `[{Character Knight}]` |
 | `{{` | a literal brace |
 | any other name | a command of your game's own (*Your own commands*) |
@@ -974,8 +974,12 @@ The `\|` in the table is the table's own: a line has a plain `|`.
   finishes the typing passes every mark up to where it stops, so write `{Mark Slam}{Wait 0.3}` where a beat should be kept.
   `IDialogueWindow.HasTypedPast` says whether the typing has passed one; a field's script waits with
   `WAIT_FOR_DIALOGUE_MARK`.
-- **The marker is the element named `NextPage`** in the window's layout, blinking once the page is typed and a press will
-  turn it. Your own layout can draw its own, or have none. The last page never shows it.
+- **An arrow that says there is another page is your layout's to have.** Core's window has none. To have one, copy
+  `Runtime/Dialogue/UXML/DialogueWindowUI.uxml` into your project, add
+  `<ui:VisualElement name="NextPage" class="dialogue-window-next-page"/>` inside the window, and pick your copy on your
+  Dialogue Window UI Provider. It blinks once a page is typed and a press will turn it, and the last page never shows it.
+  The class is Core's arrow in the window's corner; leave it out to draw your own. The Dialogue Preview shows Core's arrow
+  where your layout has the element.
 - **A button is shown as the player has it now**: `E` on a keyboard, a pad's button once they pick one up, and the new
   key once they rebind it. It is the last device they used, never the mouse, and a message already open changes with it.
   The action is one of your project-wide actions; where two maps have it, the one taking input. It is drawn as an icon

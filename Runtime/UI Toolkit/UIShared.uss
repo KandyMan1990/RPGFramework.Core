@@ -62,7 +62,8 @@
     padding: 12px 16px;
 }
 
-/* Shown, blinking, while a page waits to be turned to another: the cursor, pointing down. */
+/* The cursor, pointing down, for an element named NextPage in a game's own window layout: shown, blinking, while a page
+   waits to be turned to another. Core's layout has none. */
 .dialogue-window-next-page {
     position: absolute;
     right: 8px;

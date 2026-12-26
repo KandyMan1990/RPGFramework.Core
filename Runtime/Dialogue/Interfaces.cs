@@ -115,7 +115,7 @@ namespace RPGFramework.Core.Dialogue
 
         /// <summary>
         /// Shows or hides the marker that says there is another page, as a page waits to be turned to it; a window whose
-        /// layout has no <c>NextPage</c> element shows none.
+        /// layout has no <c>NextPage</c> element, as Core's own has not, shows none.
         /// </summary>
         void SetNextPageMarkerShown(bool shown);
 

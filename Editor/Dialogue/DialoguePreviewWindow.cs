@@ -18,7 +18,7 @@ namespace RPGFramework.Core.Editor.Dialogue
     internal sealed class DialoguePreviewWindow : EditorWindow
     {
         private const string HELP = "Paste a line from a sheet to see it as players will. [Name] at the start names the speaker and {NewPage} starts a page, "
-                                    + "{NewPage Unmarked} one with no marker before it.\n"
+                                    + "{NewPage Unmarked} one with no arrow before it, where your window's layout has an arrow.\n"
                                     + "Words: {Character Knight}, {Member 0}, {Text Items/Potion}, {Var 0}, {Var 0 plain}, {Var 0 hex}, {Plural 0 potion|potions}, "
                                     + "{Button Confirm}, here the keyboard's, {Icon Name}, shown here by its name, and the game's own commands.\n"
                                     + "Looks: {Name}…{/Name} uses a style, {Colour #2CE2DD}…{/Colour} and {Blink}…{/Blink} style it directly.\n"
