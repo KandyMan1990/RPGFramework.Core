@@ -831,6 +831,33 @@ them, since they belong to whoever is playing, not to a playthrough:
   value, and one added starts at its default. A damaged file starts every setting at its default, and one from a newer
   build keeps what this build knows.
 
+### Screens of every shape
+
+**What you author is laid out on 1920 by 1080 units, in the middle of whatever screen there is.** Core's Panel Settings
+scale so that this always fits: a taller screen has room above and below it, a wider one at the sides.
+
+- **A dialogue window, the countdown and the word Pause are placed in that frame**, the element named `Root` in Core's
+  `Runtime/Dialogue/UXML/Root.uxml`. A window 200 across and 150 down is there on every screen, and over the same place in
+  a field, as a field's camera shows at least the picture you framed.
+- **A unit is not a pixel.** Text, borders and corners are drawn at the screen's own size: a unit is one pixel on a
+  1920 by 1080 screen, two on a 4K one and two thirds of one on a 1280 by 800 handheld. So give an image twice as many
+  pixels as it has units, 80 for a 40-unit icon, and it is sharp at 4K.
+- **For something laid out from the screen's edges**, such as a display in its corners, put it beside `Root` in a layout of
+  your own.
+- **To draw for another size**, give each module scene's Panel Renderer Panel Settings of your own, and a `Root` of that
+  size.
+
+**The safe area** is the part of the screen sure to be seen: a television may cut the edges off, and a phone has a notch.
+Core keeps every module's UI inside it, one of your own included, from the root `FindUIRootAsync` gives.
+
+- **What is in your layout's flow is inside it. What is `position: absolute` still fills the screen**, so make a backdrop,
+  a fade or a splash screen's background absolute, with all four sides 0.
+- **Where 1920 by 1080 would no longer fit inside it, the UI is drawn smaller** until it does. Panel Settings that scale in
+  another way than Core's are only kept inside.
+- **It is read twice a second**, as a phone turned over has its notch on the other side. On a computer it is the whole
+  window, and nothing is changed.
+- **To see it in the editor**, open Window > General > Device Simulator and choose a phone.
+
 ### The display
 
 `IDisplayService` is how the game is shown: its window, its frame rate and its graphics quality level. Core binds it, and

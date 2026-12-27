@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using RPGFramework.Core.Display;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -7,11 +8,13 @@ namespace RPGFramework.Core
 {
     internal sealed class ModuleScene : IModuleScene
     {
-        private readonly Scene m_Scene;
+        private readonly Scene    m_Scene;
+        private readonly SafeArea m_SafeArea;
 
-        internal ModuleScene(Scene scene)
+        internal ModuleScene(Scene scene, SafeArea safeArea)
         {
-            m_Scene = scene;
+            m_Scene    = scene;
+            m_SafeArea = safeArea;
         }
 
         T IModuleScene.Find<T>()
@@ -50,7 +53,11 @@ namespace RPGFramework.Core
             }
 #endif
 
-            ui.RegisterUIReloadCallback((_, root, _) => found.TrySetResult(root));
+            ui.RegisterUIReloadCallback((_, root, _) =>
+            {
+                m_SafeArea.Keep(ui.panelSettings, root);
+                found.TrySetResult(root);
+            });
 
             return found.Task;
         }

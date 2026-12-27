@@ -44,6 +44,7 @@ namespace RPGFramework.Core
         private IModuleDatabase    m_ModuleDatabase;
         private IModuleRouter      m_Router;
         private ITransitionService m_Transitions;
+        private SafeArea           m_SafeArea;
 
         private CoreModule(byte initialModuleId)
         {
@@ -79,6 +80,7 @@ namespace RPGFramework.Core
             core.m_ModuleDatabase = core.m_GlobalResolver.Resolve<IModuleDatabase>();
             core.m_Router         = core.m_GlobalResolver.Resolve<IModuleRouter>();
             core.m_Transitions    = core.m_GlobalResolver.Resolve<ITransitionService>();
+            core.m_SafeArea       = new SafeArea(core.m_GlobalResolver.Resolve<IGameWindow>());
 
 #if UNITY_EDITOR
             DialogueCommandDatabaseCheck.Log(core.m_GlobalResolver.Resolve<IDialogueCommandDatabase>());
@@ -130,7 +132,7 @@ namespace RPGFramework.Core
             IDIResolver  sceneResolver  = diContainer;
 
             sceneContainer.SetFallback(m_GlobalContainer);
-            sceneContainer.BindSingletonFromInstance<IModuleScene>(new ModuleScene(scene));
+            sceneContainer.BindSingletonFromInstance<IModuleScene>(new ModuleScene(scene, m_SafeArea));
             FindSceneInstaller(scene).InstallBindings(sceneContainer);
             FindModuleBindings(scene).Bind(sceneContainer);
             sceneContainer.BuildNonLazy();
@@ -202,6 +204,10 @@ namespace RPGFramework.Core
             }
 
             m_GlobalContainer.Dispose();
+
+#if UNITY_EDITOR
+            m_SafeArea?.Restore();
+#endif
         }
 
         private static void InstallCoreBindings(ICoreModule core, IDIContainer container)

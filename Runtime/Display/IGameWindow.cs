@@ -19,6 +19,9 @@ namespace RPGFramework.Core.Display
         /// <summary>The size of what the display leaves a window, beside a menu bar or a task bar.</summary>
         Vector2Int WorkArea { get; }
 
+        /// <summary>The part of what is drawn that is sure to be seen, as shares of it from its top left: all of it on a computer.</summary>
+        Rect SafeArea { get; }
+
         /// <summary>The frames a second the display shows; zero where it cannot be told.</summary>
         double DisplayRate { get; }
 
@@ -50,6 +53,8 @@ namespace RPGFramework.Core.Display
         Vector2Int IGameWindow.DisplaySize => DisplayFacts.Size;
 
         Vector2Int IGameWindow.WorkArea => DisplayFacts.WorkArea;
+
+        Rect IGameWindow.SafeArea => DisplayFacts.SafeArea;
 
         double IGameWindow.DisplayRate => DisplayFacts.Rate;
 
@@ -103,6 +108,8 @@ namespace RPGFramework.Core.Display
 
         Vector2Int IGameWindow.WorkArea => DisplayFacts.WorkArea;
 
+        Rect IGameWindow.SafeArea => DisplayFacts.SafeArea;
+
         double IGameWindow.DisplayRate => DisplayFacts.Rate;
 
         double IGameWindow.Seconds => Time.realtimeSinceStartupAsDouble;
@@ -139,6 +146,20 @@ namespace RPGFramework.Core.Display
         internal static Vector2Int WorkArea => Screen.mainWindowDisplayInfo.workArea.size;
 
         internal static double Rate => Screen.mainWindowDisplayInfo.refreshRate.value;
+
+        // Through Unity's Device namespace, so that the editor's Device Simulator gives the device's; Unity measures it up from
+        // the bottom, and a UI down from the top.
+        internal static Rect SafeArea
+        {
+            get
+            {
+                Rect  area   = UnityEngine.Device.Screen.safeArea;
+                float width  = UnityEngine.Device.Screen.width;
+                float height = UnityEngine.Device.Screen.height;
+
+                return new Rect(area.xMin / width, 1f - area.yMax / height, area.width / width, area.height / height);
+            }
+        }
 
         internal static Vector2Int[] GetListedSizes()
         {

@@ -16,6 +16,7 @@ namespace RPGFramework.Core.Tests.Display
             Size         = new Vector2Int(2560, 1440);
             DisplaySize  = new Vector2Int(2560, 1440);
             WorkArea     = new Vector2Int(2560, 1400);
+            SafeArea     = new Rect(0f, 0f, 1f, 1f);
             DisplayRate  = 60d;
             ListedSizes  = new[] { new Vector2Int(1920, 1080), new Vector2Int(2560, 1440), new Vector2Int(1280, 720) };
             Seconds      = 0d;
@@ -27,6 +28,7 @@ namespace RPGFramework.Core.Tests.Display
         internal Vector2Int   Size         { get; set; }
         internal Vector2Int   DisplaySize  { get; set; }
         internal Vector2Int   WorkArea     { get; set; }
+        internal Rect         SafeArea     { get; set; }
         internal double       DisplayRate  { get; set; }
         internal double       Seconds      { get; set; }
         internal Vector2Int[] ListedSizes  { get; set; }
@@ -49,6 +51,8 @@ namespace RPGFramework.Core.Tests.Display
         Vector2Int IGameWindow.DisplaySize => DisplaySize;
 
         Vector2Int IGameWindow.WorkArea => WorkArea;
+
+        Rect IGameWindow.SafeArea => SafeArea;
 
         double IGameWindow.DisplayRate => DisplayRate;
 
