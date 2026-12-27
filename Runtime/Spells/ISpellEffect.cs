@@ -1,4 +1,5 @@
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Items;
 
 namespace RPGFramework.Core.Spells
 {
@@ -18,8 +19,8 @@ namespace RPGFramework.Core.Spells
 
         /// <summary>
         /// Casts the spell on the member in this roster record, or on no one, -1, for a spell whose target is
-        /// <see cref="ItemTarget.None" />. Returns the outcome the module casting it reports as it leaves; 0 to stay.
+        /// <see cref="ItemTarget.None" />. Returns what came of it: <c>default</c> where the spell's own arguments say it all.
         /// </summary>
-        byte Cast(SpellDefinition spell, int caster, int record);
+        EffectResult Cast(SpellDefinition spell, int caster, int record);
     }
 }

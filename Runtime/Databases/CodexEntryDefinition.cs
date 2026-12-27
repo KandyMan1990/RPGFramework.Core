@@ -13,16 +13,25 @@ namespace RPGFramework.Core.Databases
         private readonly ulong            m_Category;
         private readonly ulong            m_TitleKey;
         private readonly string           m_Array;
+        private readonly string           m_ReadIn;
         private readonly ushort           m_Element;
         private readonly byte             m_ListedFrom;
         private readonly CodexParagraph[] m_Paragraphs;
 
-        internal CodexEntryDefinition(ulong entry, ulong category, ulong titleKey, string array, ushort element, byte listedFrom, CodexParagraph[] paragraphs)
+        internal CodexEntryDefinition(ulong            entry,
+                                      ulong            category,
+                                      ulong            titleKey,
+                                      string           array,
+                                      string           readIn,
+                                      ushort           element,
+                                      byte             listedFrom,
+                                      CodexParagraph[] paragraphs)
         {
             m_Entry      = entry;
             m_Category   = category;
             m_TitleKey   = titleKey;
             m_Array      = array;
+            m_ReadIn     = readIn;
             m_Element    = element;
             m_ListedFrom = listedFrom;
             m_Paragraphs = paragraphs;
@@ -43,7 +52,10 @@ namespace RPGFramework.Core.Databases
         /// <summary>The Byte array its state is an element of: its category's.</summary>
         internal string Array => m_Array;
 
-        /// <summary>Which element of <see cref="Array" /> holds its state.</summary>
+        /// <summary>The Byte array the state it was last read in is an element of; empty where its category keeps none.</summary>
+        internal string ReadIn => m_ReadIn;
+
+        /// <summary>Which element of <see cref="Array" /> holds its state, and of <see cref="ReadIn" /> the one it was read in.</summary>
         internal ushort Element => m_Element;
 
         /// <summary>The first state the entry is listed in, which makes it known.</summary>

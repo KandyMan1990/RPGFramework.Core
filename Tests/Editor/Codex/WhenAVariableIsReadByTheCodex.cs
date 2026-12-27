@@ -30,6 +30,16 @@ namespace RPGFramework.Core.Tests.Codex
         }
 
         [Test]
+        public void ThenDeletingWhatHasBeenReadListsItToo()
+        {
+            CodexAuthoring.SetCategoryString(m_Asset, CodexAuthoring.QUESTS, CodexCategoryEntry.READ_IN, CodexAuthoring.QUESTS_READ);
+
+            string[] readers = { "the codex's category Quests, for what has been read" };
+
+            Assert.That(m_Readers.ReadersOf(null, CodexAuthoring.QUESTS_READ, 1), Is.EqualTo(readers));
+        }
+
+        [Test]
         public void ThenAnotherVariableIsReadByNothing()
         {
             Assert.That(m_Readers.ReadersOf(null, "Money", 1), Is.Empty);

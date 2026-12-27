@@ -1,24 +1,29 @@
 using System;
 using System.Collections.Generic;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Items;
 using RPGFramework.Core.Spells;
 
 namespace RPGFramework.Core.Tests.Spells
 {
-    /// <summary>An effect that allows or refuses being cast, changes the members in the records it is given, answers one outcome, and records each cast.</summary>
+    /// <summary>An effect that allows or refuses being cast, changes the members in the records it is given, answers one result, and records each cast.</summary>
     internal sealed class FakeSpellEffect : ISpellEffect
     {
-        private readonly bool      m_CanCast;
-        private readonly int[]     m_Changes;
-        private readonly byte      m_Outcome;
-        private readonly List<int> m_Casters;
-        private readonly List<int> m_Targets;
+        private readonly bool         m_CanCast;
+        private readonly int[]        m_Changes;
+        private readonly EffectResult m_Result;
+        private readonly List<int>    m_Casters;
+        private readonly List<int>    m_Targets;
 
-        internal FakeSpellEffect(bool canCast, int[] changes, byte outcome)
+        internal FakeSpellEffect(bool canCast, int[] changes, byte outcome) : this(canCast, changes, EffectResult.FromOutcome(outcome))
+        {
+        }
+
+        internal FakeSpellEffect(bool canCast, int[] changes, EffectResult result)
         {
             m_CanCast = canCast;
             m_Changes = changes;
-            m_Outcome = outcome;
+            m_Result  = result;
             m_Casters = new List<int>();
             m_Targets = new List<int>();
         }
@@ -33,12 +38,12 @@ namespace RPGFramework.Core.Tests.Spells
 
         bool ISpellEffect.Changes(SpellDefinition spell, int caster, int record) => Array.IndexOf(m_Changes, record) >= 0;
 
-        byte ISpellEffect.Cast(SpellDefinition spell, int caster, int record)
+        EffectResult ISpellEffect.Cast(SpellDefinition spell, int caster, int record)
         {
             m_Casters.Add(caster);
             m_Targets.Add(record);
 
-            return m_Outcome;
+            return m_Result;
         }
     }
 }

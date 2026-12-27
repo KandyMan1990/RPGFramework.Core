@@ -1,16 +1,18 @@
 namespace RPGFramework.Core.Databases
 {
     /// <summary>
-    /// One of the game's spells as its database's file holds it: the hashes of its name and of the keys of its name and
-    /// its description as the player reads them; what a shop asks and gives for it; where it can be cast; the effect
-    /// casting it has, whom it is cast on and the two arguments the effect reads; and where it comes in the database's
-    /// order.
+    /// One of the game's spells as its database's file holds it: the hashes of its name and of the keys of its name, its
+    /// description and what casting it says as the player reads them; what a shop asks and gives for it; where it can be
+    /// cast; the effect casting it has, whom it is cast on and the two arguments the effect reads; and where it comes in
+    /// the database's order.
     /// </summary>
     public sealed class SpellDefinition : IGoodsDefinition
     {
         private readonly ulong      m_Spell;
         private readonly ulong      m_NameKey;
         private readonly ulong      m_DescriptionKey;
+        private readonly ulong      m_UsedTextKey;
+        private readonly ulong      m_NoEffectTextKey;
         private readonly uint       m_Price;
         private readonly uint       m_SellPrice;
         private readonly bool       m_UsableInMenu;
@@ -25,6 +27,8 @@ namespace RPGFramework.Core.Databases
         internal SpellDefinition(ulong      spell,
                                  ulong      nameKey,
                                  ulong      descriptionKey,
+                                 ulong      usedTextKey,
+                                 ulong      noEffectTextKey,
                                  uint       price,
                                  uint       sellPrice,
                                  bool       usableInMenu,
@@ -36,19 +40,21 @@ namespace RPGFramework.Core.Databases
                                  long       secondArgument,
                                  int        order)
         {
-            m_Spell          = spell;
-            m_NameKey        = nameKey;
-            m_DescriptionKey = descriptionKey;
-            m_Price          = price;
-            m_SellPrice      = sellPrice;
-            m_UsableInMenu   = usableInMenu;
-            m_UsableInBattle = usableInBattle;
-            m_Effect         = effect;
-            m_Target         = target;
-            m_FindsTarget    = findsTarget;
-            m_FirstArgument  = firstArgument;
-            m_SecondArgument = secondArgument;
-            m_Order          = order;
+            m_Spell           = spell;
+            m_NameKey         = nameKey;
+            m_DescriptionKey  = descriptionKey;
+            m_UsedTextKey     = usedTextKey;
+            m_NoEffectTextKey = noEffectTextKey;
+            m_Price           = price;
+            m_SellPrice       = sellPrice;
+            m_UsableInMenu    = usableInMenu;
+            m_UsableInBattle  = usableInBattle;
+            m_Effect          = effect;
+            m_Target          = target;
+            m_FindsTarget     = findsTarget;
+            m_FirstArgument   = firstArgument;
+            m_SecondArgument  = secondArgument;
+            m_Order           = order;
         }
 
         /// <summary>The spell's name hash, which the game's lists of who can cast what hold.</summary>
@@ -59,6 +65,12 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>The hash of the key of what the spell does, as the menus' help line shows it; 0 for none.</summary>
         public ulong DescriptionKey => m_DescriptionKey;
+
+        /// <summary>The hash of the key of what the menu says once the spell has been cast; 0 to say nothing.</summary>
+        public ulong UsedTextKey => m_UsedTextKey;
+
+        /// <summary>The hash of the key of what the menu says where casting the spell would change nothing; 0 to say nothing.</summary>
+        public ulong NoEffectTextKey => m_NoEffectTextKey;
 
         /// <summary>What the spell costs in a shop, before the game changes it; 0 for one no shop sells.</summary>
         public uint Price => m_Price;

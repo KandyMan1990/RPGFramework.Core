@@ -308,6 +308,7 @@ namespace RPGFramework.Core.Memory
             ValidateMessageSpeedRange(variables, problems);
             ValidateMessageWindowSeconds(variables, problems);
             ValidatePauseBlinkSeconds(variables, problems);
+            ValidateNoticeSeconds(variables, problems);
             ValidateInventory(variables, CoreVariables.INVENTORY,           problems);
             ValidateInventory(variables, CoreVariables.EQUIPMENT_INVENTORY, problems);
         }
@@ -385,6 +386,21 @@ namespace RPGFramework.Core.Memory
             if (seconds <= 0f)
             {
                 problems.Add($"'{CoreVariables.PAUSE_BLINK_SECONDS}' defaults to {seconds} seconds, but a blink must last some time");
+            }
+        }
+
+        private static void ValidateNoticeSeconds(IReadOnlyList<VariableDefinition> variables, List<string> problems)
+        {
+            if (!TryFind(variables, CoreVariables.NOTICE_SECONDS, out VariableDefinition variable) || variable.Width != VariableWidth.Float)
+            {
+                return;
+            }
+
+            float seconds = VariableDefaults.ToFloat(variable.DefaultValue);
+
+            if (seconds <= 0f)
+            {
+                problems.Add($"'{CoreVariables.NOTICE_SECONDS}' defaults to {seconds} seconds, but a line must stay some time to be read");
             }
         }
 

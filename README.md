@@ -229,6 +229,7 @@ Core requires these:
 | `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
 | `MessageWindowSeconds` | Session | the seconds a dialogue window takes to open, and to close, zero for at once; only its default is used, 0.25 as added, and not below zero |
 | `PauseBlinkSeconds` | Session | the seconds a paused module's word stays lit, and then out, as it blinks; only its default is used, 0.3 as added, above zero |
+| `NoticeSeconds` | Session | the seconds a notice, a line at the top of the screen such as *Received Potion*, stays up; only its default is used, 3 as added, above zero |
 | `Language` | Settings | the language the player chose, as its name's hash; leave its default at zero, which asks on a first launch |
 | `MusicVolume` | Settings | the player's music volume, 0 to 1, under which every song plays at its `SongVolume` |
 | `SfxVolume` | Settings | the player's sound effects' volume, 0 to 1 |
@@ -323,15 +324,16 @@ internal sealed class EtherEffect : IItemEffect
     // Whether using it on this roster record would change anything.
     bool IItemEffect.Changes(ItemDefinition item, int record) => m_MagicPoints.GetMp(record) < m_MagicPoints.GetMaxMp(record);
 
-    // 0, or an outcome for the module using it to act on.
-    byte IItemEffect.Use(ItemDefinition item, int record)
+    // What it really did, as the most a member can have may cut it short.
+    EffectResult IItemEffect.Use(ItemDefinition item, int record)
     {
-        long restored = m_MagicPoints.GetMp(record) + item.FirstArgument;
+        long before   = m_MagicPoints.GetMp(record);
+        long restored = before + item.FirstArgument;
         long mp       = math.min(restored, m_MagicPoints.GetMaxMp(record));
 
         m_MagicPoints.SetMp(record, (int)mp);
 
-        return 0;
+        return new EffectResult(mp - before);
     }
 }
 ```
@@ -342,8 +344,25 @@ answered first, and in the editor a warning names one of Core's held there too. 
 `CanUseInMenu` (usable in the menu, an effect bound for it, and its `CanUse`), `Changes`, and `Use(item, records)`,
 which uses an item with no target once, on record -1, and otherwise on each record it would change, and **takes one
 away only when it was used**, so nothing is spent on a member it would not help. Its `ItemUseResult` says whether it
-was used and the first outcome an effect answered. An item whose effect neither Core nor your game has code for is refused, and in
+was used, the first outcome an effect answered and the numbers its text shows. An item whose effect neither Core nor your game has code for is refused, and in
 the editor the first time it is asked a warning names the effect's hash. Menu's Item menu uses items through it.
+
+**What an effect answers** is an **`EffectResult`**: `default` where there is nothing more to say, as after most heals;
+the numbers it really did, `new EffectResult(5)`, where a limit or chance makes them differ from the item's own; or
+`EffectResult.FromOutcome(outcome)` to have the module using it leave, as an item that starts a battle does.
+
+**An item can say something as it is used**, in a box Menu's Item menu waits on. Each is a key on the item, and an item
+with none says nothing:
+
+| Field | When it is shown | For example |
+| --- | --- | --- |
+| Used Text | it has been used | `{Name}'s maximum HP rose by {Amount}.` |
+| No Effect Text | it would change nothing, and none is spent | `{Name} is already at the maximum.` |
+| Refused Text | it is chosen where it cannot be used now | `A tent can only be pitched at a save point.` |
+
+`{Name}` is the member it was used on, so only an item used on one member can show it, and never as it is refused, when
+no one has been chosen. `{Amount}` and `{Amount 2}` are what the effect answered, or the item's own two numbers, where its
+effect declares a number there. A spell has the first two.
 
 **The party's items** are the `Inventory` variable, a slot each in the player's order, and the Variable Map offers the
 item database's names for each slot's `Item` in a new game's defaults. Code reads and changes it through
@@ -423,14 +442,15 @@ internal sealed class CureEffect : ISpellEffect
         return hitPoints > 0 && hitPoints < m_HitPoints.GetMaxHitPoints(record);
     }
 
-    byte ISpellEffect.Cast(SpellDefinition spell, int caster, int record)
+    EffectResult ISpellEffect.Cast(SpellDefinition spell, int caster, int record)
     {
-        long healed    = m_HitPoints.GetHitPoints(record) + spell.FirstArgument * m_Magic.GetMagic(caster);
+        long before    = m_HitPoints.GetHitPoints(record);
+        long healed    = before + spell.FirstArgument * m_Magic.GetMagic(caster);
         long hitPoints = math.min(healed, m_HitPoints.GetMaxHitPoints(record));
 
         m_HitPoints.SetHitPoints(record, (int)hitPoints);
 
-        return 0;
+        return new EffectResult(hitPoints - before);
     }
 }
 ```
@@ -440,8 +460,8 @@ the editor a warning names one of Core's held there too. One class can be an `II
 **`ISpellCastService`**, which Core binds, holds the rules every module shares: `CanCastInMenu(spell, caster, place)`
 (castable in the menu, an effect bound for it, its `CanCast`, and the provider's), `Changes`, and `Cast(spell, caster,
 place, records)`, which casts a spell with no target once, on record -1, and otherwise on each record it would change,
-and **has the caster pay once, only when it was cast**. Its `SpellCastResult` says whether it was cast and the first
-outcome an effect answered. A spell whose effect neither Core nor your game has code for is refused, and in the editor
+and **has the caster pay once, only when it was cast**. Its `SpellCastResult` says whether it was cast, the first
+outcome an effect answered and the numbers its text shows. A spell whose effect neither Core nor your game has code for is refused, and in the editor
 the first time it is asked a warning names the effect's hash.
 
 ## Equipment
@@ -711,7 +731,9 @@ nothing, as every battle reads it for its bestiary (RPGFramework.Battle's README
 - **Categories**: each a name, which the screen showing the codex lists its entries by; an **Array**, a Persistent
   Byte array of the variable map holding each of its entries' states, an element an entry; and **State Names**, the
   keys (`Sheet/Key`) of what states 1, 2 and up are called where the screen shows them — a quest's Started, Done and
-  Failed — or none, for a category whose states need no name.
+  Failed — or none, for a category whose states need no name. **Read In**, which may be left empty, is a second Persistent
+  Byte array at least as long, holding the state each entry was in when its page was last read, so the screen can mark one
+  just found, or one whose state has moved on since.
 - **Entries**: each a name, which a field's script setting it gives; its **category**; a **title** (`Sheet/Key`); a
   **picture**, or none; **Listed From**, the state from which it is on its category's list, 1 unless something must
   happen first; and its **paragraphs**. A bestiary's habits shown once the enemy is beaten are a paragraph from 2.
@@ -727,7 +749,7 @@ nothing, as every battle reads it for its bestiary (RPGFramework.Battle's README
   compiled to the element, so moving an entry the scripts name leaves the fields to export again.
 - The inspector shows what stops the export — a category or an entry without a name or sharing one; a category with no
   array, one the variable map lacks, one that is not a Persistent Byte array, or one another category keeps its
-  states in; a state name left out below a later one; an entry in no category, or one the codex does not have; an
+  states in; a Read In the map lacks, shorter than the array, of another kind, or that anything else of the codex is kept in; a state name left out below a later one; an entry in no category, or one the codex does not have; an
   element the array has no room for, or one two entries share; an entry listed from 0, or named as a category is; no
   title; a paragraph with nothing to show, leading to its own entry or to one the codex does not have, showing from a
   state past the one it shows to, or shown when anything but a single Bool outside Temp holds — and whether the file
@@ -749,7 +771,9 @@ a paragraph's, which may be as large as a page, so whatever shows an entry calls
 showing it — before it shows the next, as two entries may share a picture.
 
 **`ICodexStateStore`**, which Core binds, reads an entry's state and raises it: `Read(entry)` and `Raise(entry, state)`,
-which leaves a higher state as it is, so a battle may raise an enemy to met after the player has beaten it before.
+which leaves a higher state as it is, so a battle may raise an enemy to met after the player has beaten it before. For a
+category with a Read In, `IsUnread(entry)` is whether the entry is listed and its state is not the one it was last read in,
+and `MarkRead(entry)` says it has been read as it is now; without one, nothing is ever unread.
 
 ```csharp
 using (ICodexDatabase codex = await m_CodexLoader.LoadAsync())
@@ -925,6 +949,10 @@ your own in your global installer, and Core uses yours.
   **`PauseWindow`** is the window a paused module shows in the middle of the screen, still, its word blinking: the
   module adds it, `Show`s it with the text it chose and `IPauseStore.BlinkSeconds`, your map's `PauseBlinkSeconds`,
   `Tick`s it on real time and `Hide`s it as it resumes; restyle the window through `rpg-pause` and the word through `rpg-pause-word`.
+  **`NoticeLine`** is a line at the top of the screen that nothing waits on: an item received, a page added to a journal. The
+  field shows one for a script's `SHOW_NOTICE`; a module of yours adds its own, made with `IMarkupService` and `INoticeStore`,
+  which Core binds, `Show`s it a text, a name and a number, and `Tick`s it on real time. One is up at a time, for your map's
+  `NoticeSeconds`, the next following it; restyle the frame through `rpg-notice-line` and the words through `rpg-notice-line-text`.
 - **`SelectionScope`** is for UI Toolkit screens you build yourself, such as a battle's commands. Over a root element,
   **any elements you link in it take the cursor** — UI Toolkit's own `Label`s, `Button`s, or a `VisualElement` holding
   a portrait and two labels — with nothing of the framework's to place in your layout. Link them with `LinkColumn` and
@@ -952,7 +980,7 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 
 | Markup | Does |
 | --- | --- |
-| `{Name}…{/Name}` | a style from your **Dialogue Text Styles** asset: a colour, and whether it flashes |
+| `{Location}…{/Location}` | a style from your **Dialogue Text Styles** asset, by its name: a colour, and whether it flashes |
 | `{Colour c}…{/Colour}` | a colour directly, `#RRGGBB` or a name such as `yellow` |
 | `{Blink}…{/Blink}` | flashing text |
 | `{Character c}` | a character's name: the one the player chose, or else their own from your Character Database |
@@ -961,7 +989,8 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Var n}` | message variable n, 0 to 7, set by the module showing the window, its thousands grouped as the language groups them: `1,234`. `{Var n plain}` is its digits alone, and `{Var n hex}` hexadecimal |
 | `{Var name}` | a whole number of your Variable Map's, by the name the map lists it by: `{Var Money}`, `{Var Roster[0].Level}`, with `plain` and `hex` as above |
 | `{Plural n a\|b}` | the form of a word that fits a number, message variable n or one of the map's: `{Plural 0 potion\|potions}`, `{Plural Money coin\|coins}` |
-| `{Amount}` | in an item's or a spell's description alone, the first number its effect is given; `{Amount 2}` is the second |
+| `{Amount}` | in an item's or a spell's description, the first number its effect is given, and in what using it says, what it did; `{Amount 2}` is the second |
+| `{Name}` | in what using an item or casting a spell on one member says, that member's name; in a notice, the name it is given |
 | `{Button a}` | the player's button for an action, by its icon or its name: `{Button Confirm}`, `{Button Battle/Confirm}` for one map's, `{Button Movement up}` for one direction |
 | `{Icon s}` | a sprite, by its name in the Sprite Asset the button icons come from |
 | `{Wait s}` | a pause of s seconds, which a press never skips; one at the end of a page holds it before it can be closed |
@@ -1094,10 +1123,10 @@ its text as written.
 - **An item's or a spell's description can show its own number**: `Restores {Amount} HP to one member.` is right however
   you change the Potion. `{Amount}` and `{Amount 2}` are the two numbers the entry gives its effect, as the database
   shows them, and `{Plural Amount turn|turns}` and `{Plural Amount 2 turn|turns}` fit a word to one. A line of your own
-  shows one with `ShowDescription`.
+  shows one with `ShowDescription`, and what came of a use, with `{Name}`, with `ShowNotice`.
 - **Every other text is shown as written**, a name, a title or a plain label's, so a command in one would show its braces.
 - **The exports check these texts** in every language you have them in: a description asking for a number its effect is not
-  given, a mistake in the markup, or a command in a name stops the export. The sheets of the words a description shows,
+  given, what a use on everyone says asking for a name, a mistake in the markup, or a command in a name stops the export. The sheets of the words a description shows,
   such as `{Text Items/Potion}`'s, are loaded with the database.
 
 ### Button icons

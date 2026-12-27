@@ -22,6 +22,9 @@ namespace RPGFramework.Core.Dialogue
         /// </summary>
         internal IReadOnlyList<long?> Amounts { get; }
 
+        /// <summary>The name <c>{Name}</c> shows, whom something was used on; null for text about no one.</summary>
+        internal string Name { get; }
+
         /// <summary>The named styles; null means none are declared.</summary>
         internal IDialogueTextStyles Styles { get; }
 
@@ -35,13 +38,14 @@ namespace RPGFramework.Core.Dialogue
 
         /// <summary>A message's.</summary>
         internal DialogueMarkupContext(IReadOnlyList<int> variables, IDialogueTextStyles styles, IButtonNames buttons, SpriteAsset icons, IDialogueWords words)
-            : this(false, variables, null, styles, buttons, icons, words)
+            : this(false, variables, null, null, styles, buttons, icons, words)
         {
         }
 
         private DialogueMarkupContext(bool                 inMenu,
                                       IReadOnlyList<int>   variables,
                                       IReadOnlyList<long?> amounts,
+                                      string               name,
                                       IDialogueTextStyles  styles,
                                       IButtonNames         buttons,
                                       SpriteAsset          icons,
@@ -50,6 +54,7 @@ namespace RPGFramework.Core.Dialogue
             InMenu    = inMenu;
             Variables = variables;
             Amounts   = amounts;
+            Name      = name;
             Styles    = styles;
             Buttons   = buttons;
             Icons     = icons;
@@ -57,16 +62,16 @@ namespace RPGFramework.Core.Dialogue
         }
 
         /// <summary>A menu's text's.</summary>
-        internal static DialogueMarkupContext InAMenu(IReadOnlyList<long?> amounts, IDialogueTextStyles styles, IButtonNames buttons, SpriteAsset icons, IDialogueWords words)
+        internal static DialogueMarkupContext InAMenu(IReadOnlyList<long?> amounts, string name, IDialogueTextStyles styles, IButtonNames buttons, SpriteAsset icons, IDialogueWords words)
         {
-            return new DialogueMarkupContext(true, null, amounts, styles, buttons, icons, words);
+            return new DialogueMarkupContext(true, null, amounts, name, styles, buttons, icons, words);
         }
 
 #if UNITY_EDITOR
         /// <summary>Text's that is read before it can be told what it is for, which may be a message or describe anything.</summary>
         internal static DialogueMarkupContext Anywhere(IDialogueTextStyles styles, IButtonNames buttons, SpriteAsset icons, IDialogueWords words)
         {
-            return new DialogueMarkupContext(false, null, new long?[] { 0, 0 }, styles, buttons, icons, words);
+            return new DialogueMarkupContext(false, null, new long?[] { 0, 0 }, DialogueMarkup.NAME, styles, buttons, icons, words);
         }
 #endif
     }

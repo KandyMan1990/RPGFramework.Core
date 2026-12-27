@@ -11,7 +11,7 @@ namespace RPGFramework.Core.Databases
     internal static class SpellFile
     {
 #if UNITY_EDITOR
-        internal const ushort VERSION = 1;
+        internal const ushort VERSION = 2;
 #endif
 
         internal const string FILE_NAME = "Spells.bin";
@@ -44,22 +44,38 @@ namespace RPGFramework.Core.Databases
 
             for (int i = 0; i < spells.Length; i++)
             {
-                ulong spell          = reader.ReadUInt64();
-                ulong nameKey        = reader.ReadUInt64();
-                ulong descriptionKey = reader.ReadUInt64();
-                uint  price          = reader.ReadUInt32();
-                uint  sellPrice      = reader.ReadUInt32();
-                ulong effect         = reader.ReadUInt64();
-                byte  flags          = reader.ReadByte();
-                long  firstArgument  = reader.ReadInt64();
-                long  secondArgument = reader.ReadInt64();
+                ulong spell           = reader.ReadUInt64();
+                ulong nameKey         = reader.ReadUInt64();
+                ulong descriptionKey  = reader.ReadUInt64();
+                ulong usedTextKey     = reader.ReadUInt64();
+                ulong noEffectTextKey = reader.ReadUInt64();
+                uint  price           = reader.ReadUInt32();
+                uint  sellPrice       = reader.ReadUInt32();
+                ulong effect          = reader.ReadUInt64();
+                byte  flags           = reader.ReadByte();
+                long  firstArgument   = reader.ReadInt64();
+                long  secondArgument  = reader.ReadInt64();
 
                 bool       usableInMenu   = (flags & DatabaseFile.USABLE_IN_MENU)   != 0;
                 bool       usableInBattle = (flags & DatabaseFile.USABLE_IN_BATTLE) != 0;
                 bool       findsTarget    = (flags & DatabaseFile.FINDS_TARGET)     != 0;
                 ItemTarget target         = (ItemTarget)(flags >> DatabaseFile.TARGET_SHIFT);
 
-                spells[i] = new SpellDefinition(spell, nameKey, descriptionKey, price, sellPrice, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i);
+                spells[i] = new SpellDefinition(spell,
+                                                nameKey,
+                                                descriptionKey,
+                                                usedTextKey,
+                                                noEffectTextKey,
+                                                price,
+                                                sellPrice,
+                                                usableInMenu,
+                                                usableInBattle,
+                                                effect,
+                                                target,
+                                                findsTarget,
+                                                firstArgument,
+                                                secondArgument,
+                                                i);
             }
 
             return new SpellDatabase(sheetNames, spells, effects);

@@ -9,12 +9,18 @@ namespace RPGFramework.Core.Editor
     {
         /// <summary>Every spell in the project's spell database, each once, sorted.</summary>
         IReadOnlyList<string> Names { get; }
+
+        /// <summary>
+        /// Whether any spell has something for the Magic menu to say once it is cast, or where it would change nothing.
+        /// </summary>
+        bool HasNotices { get; }
     }
 
     /// <summary><see cref="ISpellNames" /> read from the project's spell database as it is made.</summary>
     public sealed class SpellNames : ISpellNames
     {
         private readonly List<string> m_Names;
+        private readonly bool         m_HasNotices;
 
         public SpellNames()
         {
@@ -37,6 +43,8 @@ namespace RPGFramework.Core.Editor
                 {
                     string name = spells[j].Name;
 
+                    m_HasNotices |= DatabaseExport.HasNotices(spells[j]);
+
                     if (!string.IsNullOrEmpty(name) && !m_Names.Contains(name))
                     {
                         m_Names.Add(name);
@@ -48,5 +56,7 @@ namespace RPGFramework.Core.Editor
         }
 
         IReadOnlyList<string> ISpellNames.Names => m_Names;
+
+        bool ISpellNames.HasNotices => m_HasNotices;
     }
 }

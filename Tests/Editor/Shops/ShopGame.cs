@@ -78,8 +78,8 @@ namespace RPGFramework.Core.Tests.Shops
             m_Items     = new InventoryStore(memory, map);
             m_Equipment = new EquipmentInventoryStore(memory, map);
 
-            m_Potion = new ItemDefinition(POTION, 0, 0, 0, POTION_PRICE, POTION_SELL_PRICE, true, true, 0, ItemTarget.None, false, 0, 0, 0, 0);
-            m_Key    = new ItemDefinition(KEY, 0, 0, 0, 0, 0, false, false, 0, ItemTarget.None, false, 0, 0, 1, 0);
+            m_Potion = new ItemDefinition(POTION, 0, 0, 0, 0, 0, 0, POTION_PRICE, POTION_SELL_PRICE, true, true, 0, ItemTarget.None, false, 0, 0, 0, 0);
+            m_Key    = new ItemDefinition(KEY, 0, 0, 0, 0, 0, 0, 0, 0, false, false, 0, ItemTarget.None, false, 0, 0, 1, 0);
             m_Sword  = new EquipmentDefinition(SWORD, 0, 0, 0, SWORD_PRICE, SWORD_SELL_PRICE, Array.Empty<ulong>());
 
             m_ItemDatabase = new FakeItemDatabase(new[] { m_Potion, m_Key });

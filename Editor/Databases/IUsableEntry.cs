@@ -17,6 +17,18 @@ namespace RPGFramework.Core.Editor
         /// <summary>The key of what the entry does, as the menus' help line shows it; empty for none.</summary>
         string DescriptionKey { get; }
 
+        /// <summary>The key of what the menu says once the entry has been used; empty to say nothing.</summary>
+        string UsedText { get; }
+
+        /// <summary>The key of what the menu says where using the entry would change nothing; empty to say nothing.</summary>
+        string NoEffectText { get; }
+
+        /// <summary>
+        /// The key of what the menu says of the entry where it cannot be used now; empty to say nothing, and always for a
+        /// spell, which is its caster's to refuse.
+        /// </summary>
+        string RefusedText { get; }
+
         /// <summary>Whether the menu can use the entry.</summary>
         bool UsableInMenu { get; }
 

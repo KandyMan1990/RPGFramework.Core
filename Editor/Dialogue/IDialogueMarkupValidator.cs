@@ -19,6 +19,15 @@ namespace RPGFramework.Core.Editor.Dialogue
         string[] ValidateMessage(string source, string language);
 
         /// <summary>
+        /// What is wrong with it as a line that waits for no one, Core's <c>NoticeLine</c>, which shows the one number it is
+        /// given as <c>{Amount}</c>, and <c>{Name}</c> where it is given what to name.
+        /// </summary>
+        /// <param name="source">Its text as written.</param>
+        /// <param name="language">The language it is written in, as for <see cref="Validate" />.</param>
+        /// <param name="hasName">Whether it is given what to name.</param>
+        string[] ValidateNotice(string source, string language, bool hasName);
+
+        /// <summary>
         /// Whether <paramref name="source" /> holds what reads as a command, for text another puts in, a name or a word, which
         /// is shown as written, braces and all.
         /// </summary>

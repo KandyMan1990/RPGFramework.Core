@@ -24,6 +24,7 @@ namespace RPGFramework.Core.Tests.Codex
         internal const string JOURNAL_ARRAY  = "CodexJournal";
         internal const string QUESTS_ARRAY   = "CodexQuests";
         internal const string BESTIARY_ARRAY = "CodexBestiary";
+        internal const string QUESTS_READ    = "CodexQuestsRead";
 
         internal const string STARTED = "Quests/Started";
         internal const string DONE    = "Quests/Done";
@@ -42,6 +43,7 @@ namespace RPGFramework.Core.Tests.Codex
         internal const int JOURNAL_OFFSET  = 0;
         internal const int QUESTS_OFFSET   = 8;
         internal const int BESTIARY_OFFSET = 16;
+        internal const int READ_OFFSET     = 24;
         internal const int ARRAY_COUNT     = 8;
 
         internal const int SLIME_ELEMENT = 3;
@@ -69,12 +71,23 @@ namespace RPGFramework.Core.Tests.Codex
             return database;
         }
 
-        /// <summary>The usual codex's arrays, as the project's variable map would hold them.</summary>
+        /// <summary>The usual codex, its Quests keeping what has been read.</summary>
+        internal static CodexDatabaseAsset KeepingWhatIsRead()
+        {
+            CodexDatabaseAsset database = Usual();
+
+            SetCategoryString(database, QUESTS, CodexCategoryEntry.READ_IN, QUESTS_READ);
+
+            return database;
+        }
+
+        /// <summary>The usual codex's arrays, and one for what has been read, as the project's variable map would hold them.</summary>
         internal static TestVariableMap Map()
         {
             return new TestVariableMap().Add(JOURNAL_ARRAY,  MemoryBank.Persistent, VariableWidth.Byte, JOURNAL_OFFSET,  0, ARRAY_COUNT)
                                         .Add(QUESTS_ARRAY,   MemoryBank.Persistent, VariableWidth.Byte, QUESTS_OFFSET,   0, ARRAY_COUNT)
-                                        .Add(BESTIARY_ARRAY, MemoryBank.Persistent, VariableWidth.Byte, BESTIARY_OFFSET, 0, ARRAY_COUNT);
+                                        .Add(BESTIARY_ARRAY, MemoryBank.Persistent, VariableWidth.Byte, BESTIARY_OFFSET, 0, ARRAY_COUNT)
+                                        .Add(QUESTS_READ,    MemoryBank.Persistent, VariableWidth.Byte, READ_OFFSET,     0, ARRAY_COUNT);
         }
 
         /// <summary>The usual codex as a player reads it, its pictures from the one encoder.</summary>
@@ -113,6 +126,7 @@ namespace RPGFramework.Core.Tests.Codex
 
             category.FindPropertyRelative(CodexCategoryEntry.NAME).stringValue  = name;
             category.FindPropertyRelative(CodexCategoryEntry.ARRAY).stringValue = array;
+            category.FindPropertyRelative(CodexCategoryEntry.READ_IN).stringValue   = string.Empty;
             category.FindPropertyRelative(CodexCategoryEntry.NEXT_ELEMENT).intValue = 0;
             keys.arraySize = stateKeys.Length;
 
@@ -211,6 +225,11 @@ namespace RPGFramework.Core.Tests.Codex
 
         internal static void SetCategoryArray(CodexDatabaseAsset database, string categoryName, string array)
         {
+            SetCategoryString(database, categoryName, CodexCategoryEntry.ARRAY, array);
+        }
+
+        internal static void SetCategoryString(CodexDatabaseAsset database, string categoryName, string field, string value)
+        {
             SerializedObject   asset      = new SerializedObject(database);
             SerializedProperty categories = asset.FindProperty(CodexDatabaseAsset.CATEGORIES);
 
@@ -220,7 +239,7 @@ namespace RPGFramework.Core.Tests.Codex
 
                 if (category.FindPropertyRelative(CodexCategoryEntry.NAME).stringValue == categoryName)
                 {
-                    category.FindPropertyRelative(CodexCategoryEntry.ARRAY).stringValue = array;
+                    category.FindPropertyRelative(field).stringValue = value;
                 }
             }
 

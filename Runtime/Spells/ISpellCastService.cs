@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Items;
 using RPGFramework.Core.Store;
 #if UNITY_EDITOR
 using UnityEngine;
@@ -29,7 +30,7 @@ namespace RPGFramework.Core.Spells
         /// Casts the spell in this place of the caster's list on each of these roster records it would change, or once on no
         /// one for a spell whose target is <see cref="ItemTarget.None" />, and has the caster pay for it once if it was
         /// cast. Whether it can be cast now is for the caller to have asked first; a spell whose effect the game has no
-        /// code for is not cast. The outcome is the first an effect answered.
+        /// code for is not cast. The outcome and the numbers are the first an effect answered.
         /// </summary>
         SpellCastResult Cast(SpellDefinition spell, int caster, int place, int[] records);
     }
@@ -70,45 +71,39 @@ namespace RPGFramework.Core.Spells
 
         SpellCastResult ISpellCastService.Cast(SpellDefinition spell, int caster, int place, int[] records)
         {
+            EffectResults results = new EffectResults(spell.FirstArgument, spell.SecondArgument);
+
             if (!TryGetEffect(spell, out ISpellEffect effect))
             {
-                return new SpellCastResult(false, 0);
+                return ResultOf(results);
             }
-
-            bool cast    = false;
-            byte outcome = 0;
 
             if (spell.Target == ItemTarget.None)
             {
-                outcome = effect.Cast(spell, caster, -1);
-                cast    = true;
+                results.Add(effect.Cast(spell, caster, -1));
             }
             else
             {
                 for (int i = 0; i < records.Length; i++)
                 {
-                    if (!effect.Changes(spell, caster, records[i]))
+                    if (effect.Changes(spell, caster, records[i]))
                     {
-                        continue;
+                        results.Add(effect.Cast(spell, caster, records[i]));
                     }
-
-                    byte answered = effect.Cast(spell, caster, records[i]);
-
-                    if (outcome == 0)
-                    {
-                        outcome = answered;
-                    }
-
-                    cast = true;
                 }
             }
 
-            if (cast)
+            if (results.Any)
             {
                 m_Provider.Spend(caster, place);
             }
 
-            return new SpellCastResult(cast, outcome);
+            return ResultOf(results);
+        }
+
+        private static SpellCastResult ResultOf(EffectResults results)
+        {
+            return new SpellCastResult(results.Any, results.Outcome, results.FirstAmount, results.SecondAmount);
         }
 
         private bool TryGetEffect(SpellDefinition spell, out ISpellEffect effect)

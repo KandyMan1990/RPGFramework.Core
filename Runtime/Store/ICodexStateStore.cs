@@ -17,11 +17,20 @@ namespace RPGFramework.Core.Store
 
         /// <summary>Puts the entry in this state, unless it is already in a higher one.</summary>
         void Raise(CodexEntryDefinition entry, byte state);
+
+        /// <summary>
+        /// Whether the entry is listed and has not been read in the state it is in now: just found, or moved on since. Never
+        /// where its category keeps no reading.
+        /// </summary>
+        bool IsUnread(CodexEntryDefinition entry);
+
+        /// <summary>The entry has been read as it is now.</summary>
+        void MarkRead(CodexEntryDefinition entry);
     }
 
     /// <summary>
-    /// Kept in the variable map, each entry an element of the Byte array its category names, so a save holds it and a new
-    /// game starts from its default.
+    /// Kept in the variable map, each entry an element of the Byte array its category names, and the state it was last read
+    /// in the same element of the category's other, so a save holds both and a new game starts from their defaults.
     /// </summary>
     internal sealed class CodexStateStore : ICodexStateStore
     {
@@ -36,30 +45,59 @@ namespace RPGFramework.Core.Store
 
         byte ICodexStateStore.Read(CodexEntryDefinition entry)
         {
-            VariableDefinition array = ArrayOf(entry);
-
-            return m_MemoryService.ReadByte(array.Bank, Address(array, entry));
+            return ReadFrom(entry.Array, entry);
         }
 
         void ICodexStateStore.Raise(CodexEntryDefinition entry, byte state)
         {
-            VariableDefinition array   = ArrayOf(entry);
-            ushort             address = Address(array, entry);
-
-            if (m_MemoryService.ReadByte(array.Bank, address) < state)
+            if (ReadFrom(entry.Array, entry) < state)
             {
-                m_MemoryService.WriteByte(array.Bank, address, state);
+                WriteTo(entry.Array, entry, state);
             }
         }
 
-        private VariableDefinition ArrayOf(CodexEntryDefinition entry)
+        bool ICodexStateStore.IsUnread(CodexEntryDefinition entry)
         {
-            m_VariableMap.TryGetVariable(entry.Array, out VariableDefinition array);
+            if (string.IsNullOrEmpty(entry.ReadIn))
+            {
+                return false;
+            }
+
+            byte state = ReadFrom(entry.Array, entry);
+
+            return entry.IsListed(state) && ReadFrom(entry.ReadIn, entry) != state;
+        }
+
+        void ICodexStateStore.MarkRead(CodexEntryDefinition entry)
+        {
+            if (!string.IsNullOrEmpty(entry.ReadIn))
+            {
+                WriteTo(entry.ReadIn, entry, ReadFrom(entry.Array, entry));
+            }
+        }
+
+        private byte ReadFrom(string arrayName, CodexEntryDefinition entry)
+        {
+            VariableDefinition array = Find(arrayName);
+
+            return m_MemoryService.ReadByte(array.Bank, Address(array, entry));
+        }
+
+        private void WriteTo(string arrayName, CodexEntryDefinition entry, byte state)
+        {
+            VariableDefinition array = Find(arrayName);
+
+            m_MemoryService.WriteByte(array.Bank, Address(array, entry), state);
+        }
+
+        private VariableDefinition Find(string arrayName)
+        {
+            m_VariableMap.TryGetVariable(arrayName, out VariableDefinition array);
 
 #if UNITY_EDITOR
             if (array == null)
             {
-                throw new InvalidOperationException($"The variable map has no array {entry.Array}, which the codex file names. Export the codex again from the Codex Database's inspector");
+                throw new InvalidOperationException($"The variable map has no array {arrayName}, which the codex file names. Export the codex again from the Codex Database's inspector");
             }
 #endif
 

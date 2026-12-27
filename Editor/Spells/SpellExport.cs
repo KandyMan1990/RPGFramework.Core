@@ -75,6 +75,7 @@ namespace RPGFramework.Core.Editor
             for (int i = 0; i < spells.Count; i++)
             {
                 DatabaseExport.WriteNames(writer, spells[i]);
+                DatabaseExport.WriteUseTexts(writer, spells[i]);
                 DatabaseExport.WritePrices(writer, spells[i]);
                 DatabaseExport.WriteUse(writer, spells[i], effects);
             }

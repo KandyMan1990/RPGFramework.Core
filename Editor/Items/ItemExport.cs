@@ -94,6 +94,8 @@ namespace RPGFramework.Core.Editor
                 ItemEntry item = items[i];
 
                 DatabaseExport.WriteNames(writer, item);
+                DatabaseExport.WriteUseTexts(writer, item);
+                writer.Write(DatabaseExport.HashOrNone(item.RefusedText));
                 writer.Write(Fnv1a64.Hash(item.Kind));
                 DatabaseExport.WritePrices(writer, item);
                 DatabaseExport.WriteUse(writer, item, effects);

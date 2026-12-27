@@ -5,7 +5,7 @@ using UnityEditor;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// The codex's categories keeping their entries' states in an array, and its paragraphs shown only while a variable
+    /// The codex's categories keeping their entries' states, and what has been read of them, in an array each, and its paragraphs shown only while a variable
     /// holds, for the Variable Map's Delete to list.
     /// </summary>
     internal sealed class CodexVariableReaders : IVariableReaders
@@ -37,6 +37,11 @@ namespace RPGFramework.Core.Editor
                     if (categories[j].Array == variableName)
                     {
                         readers.Add($"the codex's category {categories[j].Name}");
+                    }
+
+                    if (categories[j].ReadIn == variableName)
+                    {
+                        readers.Add($"the codex's category {categories[j].Name}, for what has been read");
                     }
                 }
 

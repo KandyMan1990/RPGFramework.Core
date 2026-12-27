@@ -25,13 +25,13 @@ namespace RPGFramework.Core.Items
 
         bool IItemEffect.Changes(ItemDefinition item, int record) => Changes(record);
 
-        byte IItemEffect.Use(ItemDefinition item, int record) => Heal(record, item.FirstArgument, item.SecondArgument);
+        EffectResult IItemEffect.Use(ItemDefinition item, int record) => Heal(record, item.FirstArgument, item.SecondArgument);
 
         bool ISpellEffect.CanCast(SpellDefinition spell) => true;
 
         bool ISpellEffect.Changes(SpellDefinition spell, int caster, int record) => Changes(record);
 
-        byte ISpellEffect.Cast(SpellDefinition spell, int caster, int record) => Heal(record, spell.FirstArgument, spell.SecondArgument);
+        EffectResult ISpellEffect.Cast(SpellDefinition spell, int caster, int record) => Heal(record, spell.FirstArgument, spell.SecondArgument);
 
         private bool Changes(int record)
         {
@@ -40,7 +40,7 @@ namespace RPGFramework.Core.Items
             return hitPoints > 0 && hitPoints < m_HitPoints.GetMaxHitPoints(record);
         }
 
-        private byte Heal(int record, long amount, long percent)
+        private EffectResult Heal(int record, long amount, long percent)
         {
             long maximum   = m_HitPoints.GetMaxHitPoints(record);
             long healed    = m_HitPoints.GetHitPoints(record) + amount + maximum * percent / PERCENT;
@@ -48,7 +48,7 @@ namespace RPGFramework.Core.Items
 
             m_HitPoints.SetHitPoints(record, (int)hitPoints);
 
-            return 0;
+            return default;
         }
     }
 }

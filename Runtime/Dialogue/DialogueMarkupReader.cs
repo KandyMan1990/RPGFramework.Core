@@ -150,6 +150,10 @@ namespace RPGFramework.Core.Dialogue
                     ReadAmount(argument);
                     break;
 
+                case DialogueMarkup.NAME:
+                    ReadName(argument);
+                    break;
+
                 case DialogueMarkup.CHARACTER:
                     ReadCharacter(argument);
                     break;
@@ -238,7 +242,23 @@ namespace RPGFramework.Core.Dialogue
             }
             else
             {
-                m_Problems?.Add($"{Written(DialogueMarkup.AMOUNT, argument)} has no number here: only the description of an item or a spell has one, where its effect is given a number there");
+                m_Problems?.Add($"{Written(DialogueMarkup.AMOUNT, argument)} has no number here: only an item's or a spell's description and what using it says have one, where its effect is given a number there, and a script's notice, one");
+            }
+        }
+
+        private void ReadName(string argument)
+        {
+            if (argument.Length > 0)
+            {
+                m_Problems?.Add($"{Written(DialogueMarkup.NAME, argument)} takes nothing after it: {{{DialogueMarkup.CHARACTER} {argument}}} is a character by name");
+            }
+            else if (m_Context.Name == null)
+            {
+                m_Problems?.Add($"{Written(DialogueMarkup.NAME, argument)} has no name here: only what using an item or casting a spell on one member says has one, that member's, and a script's notice given one");
+            }
+            else
+            {
+                m_Text.Append(m_Context.Name);
             }
         }
 

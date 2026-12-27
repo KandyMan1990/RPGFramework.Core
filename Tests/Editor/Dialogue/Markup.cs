@@ -64,11 +64,17 @@ namespace RPGFramework.Core.Tests.Dialogue
         /// <summary>A menu's text, describing something whose effect is given <paramref name="amounts" />; null for text describing nothing.</summary>
         internal static DialogueText ParseMenuText(string source, IDialogueWords words, long?[] amounts, out List<string> problems)
         {
+            return ParseNotice(source, words, amounts, null, out problems);
+        }
+
+        /// <summary>What using something says, its effect having done <paramref name="amounts" /> to <paramref name="name" />; null for no one.</summary>
+        internal static DialogueText ParseNotice(string source, IDialogueWords words, long?[] amounts, string name, out List<string> problems)
+        {
             DialogueTextStyles styles = Styles();
 
             problems = new List<string>();
 
-            DialogueText text = DialogueMarkup.Parse(source, DialogueMarkupContext.InAMenu(amounts, styles, new FakeButtonNames(CONFIRM), null, words), problems);
+            DialogueText text = DialogueMarkup.Parse(source, DialogueMarkupContext.InAMenu(amounts, name, styles, new FakeButtonNames(CONFIRM), null, words), problems);
 
             Object.DestroyImmediate(styles);
 

@@ -65,6 +65,23 @@ namespace RPGFramework.Core.Tests.UI
         }
 
         [Test]
+        public void ThenANoticeShowsWhoAndHowMuch()
+        {
+            m_Label.ShowNotice("{Name} recovers {Amount} HP", "Mage", 20, 0);
+
+            Assert.AreEqual("Mage recovers 20 HP", m_Label.text);
+        }
+
+        [Test]
+        public void ThenTextAfterANoticeHasNoOneToName()
+        {
+            m_Label.ShowNotice("{Name} recovers {Amount} HP", "Mage", 20, 0);
+            m_Label.markup = "{Name}.";
+
+            Assert.AreEqual(".", m_Label.text);
+        }
+
+        [Test]
         public void ThenSquareBracketsAreOrdinaryText()
         {
             m_Label.markup = "[Knight] rests";

@@ -17,9 +17,8 @@ namespace RPGFramework.Core.Items
 
         /// <summary>
         /// Uses the item on the member in this roster record, or on no one, -1, for an item whose target is
-        /// <see cref="ItemTarget.None" />. Returns the outcome the module using it reports as it leaves, as starting a
-        /// battle from the menu does; 0 to stay.
+        /// <see cref="ItemTarget.None" />. Returns what came of it: <c>default</c> where the item's own arguments say it all.
         /// </summary>
-        byte Use(ItemDefinition item, int record);
+        EffectResult Use(ItemDefinition item, int record);
     }
 }

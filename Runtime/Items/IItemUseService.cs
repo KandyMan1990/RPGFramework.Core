@@ -24,8 +24,8 @@ namespace RPGFramework.Core.Items
         /// <summary>
         /// Uses the item on each of these roster records it would change, or once on no one for an item whose target is
         /// <see cref="ItemTarget.None" />, and takes one away if it was used. Whether it can be used now is for the caller
-        /// to have asked first; an item whose effect the game has no code for is not used. The outcome is the first an
-        /// effect answered.
+        /// to have asked first; an item whose effect the game has no code for is not used. The outcome and the numbers are
+        /// the first an effect answered.
         /// </summary>
         ItemUseResult Use(ItemDefinition item, int[] records);
     }
@@ -66,45 +66,39 @@ namespace RPGFramework.Core.Items
 
         ItemUseResult IItemUseService.Use(ItemDefinition item, int[] records)
         {
+            EffectResults results = new EffectResults(item.FirstArgument, item.SecondArgument);
+
             if (!TryGetEffect(item, out IItemEffect effect))
             {
-                return new ItemUseResult(false, 0);
+                return ResultOf(results);
             }
-
-            bool used    = false;
-            byte outcome = 0;
 
             if (item.Target == ItemTarget.None)
             {
-                outcome = effect.Use(item, -1);
-                used    = true;
+                results.Add(effect.Use(item, -1));
             }
             else
             {
                 for (int i = 0; i < records.Length; i++)
                 {
-                    if (!effect.Changes(item, records[i]))
+                    if (effect.Changes(item, records[i]))
                     {
-                        continue;
+                        results.Add(effect.Use(item, records[i]));
                     }
-
-                    byte answered = effect.Use(item, records[i]);
-
-                    if (outcome == 0)
-                    {
-                        outcome = answered;
-                    }
-
-                    used = true;
                 }
             }
 
-            if (used)
+            if (results.Any)
             {
                 m_InventoryStore.AddItem(item.Item, -1);
             }
 
-            return new ItemUseResult(used, outcome);
+            return ResultOf(results);
+        }
+
+        private static ItemUseResult ResultOf(EffectResults results)
+        {
+            return new ItemUseResult(results.Any, results.Outcome, results.FirstAmount, results.SecondAmount);
         }
 
         private bool TryGetEffect(ItemDefinition item, out IItemEffect effect)

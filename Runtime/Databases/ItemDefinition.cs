@@ -1,16 +1,19 @@
 namespace RPGFramework.Core.Databases
 {
     /// <summary>
-    /// One of the game's items as its database's file holds it: the hashes of its name, of the keys of its name and its
-    /// description as the player reads them, and of its kind; what a shop asks and gives for it; where it can be used; the
-    /// effect using it has, whom it is used on and the two arguments the effect reads; and where it and its kind come in
-    /// the database's order.
+    /// One of the game's items as its database's file holds it: the hashes of its name, of the keys of its name, its
+    /// description and what using it says as the player reads them, and of its kind; what a shop asks and gives for it;
+    /// where it can be used; the effect using it has, whom it is used on and the two arguments the effect reads; and where
+    /// it and its kind come in the database's order.
     /// </summary>
     public sealed class ItemDefinition : IGoodsDefinition
     {
         private readonly ulong      m_Item;
         private readonly ulong      m_NameKey;
         private readonly ulong      m_DescriptionKey;
+        private readonly ulong      m_UsedTextKey;
+        private readonly ulong      m_NoEffectTextKey;
+        private readonly ulong      m_RefusedTextKey;
         private readonly ulong      m_Kind;
         private readonly uint       m_Price;
         private readonly uint       m_SellPrice;
@@ -27,6 +30,9 @@ namespace RPGFramework.Core.Databases
         internal ItemDefinition(ulong      item,
                                 ulong      nameKey,
                                 ulong      descriptionKey,
+                                ulong      usedTextKey,
+                                ulong      noEffectTextKey,
+                                ulong      refusedTextKey,
                                 ulong      kind,
                                 uint       price,
                                 uint       sellPrice,
@@ -40,21 +46,24 @@ namespace RPGFramework.Core.Databases
                                 int        order,
                                 int        kindOrder)
         {
-            m_Item           = item;
-            m_NameKey        = nameKey;
-            m_DescriptionKey = descriptionKey;
-            m_Kind           = kind;
-            m_Price          = price;
-            m_SellPrice      = sellPrice;
-            m_UsableInMenu   = usableInMenu;
-            m_UsableInBattle = usableInBattle;
-            m_Effect         = effect;
-            m_Target         = target;
-            m_FindsTarget    = findsTarget;
-            m_FirstArgument  = firstArgument;
-            m_SecondArgument = secondArgument;
-            m_Order          = order;
-            m_KindOrder      = kindOrder;
+            m_Item            = item;
+            m_NameKey         = nameKey;
+            m_DescriptionKey  = descriptionKey;
+            m_UsedTextKey     = usedTextKey;
+            m_NoEffectTextKey = noEffectTextKey;
+            m_RefusedTextKey  = refusedTextKey;
+            m_Kind            = kind;
+            m_Price           = price;
+            m_SellPrice       = sellPrice;
+            m_UsableInMenu    = usableInMenu;
+            m_UsableInBattle  = usableInBattle;
+            m_Effect          = effect;
+            m_Target          = target;
+            m_FindsTarget     = findsTarget;
+            m_FirstArgument   = firstArgument;
+            m_SecondArgument  = secondArgument;
+            m_Order           = order;
+            m_KindOrder       = kindOrder;
         }
 
         /// <summary>The item's name hash, which scripts write as its name and an inventory slot holds.</summary>
@@ -65,6 +74,15 @@ namespace RPGFramework.Core.Databases
 
         /// <summary>The hash of the key of what the item does, as the menus' help line shows it; 0 for none.</summary>
         public ulong DescriptionKey => m_DescriptionKey;
+
+        /// <summary>The hash of the key of what the menu says once the item has been used; 0 to say nothing.</summary>
+        public ulong UsedTextKey => m_UsedTextKey;
+
+        /// <summary>The hash of the key of what the menu says where using the item would change nothing; 0 to say nothing.</summary>
+        public ulong NoEffectTextKey => m_NoEffectTextKey;
+
+        /// <summary>The hash of the key of what the menu says of the item where it cannot be used now; 0 to say nothing.</summary>
+        public ulong RefusedTextKey => m_RefusedTextKey;
 
         /// <summary>The hash of the item's kind, one of the kinds its database declares.</summary>
         public ulong Kind => m_Kind;

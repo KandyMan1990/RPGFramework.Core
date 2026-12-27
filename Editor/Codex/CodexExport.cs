@@ -220,7 +220,7 @@ namespace RPGFramework.Core.Editor
                 return 0;
             }
 
-            if (array.Bank != MemoryBank.Persistent || array.Width != VariableWidth.Byte || array.IsRecord || array.Count < 2)
+            if (!IsStateArray(array))
             {
                 problems.Add($"{name}'s array '{category.Array}' is not a Persistent Byte array");
                 return 0;
@@ -235,7 +235,57 @@ namespace RPGFramework.Core.Editor
                 }
             }
 
+            AddReadInProblems(problems, categories, index, map, array.Count);
+
             return array.Count;
+        }
+
+        // The array the states its entries were read in are kept in, an element each as in the states' own, which a category
+        // may leave out. No other category may keep anything in it, nor this one its states.
+        private static void AddReadInProblems(List<string> problems, IReadOnlyList<CodexCategoryEntry> categories, int index, IVariableMap map, int states)
+        {
+            string name   = categories[index].Name;
+            string readIn = categories[index].ReadIn;
+
+            if (string.IsNullOrEmpty(readIn))
+            {
+                return;
+            }
+
+            if (!map.TryGetVariable(readIn, out VariableDefinition array))
+            {
+                problems.Add($"{name}'s Read In '{readIn}' is not in the variable map");
+                return;
+            }
+
+            if (!IsStateArray(array))
+            {
+                problems.Add($"{name}'s Read In '{readIn}' is not a Persistent Byte array");
+                return;
+            }
+
+            if (array.Count < states)
+            {
+                problems.Add($"{name}'s Read In '{readIn}' has {array.Count} elements, where {categories[index].Array} has {states}: give it as many");
+            }
+
+            for (int i = 0; i < categories.Count; i++)
+            {
+                if (categories[i].Array == readIn)
+                {
+                    problems.Add($"{name}'s Read In '{readIn}' is where {categories[i].Name} keeps its entries' states");
+                }
+
+                if (i < index && categories[i].ReadIn == readIn)
+                {
+                    problems.Add($"{categories[i].Name} and {name} both keep what has been read in {readIn}");
+                }
+            }
+        }
+
+        private static bool IsStateArray(VariableDefinition array)
+        {
+            return array.Bank == MemoryBank.Persistent && array.Width == VariableWidth.Byte && !array.IsRecord && array.Count > 1;
         }
 
         private static void AddStateKeyProblems(List<string> problems, CodexCategoryEntry category, ISheetTexts texts)
@@ -422,7 +472,7 @@ namespace RPGFramework.Core.Editor
             return sheets;
         }
 
-        // Each category's name hash, its array's name, and its states' keys' hashes up to the last it names.
+        // Each category's name hash, its two arrays' names, and its states' keys' hashes up to the last it names.
         private static void WriteCategories(BinaryWriter writer, IReadOnlyList<CodexCategoryEntry> categories)
         {
             writer.Write((ushort)categories.Count);
@@ -435,6 +485,7 @@ namespace RPGFramework.Core.Editor
 
                 writer.Write(DatabaseExport.HashOrNone(category.Name));
                 writer.Write(category.Array ?? string.Empty);
+                writer.Write(category.ReadIn ?? string.Empty);
                 writer.Write((byte)named);
 
                 for (int j = 0; j < named; j++)

@@ -18,6 +18,8 @@ namespace RPGFramework.Core.Tests.Tooling
 
         string[] ISheetTexts.DescriptionProblems(string key, bool hasFirst, bool hasSecond) => Array.Empty<string>();
 
+        string[] ISheetTexts.NoticeProblems(string key, bool hasName, bool hasFirst, bool hasSecond) => Array.Empty<string>();
+
         string[] IMenuTextValidator.Problems(string key) => Array.Empty<string>();
 
         string[] IMenuTextValidator.MessageProblems(string key) => Array.Empty<string>();

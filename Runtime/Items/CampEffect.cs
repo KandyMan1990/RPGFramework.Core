@@ -22,13 +22,13 @@ namespace RPGFramework.Core.Items
 
         bool IItemEffect.Changes(ItemDefinition item, int record) => m_HitPoints.GetHitPoints(record) < m_HitPoints.GetMaxHitPoints(record);
 
-        byte IItemEffect.Use(ItemDefinition item, int record)
+        EffectResult IItemEffect.Use(ItemDefinition item, int record)
         {
             int maximum = m_HitPoints.GetMaxHitPoints(record);
 
             m_HitPoints.SetHitPoints(record, maximum);
 
-            return 0;
+            return default;
         }
     }
 }

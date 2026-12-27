@@ -47,6 +47,12 @@ namespace RPGFramework.Core.Editor.Dialogue
             return DialogueMarkup.Validate(source, m_InAMessage);
         }
 
+        string[] IDialogueMarkupValidator.ValidateNotice(string source, string language, bool hasName)
+        {
+            // Any number stands for the one it is given.
+            return ValidateMenuText(source, language, new long?[] { 0, null }, hasName ? DialogueMarkup.NAME : null);
+        }
+
         bool IDialogueMarkupValidator.HoldsCommand(string source) => DialogueMarkup.HoldsCommand(source);
 
         string[] IDialogueMarkupValidator.KeysShown(string source) => KeysIn(source);
@@ -65,12 +71,15 @@ namespace RPGFramework.Core.Editor.Dialogue
             return m_Words.KeysShown;
         }
 
-        /// <summary>What is wrong with a menu's text, <paramref name="amounts" /> being null for one that can show no <c>{Amount}</c>.</summary>
-        internal string[] ValidateMenuText(string source, string language, IReadOnlyList<long?> amounts)
+        /// <summary>
+        /// What is wrong with a menu's text, <paramref name="amounts" /> being null for one that can show no <c>{Amount}</c>, and
+        /// <paramref name="name" /> for one that can show no <c>{Name}</c>.
+        /// </summary>
+        internal string[] ValidateMenuText(string source, string language, IReadOnlyList<long?> amounts, string name)
         {
             m_Words.Language = language;
 
-            return DialogueMarkup.ValidateMenuText(source, DialogueMarkupContext.InAMenu(amounts, m_Styles, m_Buttons, m_Icons, m_Words));
+            return DialogueMarkup.ValidateMenuText(source, DialogueMarkupContext.InAMenu(amounts, name, m_Styles, m_Buttons, m_Icons, m_Words));
         }
     }
 }

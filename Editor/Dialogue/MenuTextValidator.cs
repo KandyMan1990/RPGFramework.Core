@@ -38,12 +38,17 @@ namespace RPGFramework.Core.Editor.Dialogue
 
         string[] ISheetTexts.DescriptionProblems(string key, bool hasFirst, bool hasSecond)
         {
-            return ProblemsOf(key, new long?[] { hasFirst ? 0 : (long?)null, hasSecond ? 0 : (long?)null }, false);
+            return ProblemsOf(key, Amounts(hasFirst, hasSecond), null, false);
         }
 
-        string[] IMenuTextValidator.Problems(string key) => ProblemsOf(key, null, false);
+        string[] ISheetTexts.NoticeProblems(string key, bool hasName, bool hasFirst, bool hasSecond)
+        {
+            return ProblemsOf(key, Amounts(hasFirst, hasSecond), hasName ? DialogueMarkup.NAME : null, false);
+        }
 
-        string[] IMenuTextValidator.MessageProblems(string key) => ProblemsOf(key, null, true);
+        string[] IMenuTextValidator.Problems(string key) => ProblemsOf(key, null, null, false);
+
+        string[] IMenuTextValidator.MessageProblems(string key) => ProblemsOf(key, null, null, true);
 
         string[] IMenuTextValidator.PlainProblems(string key)
         {
@@ -83,7 +88,13 @@ namespace RPGFramework.Core.Editor.Dialogue
             return shown.ToArray();
         }
 
-        private string[] ProblemsOf(string key, IReadOnlyList<long?> amounts, bool isMessage)
+        // Any number stands for one there is.
+        private static long?[] Amounts(bool hasFirst, bool hasSecond)
+        {
+            return new[] { hasFirst ? 0 : (long?)null, hasSecond ? 0 : (long?)null };
+        }
+
+        private string[] ProblemsOf(string key, IReadOnlyList<long?> amounts, string name, bool isMessage)
         {
             List<string> problems = new List<string>();
 
@@ -96,7 +107,7 @@ namespace RPGFramework.Core.Editor.Dialogue
                     continue;
                 }
 
-                string[] found = isMessage ? ProblemsOfMessage(text, language) : Markup.ValidateMenuText(text, language, amounts);
+                string[] found = isMessage ? ProblemsOfMessage(text, language) : Markup.ValidateMenuText(text, language, amounts, name);
 
                 for (int j = 0; j < found.Length; j++)
                 {

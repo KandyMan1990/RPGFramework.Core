@@ -69,6 +69,50 @@ namespace RPGFramework.Core.Tests.Codex
         }
 
         [Test]
+        public void ThenAReadInOfItsOwnIsAllowed()
+        {
+            SetReadIn(CodexAuthoring.QUESTS, CodexAuthoring.QUESTS_READ);
+
+            Assert.That(Problems(), Is.Empty);
+        }
+
+        [Test]
+        public void ThenAReadInTheMapCannotGiveIsRefused()
+        {
+            m_Map.Add("SessionBytes", MemoryBank.Session, VariableWidth.Byte, 0, 0, 8)
+                 .Add("FourBytes", MemoryBank.Persistent, VariableWidth.Byte, 48, 0, 4);
+
+            SetReadIn(CodexAuthoring.JOURNAL, "Missing");
+            SetReadIn(CodexAuthoring.QUESTS, "SessionBytes");
+            SetReadIn(CodexAuthoring.BESTIARY, "FourBytes");
+
+            string[] problems =
+            {
+                "Journal's Read In 'Missing' is not in the variable map",
+                "Quests's Read In 'SessionBytes' is not a Persistent Byte array",
+                "Bestiary's Read In 'FourBytes' has 4 elements, where CodexBestiary has 8: give it as many"
+            };
+
+            Assert.That(Problems(), Is.EqualTo(problems));
+        }
+
+        [Test]
+        public void ThenAReadInHoldingSomethingElseIsRefused()
+        {
+            SetReadIn(CodexAuthoring.JOURNAL, CodexAuthoring.QUESTS_READ);
+            SetReadIn(CodexAuthoring.QUESTS, CodexAuthoring.QUESTS_READ);
+            SetReadIn(CodexAuthoring.BESTIARY, CodexAuthoring.BESTIARY_ARRAY);
+
+            string[] problems =
+            {
+                "Journal and Quests both keep what has been read in CodexQuestsRead",
+                "Bestiary's Read In 'CodexBestiary' is where Bestiary keeps its entries' states"
+            };
+
+            Assert.That(Problems(), Is.EqualTo(problems));
+        }
+
+        [Test]
         public void ThenAStateNamedAfterAGapIsRefused()
         {
             CodexAuthoring.AddCategory(m_Asset, "Tasks", CodexAuthoring.QUESTS_ARRAY, "Tasks/Open", string.Empty, "Tasks/Shut");
@@ -170,6 +214,11 @@ namespace RPGFramework.Core.Tests.Codex
             CodexAuthoring.AddParagraph(m_Asset, CodexAuthoring.ARRIVAL, "Journal/ArrivalMore", 3, 2);
 
             Assert.That(Problems(), Is.EqualTo(new[] { "Arrival's paragraph 2 shows from state 3 to 2, which is none" }));
+        }
+
+        private void SetReadIn(string category, string array)
+        {
+            CodexAuthoring.SetCategoryString(m_Asset, category, CodexCategoryEntry.READ_IN, array);
         }
 
         private string[] Problems() => CodexExport.Problems(m_Asset, m_Map, new Tooling.EveryKey());

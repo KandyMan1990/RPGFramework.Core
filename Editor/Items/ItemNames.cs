@@ -12,6 +12,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>Every kind the project's item database declares, each once, in its order.</summary>
         IReadOnlyList<string> Kinds { get; }
+
+        /// <summary>
+        /// Whether any item has something for the Item menu to say once it is used, or where it would change nothing or cannot be used.
+        /// </summary>
+        bool HasNotices { get; }
     }
 
     /// <summary><see cref="IItemNames" /> read from the project's item database as it is made.</summary>
@@ -19,6 +24,7 @@ namespace RPGFramework.Core.Editor
     {
         private readonly List<string> m_Names;
         private readonly List<string> m_Kinds;
+        private readonly bool         m_HasNotices;
 
         public ItemNames()
         {
@@ -53,6 +59,8 @@ namespace RPGFramework.Core.Editor
                 {
                     string name = items[j].Name;
 
+                    m_HasNotices |= DatabaseExport.HasNotices(items[j]);
+
                     if (!string.IsNullOrEmpty(name) && !m_Names.Contains(name))
                     {
                         m_Names.Add(name);
@@ -64,6 +72,8 @@ namespace RPGFramework.Core.Editor
         }
 
         IReadOnlyList<string> IItemNames.Names => m_Names;
+
+        bool IItemNames.HasNotices => m_HasNotices;
 
         IReadOnlyList<string> IItemNames.Kinds => m_Kinds;
     }

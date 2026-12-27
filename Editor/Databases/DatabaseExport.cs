@@ -91,14 +91,23 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>
-        /// The problems of an entry's name and of its description, which can show each number the entry's effect is given.
+        /// The problems of an entry's name, of its description and of what using it says. The description and what using it
+        /// says can show each number the entry's effect is given, and what a use on one member says, that member's name.
         /// </summary>
         internal static void AddKeyProblems(List<string> problems, IUsableEntry entry, IReadOnlyList<EffectEntry> effects, ISheetTexts texts)
         {
-            EffectEntry effect = FindEffect(effects, entry.Effect);
+            EffectEntry effect    = FindEffect(effects, entry.Effect);
+            bool        hasFirst  = effect != null && TakesNumber(effect.First);
+            bool        hasSecond = effect != null && TakesNumber(effect.Second);
+            bool        hasName   = entry.Target == ItemTarget.One;
 
             AddKeyProblem(problems, entry.Name, "name key", entry.NameKey, texts);
-            AddDescriptionProblems(problems, entry.Name, entry.DescriptionKey, effect != null && TakesNumber(effect.First), effect != null && TakesNumber(effect.Second), texts);
+            AddDescriptionProblems(problems, entry.Name, entry.DescriptionKey, hasFirst, hasSecond, texts);
+            AddNoticeProblems(problems, entry.Name, "used text", entry.UsedText, hasName, hasFirst, hasSecond, texts);
+            AddNoticeProblems(problems, entry.Name, "no effect text", entry.NoEffectText, hasName, hasFirst, hasSecond, texts);
+
+            // Refused before anyone is chosen.
+            AddNoticeProblems(problems, entry.Name, "refused text", entry.RefusedText, false, hasFirst, hasSecond, texts);
         }
 
         /// <summary>
@@ -190,7 +199,7 @@ namespace RPGFramework.Core.Editor
         }
 
         /// <summary>
-        /// The sheets the entries' keys are in, each key's part before <c>/</c>, and those of the words their descriptions
+        /// The sheets the entries' keys are in, each key's part before <c>/</c>, and those of the words their marked-up texts
         /// show, sorted.
         /// </summary>
         internal static void WriteSheetNames(BinaryWriter writer, IReadOnlyList<IUsableEntry> entries, ISheetTexts texts)
@@ -201,6 +210,9 @@ namespace RPGFramework.Core.Editor
             {
                 AddSheet(sheets, entries[i].NameKey);
                 AddMarkupSheets(sheets, entries[i].DescriptionKey, texts);
+                AddMarkupSheets(sheets, entries[i].UsedText, texts);
+                AddMarkupSheets(sheets, entries[i].NoEffectText, texts);
+                AddMarkupSheets(sheets, entries[i].RefusedText, texts);
             }
 
             WriteSheetNames(writer, sheets);
@@ -299,6 +311,19 @@ namespace RPGFramework.Core.Editor
             writer.Write(Fnv1a64.Hash(entry.Name));
             writer.Write(HashOrNone(entry.NameKey));
             writer.Write(HashOrNone(entry.DescriptionKey));
+        }
+
+        /// <summary>Whether an entry has anything for its menu to say, in a notice.</summary>
+        internal static bool HasNotices(IUsableEntry entry)
+        {
+            return !string.IsNullOrEmpty(entry.UsedText) || !string.IsNullOrEmpty(entry.NoEffectText) || !string.IsNullOrEmpty(entry.RefusedText);
+        }
+
+        /// <summary>The hashes of the keys of what the menu says of an entry once used and where it would change nothing, 0 for none.</summary>
+        internal static void WriteUseTexts(BinaryWriter writer, IUsableEntry entry)
+        {
+            writer.Write(HashOrNone(entry.UsedText));
+            writer.Write(HashOrNone(entry.NoEffectText));
         }
 
         /// <summary>
@@ -460,6 +485,14 @@ namespace RPGFramework.Core.Editor
             }
 
             return true;
+        }
+
+        private static void AddNoticeProblems(List<string> problems, string owner, string label, string key, bool hasName, bool hasFirst, bool hasSecond, ISheetTexts texts)
+        {
+            if (HasText(problems, owner, label, key, texts))
+            {
+                AddTextProblems(problems, owner, label, key, texts.NoticeProblems(key, hasName, hasFirst, hasSecond));
+            }
         }
 
         private static void AddTextProblems(List<string> problems, string owner, string label, string key, string[] found)

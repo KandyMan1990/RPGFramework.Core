@@ -23,17 +23,17 @@ namespace RPGFramework.Core.Items
 
         bool IItemEffect.Changes(ItemDefinition item, int record) => Changes(record);
 
-        byte IItemEffect.Use(ItemDefinition item, int record) => Revive(record, item.FirstArgument, item.SecondArgument);
+        EffectResult IItemEffect.Use(ItemDefinition item, int record) => Revive(record, item.FirstArgument, item.SecondArgument);
 
         bool ISpellEffect.CanCast(SpellDefinition spell) => true;
 
         bool ISpellEffect.Changes(SpellDefinition spell, int caster, int record) => Changes(record);
 
-        byte ISpellEffect.Cast(SpellDefinition spell, int caster, int record) => Revive(record, spell.FirstArgument, spell.SecondArgument);
+        EffectResult ISpellEffect.Cast(SpellDefinition spell, int caster, int record) => Revive(record, spell.FirstArgument, spell.SecondArgument);
 
         private bool Changes(int record) => m_HitPoints.GetHitPoints(record) == 0;
 
-        private byte Revive(int record, long share, long of)
+        private EffectResult Revive(int record, long share, long of)
         {
             long maximum   = m_HitPoints.GetMaxHitPoints(record);
             long revived   = maximum * share / of;
@@ -41,7 +41,7 @@ namespace RPGFramework.Core.Items
 
             m_HitPoints.SetHitPoints(record, (int)hitPoints);
 
-            return 0;
+            return default;
         }
     }
 }

@@ -5,19 +5,23 @@ using RPGFramework.Core.Items;
 
 namespace RPGFramework.Core.Tests.Items
 {
-    /// <summary>An effect that allows or refuses being used, changes the members in the records it is given, answers one outcome, and records each use.</summary>
+    /// <summary>An effect that allows or refuses being used, changes the members in the records it is given, answers one result, and records each use.</summary>
     internal sealed class FakeItemEffect : IItemEffect
     {
-        private readonly bool      m_CanUse;
-        private readonly int[]     m_Changes;
-        private readonly byte      m_Outcome;
-        private readonly List<int> m_Used;
+        private readonly bool         m_CanUse;
+        private readonly int[]        m_Changes;
+        private readonly EffectResult m_Result;
+        private readonly List<int>    m_Used;
 
-        internal FakeItemEffect(bool canUse, int[] changes, byte outcome)
+        internal FakeItemEffect(bool canUse, int[] changes, byte outcome) : this(canUse, changes, EffectResult.FromOutcome(outcome))
+        {
+        }
+
+        internal FakeItemEffect(bool canUse, int[] changes, EffectResult result)
         {
             m_CanUse  = canUse;
             m_Changes = changes;
-            m_Outcome = outcome;
+            m_Result  = result;
             m_Used    = new List<int>();
         }
 
@@ -28,11 +32,11 @@ namespace RPGFramework.Core.Tests.Items
 
         bool IItemEffect.Changes(ItemDefinition item, int record) => Array.IndexOf(m_Changes, record) >= 0;
 
-        byte IItemEffect.Use(ItemDefinition item, int record)
+        EffectResult IItemEffect.Use(ItemDefinition item, int record)
         {
             m_Used.Add(record);
 
-            return m_Outcome;
+            return m_Result;
         }
     }
 }

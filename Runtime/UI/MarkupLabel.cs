@@ -24,17 +24,18 @@ namespace RPGFramework.Core.UI
         private IDialogueWords       m_Words;
         private IDialogueWords       m_KeptWords;
         private IReadOnlyList<long?> m_Amounts;
+        private string               m_Name;
         private string               m_Markup;
         private DialogueText         m_Text;
         private bool                 m_IsListening;
         private bool                 m_ButtonsChanged;
 
-        /// <summary>Its text as written, commands and all, with no numbers for <c>{Amount}</c>.</summary>
+        /// <summary>Its text as written, commands and all, with no numbers for <c>{Amount}</c> and no one for <c>{Name}</c>.</summary>
         [UxmlAttribute, CreateProperty]
         public string markup
         {
             get => m_Markup;
-            set => Show(value, null);
+            set => Show(value, null, null);
         }
 
         public MarkupLabel()
@@ -55,7 +56,17 @@ namespace RPGFramework.Core.UI
         /// <param name="secondArgument">The second, which <c>{Amount 2}</c> shows.</param>
         public void ShowDescription(string description, long firstArgument, long secondArgument)
         {
-            Show(description, new long?[] { firstArgument, secondArgument });
+            Show(description, new long?[] { firstArgument, secondArgument }, null);
+        }
+
+        /// <summary>Shows what came of something: an item used, a spell cast.</summary>
+        /// <param name="notice">Its text as written.</param>
+        /// <param name="name">Whom it was used on, for <c>{Name}</c>; null for no one, or everyone.</param>
+        /// <param name="firstAmount">The number <c>{Amount}</c> shows.</param>
+        /// <param name="secondAmount">The number <c>{Amount 2}</c> shows.</param>
+        public void ShowNotice(string notice, string name, long firstAmount, long secondAmount)
+        {
+            Show(notice, new long?[] { firstAmount, secondAmount }, name);
         }
 
         /// <summary>Has it read its text from now on, the text it holds included.</summary>
@@ -72,13 +83,14 @@ namespace RPGFramework.Core.UI
                 StartListening();
             }
 
-            Show(m_Markup, m_Amounts);
+            Show(m_Markup, m_Amounts, m_Name);
         }
 
-        private void Show(string source, IReadOnlyList<long?> amounts)
+        private void Show(string source, IReadOnlyList<long?> amounts, string name)
         {
             m_Markup  = source ?? string.Empty;
             m_Amounts = amounts;
+            m_Name    = name;
 
             if (m_Words == null)
             {
@@ -98,7 +110,7 @@ namespace RPGFramework.Core.UI
 
         private DialogueText Parse()
         {
-            return DialogueMarkup.Parse(m_Markup, DialogueMarkupContext.InAMenu(m_Amounts, m_Styles, m_Buttons, ButtonIcons.On(panel), m_KeptWords), null);
+            return DialogueMarkup.Parse(m_Markup, DialogueMarkupContext.InAMenu(m_Amounts, m_Name, m_Styles, m_Buttons, ButtonIcons.On(panel), m_KeptWords), null);
         }
 
         // Its buttons may have changed while it was on no panel, and which icons there are is the panel's to say.

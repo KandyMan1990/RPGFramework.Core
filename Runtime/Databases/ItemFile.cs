@@ -12,7 +12,7 @@ namespace RPGFramework.Core.Databases
     internal static class ItemFile
     {
 #if UNITY_EDITOR
-        internal const ushort VERSION = 1;
+        internal const ushort VERSION = 2;
 #endif
 
         internal const string FILE_NAME = "Items.bin";
@@ -46,16 +46,19 @@ namespace RPGFramework.Core.Databases
 
             for (int i = 0; i < items.Length; i++)
             {
-                ulong item           = reader.ReadUInt64();
-                ulong nameKey        = reader.ReadUInt64();
-                ulong descriptionKey = reader.ReadUInt64();
-                ulong kind           = reader.ReadUInt64();
-                uint  price          = reader.ReadUInt32();
-                uint  sellPrice      = reader.ReadUInt32();
-                ulong effect         = reader.ReadUInt64();
-                byte  flags          = reader.ReadByte();
-                long  firstArgument  = reader.ReadInt64();
-                long  secondArgument = reader.ReadInt64();
+                ulong item            = reader.ReadUInt64();
+                ulong nameKey         = reader.ReadUInt64();
+                ulong descriptionKey  = reader.ReadUInt64();
+                ulong usedTextKey     = reader.ReadUInt64();
+                ulong noEffectTextKey = reader.ReadUInt64();
+                ulong refusedTextKey  = reader.ReadUInt64();
+                ulong kind            = reader.ReadUInt64();
+                uint  price           = reader.ReadUInt32();
+                uint  sellPrice       = reader.ReadUInt32();
+                ulong effect          = reader.ReadUInt64();
+                byte  flags           = reader.ReadByte();
+                long  firstArgument   = reader.ReadInt64();
+                long  secondArgument  = reader.ReadInt64();
 
                 bool       usableInMenu   = (flags & DatabaseFile.USABLE_IN_MENU)   != 0;
                 bool       usableInBattle = (flags & DatabaseFile.USABLE_IN_BATTLE) != 0;
@@ -63,7 +66,24 @@ namespace RPGFramework.Core.Databases
                 ItemTarget target         = (ItemTarget)(flags >> DatabaseFile.TARGET_SHIFT);
                 int        kindOrder      = kinds.IndexOf(kind);
 
-                items[i] = new ItemDefinition(item, nameKey, descriptionKey, kind, price, sellPrice, usableInMenu, usableInBattle, effect, target, findsTarget, firstArgument, secondArgument, i, kindOrder);
+                items[i] = new ItemDefinition(item,
+                                              nameKey,
+                                              descriptionKey,
+                                              usedTextKey,
+                                              noEffectTextKey,
+                                              refusedTextKey,
+                                              kind,
+                                              price,
+                                              sellPrice,
+                                              usableInMenu,
+                                              usableInBattle,
+                                              effect,
+                                              target,
+                                              findsTarget,
+                                              firstArgument,
+                                              secondArgument,
+                                              i,
+                                              kindOrder);
             }
 
             DatabaseFile.ReadIconImages(reader, kinds);

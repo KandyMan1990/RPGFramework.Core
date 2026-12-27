@@ -46,6 +46,22 @@
     -unity-text-align: middle-center;
 }
 
+/* A line that waits for no one, framed as a dialogue window, at the top of the screen, in the middle. */
+.rpg-notice-line {
+    left: 50%;
+    top: 40px;
+    max-width: 80%;
+    translate: -50% 0;
+    padding: 8px 32px;
+    background-color: rgb(68, 68, 68);
+}
+
+.rpg-notice-line-text {
+    font-size: 40px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
 .dialogue-window {
     background-color: rgb(68, 68, 68);
 }
