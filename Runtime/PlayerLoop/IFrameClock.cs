@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace RPGFramework.Core.PlayerLoop
 {
     /// <summary>How long the last frame took, for what counts time as it passes.</summary>
@@ -11,6 +9,6 @@ namespace RPGFramework.Core.PlayerLoop
 
     internal sealed class UnityFrameClock : IFrameClock
     {
-        float IFrameClock.UnscaledDeltaTime => Time.unscaledDeltaTime;
+        float IFrameClock.UnscaledDeltaTime => FrameTime.Unscaled;
     }
 }

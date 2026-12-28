@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using RPGFramework.Core.Dialogue.UI;
 using RPGFramework.Core.Input;
+using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.UI;
 using Unity.Mathematics;
@@ -122,7 +123,7 @@ namespace RPGFramework.Core.Dialogue
                 m_UIInstance.style.width  = width;
                 m_UIInstance.style.height = height;
 
-                progress += Time.unscaledDeltaTime / seconds;
+                progress += FrameTime.Unscaled / seconds;
 
                 await Awaitable.NextFrameAsync();
             }
@@ -156,7 +157,7 @@ namespace RPGFramework.Core.Dialogue
                 m_UIInstance.style.width  = x;
                 m_UIInstance.style.height = y;
 
-                progress += Time.unscaledDeltaTime / seconds;
+                progress += FrameTime.Unscaled / seconds;
 
                 await Awaitable.NextFrameAsync();
             }
@@ -546,9 +547,9 @@ namespace RPGFramework.Core.Dialogue
             return styleClass;
         }
 
-        private void Tick(TimerState timerState)
+        private void Tick()
         {
-            float deltaTime = timerState.deltaTime / 1000f;
+            float deltaTime = FrameTime.Unscaled;
 
             if (m_ButtonsChanged)
             {

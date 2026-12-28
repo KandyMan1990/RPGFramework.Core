@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using RPGFramework.Core.PlayerLoop;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -126,7 +127,7 @@ namespace RPGFramework.Core.Transitions
 
             while (elapsed < duration)
             {
-                elapsed = math.min(elapsed + Time.unscaledDeltaTime, duration);
+                elapsed = math.min(elapsed + FrameTime.Unscaled, duration);
 
                 SetCovered(math.lerp(from, to, transition.Evaluate(elapsed / duration)));
 

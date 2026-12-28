@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Dialogue.UI;
 using RPGFramework.Core.Input;
+using RPGFramework.Core.PlayerLoop;
 using Unity.Properties;
 using UnityEngine.UIElements;
 
@@ -145,14 +146,14 @@ namespace RPGFramework.Core.UI
             m_Ticker.Resume();
         }
 
-        private void Tick(TimerState timerState)
+        private void Tick()
         {
             if (m_ButtonsChanged)
             {
                 ReadAgain();
             }
 
-            m_View.Tick(timerState.deltaTime / 1000f, 0f);
+            m_View.Tick(FrameTime.Unscaled, 0f);
             TickWhileItBlinks();
         }
 

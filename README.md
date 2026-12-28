@@ -1079,6 +1079,9 @@ your own in your global installer, and Core uses yours.
   field shows one for a script's `SHOW_NOTICE`; a module of yours adds its own, made with `IMarkupService` and `INoticeStore`,
   which Core binds, `Show`s it a text, a name and a number, and `Tick`s it on real time. One is up at a time, for your map's
   `NoticeSeconds`, the next following it; restyle the frame through `rpg-notice-line` and the words through `rpg-notice-line-text`.
+- **`FrameTime.Unscaled`** is the seconds since the last frame for whatever of yours counts real time, those `Tick`s included:
+  Unity's `Time.unscaledDeltaTime`, but following `Time.captureDeltaTime` in the editor where that is set, which Unity's own
+  does not. So a game recorded or tested there at a fixed frame length keeps its fades, typing and clocks in step.
 - **`SelectionScope`** is for UI Toolkit screens you build yourself, such as a battle's commands. Over a root element,
   **any elements you link in it take the cursor** — UI Toolkit's own `Label`s, `Button`s, or a `VisualElement` holding
   a portrait and two labels — with nothing of the framework's to place in your layout. Link them with `LinkColumn` and
