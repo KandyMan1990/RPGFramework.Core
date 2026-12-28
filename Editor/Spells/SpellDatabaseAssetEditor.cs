@@ -22,7 +22,7 @@ namespace RPGFramework.Core.Editor
             root.Add(new Button(AddCoreEffects)
             {
                 text    = "Add Core's Effects",
-                tooltip = "Declare Heal and Revive, which Core has code for, and correct what each reads where it differs; their sounds are kept"
+                tooltip = "Declare Heal, Revive and Cure, which Core has code for, and correct what each reads where it differs; their sounds are kept"
             });
             root.Add(new ExportPanel(serializedObject, new SpellFileExport(), EXPORTED, STALE, $"Write the spells and their effects to {SpellExport.FILE_PATH}, which play mode and a build read", new ScriptCompilation()));
 

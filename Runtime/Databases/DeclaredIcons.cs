@@ -5,9 +5,9 @@ using Object = UnityEngine.Object;
 namespace RPGFramework.Core.Databases
 {
     /// <summary>
-    /// The icons a file holds, in its order, each by the hash of the name it belongs to — an item or equipment file's
-    /// kinds, a codex file's entries — or by its place, as a codex's paragraphs have theirs; and each a PNG made into a
-    /// sprite the first time it is asked for.
+    /// The icons a file holds, in its order, each by the hash of the name it belongs to — a status file's statuses, an item
+    /// or equipment file's kinds, a codex file's entries — or by its place, as a codex's paragraphs have theirs; and each a
+    /// PNG made into a sprite the first time it is asked for.
     /// </summary>
     internal sealed class DeclaredIcons
     {

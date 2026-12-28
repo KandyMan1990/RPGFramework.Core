@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// A kind's icon for the item or equipment file: its pixels, and where they came from, so a build can tell a changed
+    /// An icon for a database's file, a kind's or a status's: its pixels, and where they came from, so a build can tell a changed
     /// icon without encoding it again.
     /// </summary>
     internal interface IIconEncoder

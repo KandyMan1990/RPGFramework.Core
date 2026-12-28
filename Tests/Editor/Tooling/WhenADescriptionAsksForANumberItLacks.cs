@@ -2,6 +2,7 @@ using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Tests.Databases;
+using RPGFramework.Core.Tests.Statuses;
 using UnityEngine;
 
 namespace RPGFramework.Core.Tests.Tooling
@@ -41,7 +42,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenNumbersTheEffectIsGivenAreNoProblem()
         {
-            Assert.That(ItemExport.Problems(m_Asset, m_Texts.Texts), Is.Empty);
+            Assert.That(ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts), Is.Empty);
         }
 
         [Test]
@@ -49,7 +50,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_Texts.Add(ItemAuthoring.TENT_DESCRIPTION, "Restores {Amount} HP.", "Tout le monde.");
 
-            string[] problems = ItemExport.Problems(m_Asset, m_Texts.Texts);
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts);
 
             Assert.That(problems, Has.Length.EqualTo(1));
             Assert.That(problems[0], Does.StartWith("Tent's description key 'Camp/TentHelp', in en-GB: {Amount} has no number here"));
@@ -60,7 +61,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_Texts.Add("Items/KeyHelp", "Opens {Amount} doors.", string.Empty);
 
-            Assert.That(ItemExport.Problems(m_Asset, m_Texts.Texts), Has.Length.EqualTo(1));
+            Assert.That(ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts), Has.Length.EqualTo(1));
         }
 
         [Test]
@@ -68,7 +69,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_Texts.Add(ItemAuthoring.POTION_DESCRIPTION, "Restores{Wait 1} HP.");
 
-            Assert.That(ItemExport.Problems(m_Asset, m_Texts.Texts), Has.Length.EqualTo(2));
+            Assert.That(ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts), Has.Length.EqualTo(2));
         }
 
         [Test]
@@ -76,7 +77,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_Texts.Add(ItemAuthoring.POTION_NAME, "{Colour red}Potion{/Colour}", "Potion");
 
-            string[] problems = ItemExport.Problems(m_Asset, m_Texts.Texts);
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts);
 
             Assert.That(problems, Is.EqualTo(new[] { "Potion's name key 'Items/Potion', in en-GB: it holds a command, but is shown as written, braces and all" }));
         }
@@ -86,7 +87,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_Texts.Add("Items/KeyHelp", "As good as a {Text Items/Potion}: {Text Items/PotionHelp}", string.Empty);
 
-            string[] problems = ItemExport.Problems(m_Asset, m_Texts.Texts);
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts);
 
             Assert.That(problems, Has.Length.EqualTo(1));
             Assert.That(problems[0], Does.Contain("it names [Items/PotionHelp], whose own words hold a command"));
@@ -97,7 +98,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             m_Texts.Add("Items/KeyHelp", "A {Text Items/Poison}.", string.Empty);
 
-            string[] problems = ItemExport.Problems(m_Asset, m_Texts.Texts);
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts);
 
             Assert.That(problems, Has.Length.EqualTo(1));
             Assert.That(problems[0], Does.Contain("it names [Items/Poison], which no sheet holds"));

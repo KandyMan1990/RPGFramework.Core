@@ -86,6 +86,35 @@ namespace RPGFramework.Core.Editor
         private ScriptableObject Master(string path) => (ScriptableObject)m_Assets.Load(path, m_Files.MasterType);
     }
 
+    internal sealed class StatusFileExport : IGameDataExport
+    {
+        private readonly IDatabaseFileExport m_File;
+
+        // A project with no Status Database still writes a file, of no statuses, as every game reads it as it starts.
+        public StatusFileExport()
+        {
+            m_File = new DatabaseFileExport<StatusDatabaseAsset>(StatusExport.TITLE, StatusExport.FILE_PATH, StatusExport.ProjectProblems, StatusExport.IsExported, StatusExport.Export,
+                                                                 StatusExport.IsEmptyExported, StatusExport.ExportEmpty);
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.STATUSES;
+
+        int IGameDataExport.Order => GameDataExportOrder.STATUSES;
+
+        string[] IGameDataExport.Problems => m_File.Problems;
+
+        bool IGameDataExport.IsExported => m_File.IsExported;
+
+        bool IGameDataExport.Export(bool rebuild)
+        {
+            m_File.Export();
+
+            return false;
+        }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
+    }
+
     internal sealed class ItemFileExport : IGameDataExport
     {
         private readonly IDatabaseFileExport m_File;
@@ -198,9 +227,11 @@ namespace RPGFramework.Core.Editor
     {
         private readonly IDatabaseFileExport m_File;
 
+        // A project with no Codex Database still writes a codex, an empty one, as every battle reads it.
         public CodexFileExport()
         {
-            m_File = new DatabaseFileExport<CodexDatabaseAsset>(CodexExport.TITLE, CodexExport.FILE_PATH, CodexExport.ProjectProblems, CodexExport.IsExported, CodexExport.Export);
+            m_File = new DatabaseFileExport<CodexDatabaseAsset>(CodexExport.TITLE, CodexExport.FILE_PATH, CodexExport.ProjectProblems, CodexExport.IsExported, CodexExport.Export,
+                                                                CodexExport.IsEmptyExported, CodexExport.ExportEmpty);
         }
 
         string IGameDataExport.Tab => GameDataTabs.CODEX;
@@ -209,36 +240,16 @@ namespace RPGFramework.Core.Editor
 
         string[] IGameDataExport.Problems => m_File.Problems;
 
-        // A project with no Codex Database still writes a codex, an empty one, as every battle reads it.
-        bool IGameDataExport.IsExported => HasDatabase ? m_File.IsExported : CodexExport.IsEmptyExported();
+        bool IGameDataExport.IsExported => m_File.IsExported;
 
         bool IGameDataExport.Export(bool rebuild)
         {
-            if (HasDatabase)
-            {
-                m_File.Export();
-            }
-            else
-            {
-                CodexExport.ExportEmpty();
-            }
+            m_File.Export();
 
             return false;
         }
 
-        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild)
-        {
-            if (HasDatabase)
-            {
-                return m_File.BuildForPlayer();
-            }
-
-            CodexExport.ExportEmpty();
-
-            return Array.Empty<string>();
-        }
-
-        private static bool HasDatabase => CodexExport.ProjectDatabasePaths().Length > 0;
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
     }
 
     internal sealed class MusicBundlesExport : IGameDataExport

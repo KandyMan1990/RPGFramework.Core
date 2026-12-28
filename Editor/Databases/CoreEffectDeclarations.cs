@@ -8,8 +8,8 @@ namespace RPGFramework.Core.Editor
     /// <summary>
     /// What Core's own effects read from an item's or a spell's two arguments, which a database must declare them with:
     /// its inspector's Add Core's Effects declares them, or corrects them, keeping their sounds, and an export refuses any
-    /// other declaration, as Core's code reads them so whatever the database says. An item database has all three; a
-    /// spell database the heal and the revive, a camp being an item's alone.
+    /// other declaration, as Core's code reads them so whatever the database says. An item database has all four; a
+    /// spell database the heal, the revive and the cure, a camp being an item's alone.
     /// </summary>
     [NoAutoStaticsCleanup]
     internal static class CoreEffectDeclarations
@@ -19,13 +19,15 @@ namespace RPGFramework.Core.Editor
         internal const string SHARE    = "Share";
         internal const string OF       = "Of";
         internal const string ANYWHERE = "Anywhere";
+        internal const string STATUS   = "Status";
 
         private static readonly CoreEffectDeclaration m_Heal   = new CoreEffectDeclaration(CoreItemEffects.HEAL, AMOUNT, EffectArgumentKind.Number, PERCENT, EffectArgumentKind.Number);
         private static readonly CoreEffectDeclaration m_Revive = new CoreEffectDeclaration(CoreItemEffects.REVIVE, SHARE, EffectArgumentKind.Number, OF, EffectArgumentKind.Number);
         private static readonly CoreEffectDeclaration m_Camp   = new CoreEffectDeclaration(CoreItemEffects.CAMP, ANYWHERE, EffectArgumentKind.Toggle, string.Empty, EffectArgumentKind.None);
+        private static readonly CoreEffectDeclaration m_Cure   = new CoreEffectDeclaration(CoreItemEffects.CURE, STATUS, EffectArgumentKind.Status, string.Empty, EffectArgumentKind.None);
 
-        private static readonly CoreEffectDeclaration[] m_Items  = { m_Heal, m_Revive, m_Camp };
-        private static readonly CoreEffectDeclaration[] m_Spells = { m_Heal, m_Revive };
+        private static readonly CoreEffectDeclaration[] m_Items  = { m_Heal, m_Revive, m_Camp, m_Cure };
+        private static readonly CoreEffectDeclaration[] m_Spells = { m_Heal, m_Revive, m_Cure };
 
         /// <summary>The effects Core has code for when an item names them.</summary>
         internal static IReadOnlyList<CoreEffectDeclaration> Items => m_Items;
@@ -147,6 +149,8 @@ namespace RPGFramework.Core.Editor
                     return $"{label}, a name";
                 case EffectArgumentKind.Toggle:
                     return $"{label}, a yes or no";
+                case EffectArgumentKind.Status:
+                    return $"{label}, a status";
                 default:
                     return "nothing";
             }

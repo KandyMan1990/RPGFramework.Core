@@ -24,11 +24,11 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the project's database being exported; empty when nothing does.</summary>
         internal static string[] ProjectProblems(ItemDatabaseAsset database)
         {
-            return Problems(database, new MenuTextValidator());
+            return Problems(database, new StatusNames(), new MenuTextValidator());
         }
 
-        /// <summary>What stops the database being exported, its keys checked against these sheets; empty when nothing does.</summary>
-        internal static string[] Problems(ItemDatabaseAsset database, ISheetTexts texts)
+        /// <summary>What stops the database being exported, its cures checked against these statuses and its keys against these sheets; empty when nothing does.</summary>
+        internal static string[] Problems(ItemDatabaseAsset database, IStatusNames statuses, ISheetTexts texts)
         {
             List<string> problems = new List<string>();
 
@@ -60,7 +60,7 @@ namespace RPGFramework.Core.Editor
 
                 DatabaseExport.AddKeyProblems(problems, item, effects, texts);
 
-                if (DatabaseExport.AddEffectProblems(problems, item, effects) != null)
+                if (DatabaseExport.AddEffectProblems(problems, item, effects, statuses) != null)
                 {
                     CoreEffectDeclarations.AddArgumentProblems(problems, item);
                 }

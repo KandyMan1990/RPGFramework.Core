@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Items;
+using RPGFramework.Core.Statuses;
 using RPGFramework.Core.Store;
 #if UNITY_EDITOR
 using UnityEngine;
@@ -11,15 +12,16 @@ namespace RPGFramework.Core.Spells
     /// <summary>
     /// The rules of casting a spell, whatever casts it: whether the menu can cast it now, whether it would change a member,
     /// and casting it, which the caster pays for once when it changed anything. What it changes is its effect's: Core's
-    /// own <c>Heal</c> and <c>Revive</c>, over the <see cref="IHitPointStore" />, or the game's code in its
-    /// <see cref="ISpellEffectDatabase" />; what the caster can cast, and paying, is the game's
+    /// own <c>Heal</c>, <c>Revive</c> and <c>Cure</c>, over the <see cref="IHitPointStore" /> and the
+    /// <see cref="IStatusStore" />, or the game's code in its <see cref="ISpellEffectDatabase" />; what the caster can cast, and paying, is the game's
     /// <see cref="ISpellProvider" />'s. Core binds it.
     /// </summary>
     public interface ISpellCastService
     {
         /// <summary>
         /// Whether the member in this roster record can cast the spell in this place of their list from the menu now: it
-        /// can be cast in the menu, the game has its effect, the effect allows it, and the provider does.
+        /// can be cast in the menu, the game has its effect, the effect allows it, no status they have stops them casting,
+        /// and the provider allows it.
         /// </summary>
         bool CanCastInMenu(SpellDefinition spell, int caster, int place);
 
@@ -40,19 +42,22 @@ namespace RPGFramework.Core.Spells
         private readonly ISpellEffectDatabase                     m_EffectDatabase;
         private readonly IReadOnlyDictionary<ulong, ISpellEffect> m_CoreEffects;
         private readonly ISpellProvider                           m_Provider;
+        private readonly StatusRules                              m_Rules;
 
 #if UNITY_EDITOR
         // Authoring only: each effect a spell names that the game has no code for, logged the first time it is asked.
         private readonly HashSet<ulong> m_Unbound;
 #endif
 
-        internal SpellCastService(ISpellEffectDatabase effectDatabase, ISpellProvider provider, IHitPointStore hitPoints)
+        internal SpellCastService(ISpellEffectDatabase effectDatabase, ISpellProvider provider, IHitPointStore hitPoints, IStatusDatabase statusDatabase, IStatusStore statuses)
         {
-            CoreSpellEffects coreEffects = new CoreSpellEffects(hitPoints);
+            StatusRules      rules       = new StatusRules(statusDatabase, statuses);
+            CoreSpellEffects coreEffects = new CoreSpellEffects(hitPoints, statuses, rules);
 
             m_EffectDatabase = effectDatabase;
             m_CoreEffects    = coreEffects.Effects;
             m_Provider       = provider;
+            m_Rules          = rules;
 #if UNITY_EDITOR
             m_Unbound = new HashSet<ulong>();
             WarnOfCoresNames();
@@ -61,7 +66,11 @@ namespace RPGFramework.Core.Spells
 
         bool ISpellCastService.CanCastInMenu(SpellDefinition spell, int caster, int place)
         {
-            return spell.UsableInMenu && TryGetEffect(spell, out ISpellEffect effect) && effect.CanCast(spell) && m_Provider.CanCast(caster, place);
+            return spell.UsableInMenu                                 &&
+                   TryGetEffect(spell, out ISpellEffect effect)       &&
+                   effect.CanCast(spell)                              &&
+                   !m_Rules.StopsCasting(caster)                      &&
+                   m_Provider.CanCast(caster, place);
         }
 
         bool ISpellCastService.Changes(SpellDefinition spell, int caster, int record)

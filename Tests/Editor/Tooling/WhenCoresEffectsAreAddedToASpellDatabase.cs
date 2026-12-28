@@ -2,6 +2,7 @@ using NUnit.Framework;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Items;
 using RPGFramework.Core.Tests.Databases;
+using RPGFramework.Core.Tests.Statuses;
 using UnityEditor;
 using UnityEngine;
 
@@ -33,7 +34,7 @@ namespace RPGFramework.Core.Tests.Tooling
         }
 
         [Test]
-        public void ThenTheHealAndTheReviveAreDeclaredButNotTheCamp()
+        public void ThenEachIsDeclaredButTheCamp()
         {
             string[] names = new string[m_Asset.Effects.Count];
 
@@ -42,7 +43,7 @@ namespace RPGFramework.Core.Tests.Tooling
                 names[i] = m_Asset.Effects[i].Name;
             }
 
-            Assert.That(names, Is.EqualTo(new[] { WARP, CoreItemEffects.HEAL, CoreItemEffects.REVIVE }));
+            Assert.That(names, Is.EqualTo(new[] { WARP, CoreItemEffects.HEAL, CoreItemEffects.REVIVE, CoreItemEffects.CURE }));
         }
 
         [Test]
@@ -57,7 +58,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheDatabaseHasNoProblems()
         {
-            Assert.That(SpellExport.Problems(m_Asset, new EveryKey()), Is.Empty);
+            Assert.That(SpellExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey()), Is.Empty);
         }
     }
 }

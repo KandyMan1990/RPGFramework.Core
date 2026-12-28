@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// One of an entry's arguments, drawn as its effect declares it: a number, a name, or a yes or no, labelled with what
+    /// One of an entry's arguments, drawn as its effect declares it: a number, a name, a yes or no, or a status, labelled with what
     /// the effect calls it; hidden where the entry has no effect or its effect reads nothing there. Drawn again as the
     /// entry's effect, or the database's effects, change.
     /// </summary>
@@ -31,6 +31,9 @@ namespace RPGFramework.Core.Editor
 
         private sealed class ArgumentView
         {
+            private const string EVERY_STATUS   = "Every status";
+            private const string STATUS_TOOLTIP = "One of the project's statuses, or every one of them, which the effect reads";
+
             private readonly SerializedProperty m_Argument;
             private readonly SerializedProperty m_Effects;
             private readonly SerializedProperty m_Effect;
@@ -98,6 +101,12 @@ namespace RPGFramework.Core.Editor
                 else if (kind == EffectArgumentKind.Toggle)
                 {
                     m_Root.Add(YesOrNo(label, m_Argument.FindPropertyRelative(EffectArgument.NUMBER)));
+                }
+                else if (kind == EffectArgumentKind.Status)
+                {
+                    IStatusNames statuses = new StatusNames();
+
+                    m_Root.Add(NameDropdown.Create(m_Argument.FindPropertyRelative(EffectArgument.NAME), label, STATUS_TOOLTIP, EVERY_STATUS, statuses.Names));
                 }
             }
 

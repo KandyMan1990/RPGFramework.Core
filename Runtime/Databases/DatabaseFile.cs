@@ -4,11 +4,11 @@ using UnityEngine;
 namespace RPGFramework.Core.Databases
 {
     /// <summary>
-    /// What the item, spell, equipment, shop and codex files share: after the version and the description's length, the
-    /// sheets their keys are in; the icons the item and equipment files' kinds, and the codex file's entries and
-    /// paragraphs, show, their pixels after everything else; the variables a shop's ware or a codex's paragraph is shown
-    /// for; the effects the item and spell files declare with their sounds, and each entry's flags — where it can be used,
-    /// whether choosing whom finds a member it would change, and whom it is used on.
+    /// What the status, item, spell, equipment, shop and codex files share: after the version and the description's length,
+    /// the sheets their keys are in; the icons the status file's statuses, the item and equipment files' kinds, and the
+    /// codex file's entries and paragraphs, show, their pixels after everything else; the variables a shop's ware or a
+    /// codex's paragraph is shown for; the effects the item and spell files declare with their sounds, and each entry's
+    /// flags — where it can be used, whether choosing whom finds a member it would change, and whom it is used on.
     /// </summary>
     internal static class DatabaseFile
     {

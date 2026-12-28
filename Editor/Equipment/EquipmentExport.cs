@@ -4,7 +4,6 @@ using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor.Dialogue;
 using RPGFramework.Core.Memory;
 using RPGFramework.Hashing;
-using UnityEditor;
 
 namespace RPGFramework.Core.Editor
 {
@@ -18,7 +17,7 @@ namespace RPGFramework.Core.Editor
         internal const string TITLE     = "Equipment Database";
 
         /// <summary>What stands for the slot count of a project whose variable map declares no <c>Roster.Equipment</c>.</summary>
-        internal const int NO_ROSTER_SLOTS = -1;
+        internal const int NO_ROSTER_SLOTS = DatabaseExport.NO_ROSTER_FIELD;
 
         /// <summary>The paths of the project's equipment databases, of which there should be one or none.</summary>
         internal static string[] ProjectDatabasePaths()
@@ -29,7 +28,7 @@ namespace RPGFramework.Core.Editor
         /// <summary>What stops the database being exported in this project, checked against its characters and its variable map.</summary>
         internal static string[] ProjectProblems(EquipmentDatabaseAsset database)
         {
-            return Problems(database, new CharacterNames(), RosterSlotsInProject(), new MenuTextValidator());
+            return Problems(database, new CharacterNames(), DatabaseExport.RosterFieldCount(CoreVariables.ROSTER_EQUIPMENT), new MenuTextValidator());
         }
 
         /// <summary>
@@ -91,27 +90,6 @@ namespace RPGFramework.Core.Editor
             }
 
             return problems.ToArray();
-        }
-
-        /// <summary>
-        /// How many slots each roster record wears in the project's variable map, <see cref="NO_ROSTER_SLOTS" /> when no map
-        /// declares <c>Roster.Equipment</c>; the first map's, as a project holds one.
-        /// </summary>
-        internal static int RosterSlotsInProject()
-        {
-            string[] guids = AssetDatabase.FindAssets("t:" + nameof(VariableMapAsset));
-
-            for (int i = 0; i < guids.Length; i++)
-            {
-                IVariableMap map = AssetDatabase.LoadAssetAtPath<VariableMapAsset>(AssetDatabase.GUIDToAssetPath(guids[i]));
-
-                if (map != null && map.TryGetVariable(CoreVariables.ROSTER, out VariableDefinition roster) && roster.TryGetField(CoreVariables.ROSTER_EQUIPMENT, out VariableRecordField equipment, out int _))
-                {
-                    return equipment.Count;
-                }
-            }
-
-            return NO_ROSTER_SLOTS;
         }
 
         /// <summary>

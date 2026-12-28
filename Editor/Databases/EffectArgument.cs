@@ -5,7 +5,7 @@ namespace RPGFramework.Core.Editor
 {
     /// <summary>
     /// One of an item's or a spell's two arguments as an author writes it: a number, or a name, whichever its effect
-    /// declares the argument to hold; the export writes that one and ignores the other. A yes or no is kept in the number.
+    /// declares the argument to hold; the export writes that one and ignores the other. A yes or no is kept in the number, a status in the name.
     /// </summary>
     [Serializable]
     internal sealed class EffectArgument

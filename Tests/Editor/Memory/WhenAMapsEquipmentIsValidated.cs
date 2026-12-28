@@ -5,9 +5,12 @@ using RPGFramework.Core.SharedTypes;
 
 namespace RPGFramework.Core.Tests.Memory
 {
-    /// <summary>Core's own declaration of the roster checked against a roster whose equipment is the game's to size.</summary>
+    /// <summary>Core's own declaration of the roster checked against a roster whose equipment and statuses are the game's to size.</summary>
     internal sealed class WhenAMapsEquipmentIsValidated
     {
+        // Not Core's own count, which is the game's to change too.
+        private const int STATUS_SLOTS = 4;
+
         private RequiredVariable[] m_Required;
 
         [SetUp]
@@ -64,7 +67,8 @@ namespace RPGFramework.Core.Tests.Memory
                 new VariableRecordField(CoreVariables.ROSTER_LOCKED, VariableWidth.Bool, 1, 0),
                 new VariableRecordField(CoreVariables.ROSTER_HP, VariableWidth.UInt, 1, 0),
                 new VariableRecordField(CoreVariables.ROSTER_MAX_HP, VariableWidth.UInt, maxHpCount, 0),
-                new VariableRecordField(CoreVariables.ROSTER_EQUIPMENT, equipmentWidth, equipmentCount, 0)
+                new VariableRecordField(CoreVariables.ROSTER_EQUIPMENT, equipmentWidth, equipmentCount, 0),
+                new VariableRecordField(CoreVariables.ROSTER_STATUSES, VariableWidth.ULong, STATUS_SLOTS, 0)
             };
 
             return new TestVariableMap().AddRecord(CoreVariables.ROSTER, MemoryBank.Persistent, 0, 8, fields);

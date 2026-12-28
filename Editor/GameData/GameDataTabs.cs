@@ -115,5 +115,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>The order of the Tutorials tab's first section.</summary>
         public const int TUTORIALS_ORDER = 1800;
+
+        /// <summary>The statuses a member can have: poisoned, silenced.</summary>
+        public const string STATUSES = "Statuses";
+
+        /// <summary>The order of the Statuses tab's first section.</summary>
+        public const int STATUSES_ORDER = 1900;
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Statuses;
 using RPGFramework.Core.Store;
 #if UNITY_EDITOR
 using UnityEngine;
@@ -10,8 +11,8 @@ namespace RPGFramework.Core.Items
     /// <summary>
     /// The rules of using an item, whatever uses it: whether the menu can use it now, whether it would change a member,
     /// and using it, which takes one away when it changed anything. What it changes is its effect's: Core's own
-    /// <c>Heal</c>, <c>Revive</c> and <c>Camp</c>, over the <see cref="IHitPointStore" />, or the game's code in its
-    /// <see cref="IItemEffectDatabase" />. Core binds it.
+    /// <c>Heal</c>, <c>Revive</c>, <c>Camp</c> and <c>Cure</c>, over the <see cref="IHitPointStore" /> and the
+    /// <see cref="IStatusStore" />, or the game's code in its <see cref="IItemEffectDatabase" />. Core binds it.
     /// </summary>
     public interface IItemUseService
     {
@@ -41,9 +42,15 @@ namespace RPGFramework.Core.Items
         private readonly HashSet<ulong> m_Unbound;
 #endif
 
-        internal ItemUseService(IItemEffectDatabase effectDatabase, IInventoryStore inventoryStore, IHitPointStore hitPoints, ISaveEnabledStore saveEnabled)
+        internal ItemUseService(IItemEffectDatabase effectDatabase,
+                                IInventoryStore     inventoryStore,
+                                IHitPointStore      hitPoints,
+                                IStatusDatabase     statusDatabase,
+                                IStatusStore        statuses,
+                                ISaveEnabledStore   saveEnabled)
         {
-            CoreItemEffects coreEffects = new CoreItemEffects(hitPoints, saveEnabled);
+            StatusRules     rules       = new StatusRules(statusDatabase, statuses);
+            CoreItemEffects coreEffects = new CoreItemEffects(hitPoints, statuses, rules, saveEnabled);
 
             m_EffectDatabase = effectDatabase;
             m_CoreEffects    = coreEffects.Effects;

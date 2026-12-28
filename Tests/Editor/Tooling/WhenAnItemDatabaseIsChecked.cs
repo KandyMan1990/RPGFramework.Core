@@ -3,6 +3,7 @@ using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Items;
 using RPGFramework.Core.Tests.Databases;
+using RPGFramework.Core.Tests.Statuses;
 using UnityEngine;
 
 namespace RPGFramework.Core.Tests.Tooling
@@ -27,7 +28,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheUsualDatabaseHasNoProblems()
         {
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.Empty);
         }
@@ -37,7 +38,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 1, ItemEntry.NAME, string.Empty);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Item 1 has no name" }));
         }
@@ -47,7 +48,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 2, ItemEntry.NAME, ItemAuthoring.POTION);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Items 0 and 2 are both named Potion" }));
         }
@@ -57,7 +58,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 1, ItemEntry.KIND, string.Empty);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Tent has no kind" }));
         }
@@ -67,7 +68,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 1, ItemEntry.KIND, "Camp");
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Tent is of kind 'Camp', which the database does not declare" }));
         }
@@ -77,7 +78,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 0, ItemEntry.DESCRIPTION_KEY, "PotionHelp");
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Potion's description key 'PotionHelp' is not written Sheet/Key" }));
         }
@@ -87,7 +88,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, 0, ItemEntry.DESCRIPTION_KEY, "Items/Missing");
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKeyBut("Items/Missing"));
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKeyBut("Items/Missing"));
 
             Assert.That(problems, Is.EqualTo(new[] { "Potion's description key 'Items/Missing' is in no sheet: add it to the spreadsheet, then pull and generate the text" }));
         }
@@ -97,7 +98,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.AddKind(m_Asset, ItemAuthoring.RECOVERY, null);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Kinds 0 and 2 are both named Recovery" }));
         }
@@ -107,7 +108,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.AddEffect(m_Asset, string.Empty, 0, string.Empty, EffectArgumentKind.None, string.Empty, EffectArgumentKind.None);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Effect 2 has no name" }));
         }
@@ -117,7 +118,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.AddEffect(m_Asset, ItemAuthoring.HEAL, 0, ItemAuthoring.AMOUNT, EffectArgumentKind.Number, ItemAuthoring.PERCENT, EffectArgumentKind.Number);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Effects 0 and 2 are both named Heal" }));
         }
@@ -127,7 +128,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.AddEffect(m_Asset, CoreItemEffects.REVIVE, 0, "Amount", EffectArgumentKind.Number, string.Empty, EffectArgumentKind.None);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Revive is Core's effect, which reads Share, a number, and Of, a number: Add Core's Effects declares it so" }));
         }
@@ -137,7 +138,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemNumber(m_Asset, 0, ItemEntry.FIRST_ARGUMENT, 0);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Potion heals nothing: give it an Amount, a Percent or both" }));
         }
@@ -147,7 +148,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemNumber(m_Asset, 0, ItemEntry.SECOND_ARGUMENT, -10);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Potion's Amount and Percent cannot be below 0" }));
         }
@@ -157,7 +158,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             AddRevive(1, 0);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Key's Of must be above 0: 8 for a Share of 1 to revive with an eighth" }));
         }
@@ -167,7 +168,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             AddRevive(-1, 8);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Key's Share cannot be below 0" }));
         }
@@ -177,7 +178,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemEffect(m_Asset, 0, string.Empty, ItemTarget.One, false);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Potion can be used in the menu but has no effect" }));
         }
@@ -187,7 +188,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemEffect(m_Asset, 1, "Fly", ItemTarget.All, false);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Tent's effect 'Fly' is not one the database declares" }));
         }
@@ -198,7 +199,7 @@ namespace RPGFramework.Core.Tests.Tooling
             ItemAuthoring.AddEffect(m_Asset, "Battle", 0, "Encounter", EffectArgumentKind.Name, string.Empty, EffectArgumentKind.None);
             ItemAuthoring.SetItemEffect(m_Asset, 2, "Battle", ItemTarget.None, false);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Key's Encounter names nothing" }));
         }
@@ -208,7 +209,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemEffect(m_Asset, 1, ItemAuthoring.CAMP, ItemTarget.All, true);
 
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.EqualTo(new[] { "Tent starts on a member it would change, but is not used on one member" }));
         }

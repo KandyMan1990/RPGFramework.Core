@@ -33,13 +33,13 @@ namespace RPGFramework.Core.Tests.Items
         {
             LogAssert.Expect(LogType.Warning, new Regex("holds code for one of Core's effects"));
 
-            ItemUseService service = new ItemUseService(m_Effects, m_Inventory, m_HitPoints, new FakeSaveEnabledStore(true));
+            IItemUseService service = ItemUses.Service(m_Effects, m_Inventory, m_HitPoints, new FakeSaveEnabledStore(true));
         }
 
         [Test]
         public void ThenCoresCodeAnswers()
         {
-            IItemUseService service = new ItemUseService(m_Effects, m_Inventory, m_HitPoints, new FakeSaveEnabledStore(true));
+            IItemUseService service = ItemUses.Service(m_Effects, m_Inventory, m_HitPoints, new FakeSaveEnabledStore(true));
             ItemDefinition  heal    = ItemUses.CorePotion(CoreItemEffects.HEAL, ItemTarget.One, 50, 0);
 
             service.Use(heal, new[] { 0 });

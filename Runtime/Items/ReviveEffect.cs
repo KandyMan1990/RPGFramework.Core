@@ -7,16 +7,18 @@ namespace RPGFramework.Core.Items
 {
     /// <summary>
     /// Core's <c>Revive</c>, for an item or a spell: a knocked-out member rises with a share of their maximum HP, its first
-    /// argument out of its second — 1 of 8, 1 of 1 for all of it — and at least 1. A standing member is not changed, and
-    /// who casts it makes no difference.
+    /// argument out of its second — 1 of 8, 1 of 1 for all of it — and at least 1, rid of every status. A standing member
+    /// is not changed, and who casts it makes no difference.
     /// </summary>
     internal sealed class ReviveEffect : IItemEffect, ISpellEffect
     {
         private readonly IHitPointStore m_HitPoints;
+        private readonly IStatusStore   m_Statuses;
 
-        internal ReviveEffect(IHitPointStore hitPoints)
+        internal ReviveEffect(IHitPointStore hitPoints, IStatusStore statuses)
         {
             m_HitPoints = hitPoints;
+            m_Statuses  = statuses;
         }
 
         bool IItemEffect.CanUse(ItemDefinition item) => true;
@@ -40,6 +42,7 @@ namespace RPGFramework.Core.Items
             long hitPoints = math.clamp(revived, 1L, maximum);
 
             m_HitPoints.SetHitPoints(record, (int)hitPoints);
+            m_Statuses.ClearStatuses(record);
 
             return default;
         }

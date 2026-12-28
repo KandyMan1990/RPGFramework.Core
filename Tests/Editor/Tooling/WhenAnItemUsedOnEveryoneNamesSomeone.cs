@@ -2,6 +2,7 @@ using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Tests.Databases;
+using RPGFramework.Core.Tests.Statuses;
 using UnityEngine;
 
 namespace RPGFramework.Core.Tests.Tooling
@@ -89,7 +90,7 @@ namespace RPGFramework.Core.Tests.Tooling
 
             m_Texts.Add(SpellAuthoring.MEND_NAME, "Mend").Add(SpellAuthoring.MEND_DESCRIPTION, "Heals.");
 
-            string[] problems = SpellExport.Problems(spells, m_Texts.Texts);
+            string[] problems = SpellExport.Problems(spells, new FakeStatusNames(), m_Texts.Texts);
 
             Object.DestroyImmediate(spells);
 
@@ -100,7 +101,7 @@ namespace RPGFramework.Core.Tests.Tooling
         {
             ItemAuthoring.SetItemText(m_Asset, item, field, key);
 
-            return ItemExport.Problems(m_Asset, m_Texts.Texts);
+            return ItemExport.Problems(m_Asset, new FakeStatusNames(), m_Texts.Texts);
         }
     }
 }

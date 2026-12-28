@@ -4,6 +4,7 @@ using RPGFramework.Core.Databases;
 using RPGFramework.Core.Spells;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.Tests.Items;
+using RPGFramework.Core.Tests.Statuses;
 using RPGFramework.Hashing;
 
 namespace RPGFramework.Core.Tests.Spells
@@ -11,7 +12,7 @@ namespace RPGFramework.Core.Tests.Spells
     /// <summary>
     /// Spells cast through the cast service: Mend, a game's heal the effect database holds alone, cast by the member in
     /// <see cref="CASTER" /> from <see cref="PLACE" /> of their list; or a spell naming one of Core's effects, over the HP
-    /// a fixture gives.
+    /// and the statuses a fixture gives.
     /// </summary>
     internal static class SpellCasts
     {
@@ -25,18 +26,30 @@ namespace RPGFramework.Core.Tests.Spells
             return Service(new EffectDatabase(HEAL, heal), provider);
         }
 
-        /// <summary>The service over the game's effects, with no one's HP, as Core's effects are not asked.</summary>
+        /// <summary>The service over the game's effects, with no one's HP or statuses, as Core's effects are not asked.</summary>
         internal static ISpellCastService Service(ISpellEffectDatabase effects, ISpellProvider provider)
         {
             FakeHitPointStore hitPoints = new FakeHitPointStore(Array.Empty<int>(), Array.Empty<int>());
 
-            return new SpellCastService(effects, provider, hitPoints);
+            return Service(effects, provider, hitPoints);
         }
 
-        /// <summary>The service over Core's effects, the game holding none and every member able to cast.</summary>
+        /// <summary>The service over the game's effects and Core's, with everyone well.</summary>
+        internal static ISpellCastService Service(ISpellEffectDatabase effects, ISpellProvider provider, IHitPointStore hitPoints)
+        {
+            return Service(effects, provider, hitPoints, new StatusRoster().Store(FakeStatusDatabase.Usual()));
+        }
+
+        /// <summary>The service over Core's effects, the game holding none, every member well and able to cast.</summary>
         internal static ISpellCastService CoreService(IHitPointStore hitPoints)
         {
-            return new SpellCastService(new NullSpellEffectDatabase(), new FakeSpellProvider(true), hitPoints);
+            return CoreService(hitPoints, new StatusRoster().Store(FakeStatusDatabase.Usual()));
+        }
+
+        /// <summary>The service over Core's effects, the game holding none and every member able to cast, with the usual statuses.</summary>
+        internal static ISpellCastService CoreService(IHitPointStore hitPoints, IStatusStore statuses)
+        {
+            return Service(new NullSpellEffectDatabase(), new FakeSpellProvider(true), hitPoints, statuses);
         }
 
         /// <summary>Mend, healing with this target, castable in the menu or not.</summary>
@@ -51,6 +64,11 @@ namespace RPGFramework.Core.Tests.Spells
             ulong hash = Fnv1a64.Hash(effect);
 
             return new SpellDefinition(MEND, 0, 0, 0, 0, 0, 0, true, true, hash, target, false, first, second, 0);
+        }
+
+        private static ISpellCastService Service(ISpellEffectDatabase effects, ISpellProvider provider, IHitPointStore hitPoints, IStatusStore statuses)
+        {
+            return new SpellCastService(effects, provider, hitPoints, FakeStatusDatabase.Usual(), statuses);
         }
 
         internal sealed class EffectDatabase : ISpellEffectDatabase

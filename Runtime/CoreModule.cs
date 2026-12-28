@@ -14,6 +14,7 @@ using RPGFramework.Core.Settings;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Core.Shops;
 using RPGFramework.Core.Spells;
+using RPGFramework.Core.Statuses;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.StreamingAssets;
 using RPGFramework.Core.Transitions;
@@ -75,6 +76,7 @@ namespace RPGFramework.Core
             core.m_GlobalResolver.Resolve<IInputBindingsLoader>().Load();
             core.m_GlobalResolver.Resolve<IDisplayService>().Start(core.m_GlobalResolver.Resolve<ISettingsStore>().FrameRate);
 
+            await core.m_GlobalResolver.Resolve<IStatusDatabaseLoader>().LoadAsync();
             await globalInstaller.Bootstrap(core.m_GlobalResolver);
 
             core.m_ModuleDatabase = core.m_GlobalResolver.Resolve<IModuleDatabase>();
@@ -213,6 +215,7 @@ namespace RPGFramework.Core
         private static void InstallCoreBindings(ICoreModule core, IDIContainer container)
         {
             IStreamingAssetLoader streamingAssets = PlatformStreamingAssets();
+            StatusDatabase        statuses        = new StatusDatabase(streamingAssets, StatusFile.Location);
 
             container.BindSingletonFromInstance<ICoreModule>(core);
 
@@ -243,6 +246,7 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IPartyStore, PartyStore>();
             container.BindSingletonIfNotRegistered<IChosenNameStore, ChosenNameStore>();
             container.BindSingletonIfNotRegistered<IHitPointStore, HitPointStore>();
+            container.BindSingletonIfNotRegistered<IStatusStore, StatusStore>();
             container.BindSingletonIfNotRegistered<IInventoryStore, InventoryStore>();
             container.BindSingletonIfNotRegistered<IEquipmentStore, EquipmentStore>();
             container.BindSingletonIfNotRegistered<IEquipmentInventoryStore, EquipmentInventoryStore>();
@@ -267,6 +271,9 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IDisplayService, DisplayService>();
 
             container.BindSingletonFromInstanceIfNotRegistered<IStreamingAssetLoader>(streamingAssets);
+            container.BindSingletonFromInstanceIfNotRegistered<IStatusDatabase>(statuses);
+            container.BindSingletonFromInstanceIfNotRegistered<IStatusDatabaseLoader>(statuses);
+            container.BindSingletonIfNotRegistered<IStatusWalkService, StatusWalkService>();
             container.BindSingletonFromInstanceIfNotRegistered<IItemDatabaseLoader>(new ItemDatabaseLoader(streamingAssets, ItemFile.Location));
             container.BindSingletonIfNotRegistered<IItemEffectDatabase, NullItemEffectDatabase>();
             container.BindSingletonIfNotRegistered<IItemUseService, ItemUseService>();

@@ -2,6 +2,7 @@ using NUnit.Framework;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Items;
 using RPGFramework.Core.Tests.Databases;
+using RPGFramework.Core.Tests.Statuses;
 using UnityEditor;
 using UnityEngine;
 
@@ -47,7 +48,7 @@ namespace RPGFramework.Core.Tests.Tooling
                 names[i] = m_Asset.Effects[i].Name;
             }
 
-            Assert.That(names, Is.EqualTo(new[] { CoreItemEffects.HEAL, BATTLE, CoreItemEffects.REVIVE, CoreItemEffects.CAMP }));
+            Assert.That(names, Is.EqualTo(new[] { CoreItemEffects.HEAL, BATTLE, CoreItemEffects.REVIVE, CoreItemEffects.CAMP, CoreItemEffects.CURE }));
         }
 
         [Test]
@@ -83,7 +84,7 @@ namespace RPGFramework.Core.Tests.Tooling
         [Test]
         public void ThenTheDatabaseHasNoProblems()
         {
-            string[] problems = ItemExport.Problems(m_Asset, new EveryKey());
+            string[] problems = ItemExport.Problems(m_Asset, new FakeStatusNames(), new EveryKey());
 
             Assert.That(problems, Is.Empty);
         }

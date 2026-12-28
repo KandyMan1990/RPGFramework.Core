@@ -110,8 +110,8 @@ namespace RPGFramework.Core.Memory
         /// (<see cref="ROSTER_CHARACTER" />), whether they have joined (<see cref="ROSTER_JOINED" />), whether party select
         /// keeps them where they are (<see cref="ROSTER_LOCKED" />), their HP
         /// (<see cref="ROSTER_HP" />) and its maximum (<see cref="ROSTER_MAX_HP" />), what they wear
-        /// (<see cref="ROSTER_EQUIPMENT" />), and the game's own fields beside them — a level, MP, whatever its menus and
-        /// battles show. Its count is the game's.
+        /// (<see cref="ROSTER_EQUIPMENT" />), the statuses they have (<see cref="ROSTER_STATUSES" />), and the game's own
+        /// fields beside them — a level, MP, whatever its menus and battles show. Its count is the game's.
         /// </summary>
         public const string ROSTER = "Roster";
 
@@ -141,6 +141,12 @@ namespace RPGFramework.Core.Memory
         /// order: the piece's name hash, zero for nothing. Its count is the game's slots.
         /// </summary>
         public const string ROSTER_EQUIPMENT = "Equipment";
+
+        /// <summary>
+        /// The statuses a <see cref="ROSTER" /> record's character has, each slot a status's name hash, zero for none. Its
+        /// count is the game's, at least as many as its statuses that outlast a battle.
+        /// </summary>
+        public const string ROSTER_STATUSES = "Statuses";
 
         /// <summary>
         /// Who is in the party, in order: each element a <see cref="ROSTER" /> record's index, 255 for an empty slot, and
@@ -280,6 +286,7 @@ namespace RPGFramework.Core.Memory
         private const int ITEMS_IN_A_SLOT     = 100;
         private const int AUTOSAVES           = 3;
         private const int EQUIPMENT_SLOTS     = 3;
+        private const int STATUS_SLOTS        = 8;
         private const int CHOSEN_NAME_COUNT   = 8;
 
         // Nine letters of three bytes each, a kana's size and nearly every Chinese character's.
@@ -314,12 +321,13 @@ namespace RPGFramework.Core.Memory
                                                                     new VariableRecordField(ROSTER_LOCKED,    VariableWidth.Bool,  1,               0),
                                                                     new VariableRecordField(ROSTER_HP,        VariableWidth.UInt,  1,               0),
                                                                     new VariableRecordField(ROSTER_MAX_HP,    VariableWidth.UInt,  1,               0),
-                                                                    new VariableRecordField(ROSTER_EQUIPMENT, VariableWidth.ULong, EQUIPMENT_SLOTS, 0)
+                                                                    new VariableRecordField(ROSTER_EQUIPMENT, VariableWidth.ULong, EQUIPMENT_SLOTS, 0),
+                                                                    new VariableRecordField(ROSTER_STATUSES,  VariableWidth.ULong, STATUS_SLOTS,    0)
                                                                 },
-                                 new[] { ROSTER_EQUIPMENT },
+                                 new[] { ROSTER_EQUIPMENT, ROSTER_STATUSES },
                                  ROSTER_COUNT,
                                  true,
-                                 "Every playable character, a record each: who it is, whether they have joined, whether party select keeps them where they are, their HP, 0 when knocked out, and its maximum, which the game keeps current, what they wear, a piece's name hash per equipment slot, and the game's own fields beside them. Its count and its equipment's are the game's, and its defaults a new game's"),
+                                 "Every playable character, a record each: who it is, whether they have joined, whether party select keeps them where they are, their HP, 0 when knocked out, and its maximum, which the game keeps current, what they wear, a piece's name hash per equipment slot, the statuses they have, a status's name hash each, and the game's own fields beside them. Its count, its equipment's and its statuses' are the game's, and its defaults a new game's"),
             new RequiredVariable(CHOSEN_NAMES, MemoryBank.Persistent, new[]
                                                                       {
                                                                           new VariableRecordField(CHOSEN_NAME_CHARACTER, VariableWidth.ULong, 1,                 0),

@@ -30,13 +30,13 @@ namespace RPGFramework.Core.Tests.Spells
         {
             LogAssert.Expect(LogType.Warning, new Regex("holds code for one of Core's effects"));
 
-            SpellCastService service = new SpellCastService(m_Effects, new FakeSpellProvider(true), m_HitPoints);
+            ISpellCastService service = SpellCasts.Service(m_Effects, new FakeSpellProvider(true), m_HitPoints);
         }
 
         [Test]
         public void ThenCoresCodeAnswers()
         {
-            ISpellCastService service = new SpellCastService(m_Effects, new FakeSpellProvider(true), m_HitPoints);
+            ISpellCastService service = SpellCasts.Service(m_Effects, new FakeSpellProvider(true), m_HitPoints);
             SpellDefinition   heal    = SpellCasts.CoreSpell(CoreItemEffects.HEAL, ItemTarget.One, 50, 0);
 
             service.Cast(heal, SpellCasts.CASTER, SpellCasts.PLACE, new[] { 0 });

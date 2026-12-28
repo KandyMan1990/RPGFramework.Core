@@ -150,6 +150,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `IPartyStore` | who is in the party, in order, and each roster record's character, whether they have joined and whether party select keeps them where they are; adds to, removes from and sets the party, puts a record in a slot, has a character join or leave, and locks or unlocks one |
 | `IChosenNameStore` | the names the player chose, by character: sets one, clears it, and says how many bytes one can take; read through a save's preview |
 | `IHitPointStore` | each roster record's HP and its maximum, a member at 0 knocked out; Core's item effects read and write it, and a game whose maximum is worked out as it is asked binds its own |
+| `IStatusStore` | which statuses each roster record's character has: gives one, takes it away, or clears them all; saved |
 | `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them, and how many more of an item fit |
 | `IEquipmentStore` | what each roster record wears, a piece per equipment slot; read and written as it is, nothing moved or worked out again |
 | `IEquipmentInventoryStore` | the party's equipment not worn, slot by slot, as the items' inventory holds items; adds and takes away pieces, and how many more of a piece fit |
@@ -222,7 +223,7 @@ Core requires these:
 | `Inventory` | Persistent | the party's items, a record a slot in the player's order: `Item`, its name's hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's items |
 | `EquipmentInventory` | Persistent | the party's equipment not worn, a record a slot, as `Inventory`: `Item`, a piece's name hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's equipment |
 | `ItemCountMaximum` | Session | the most of one item, or of one piece of equipment, a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
-| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Locked`, whether party select keeps them where they are, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map; your own fields beside them, and as many records as your game has |
+| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Locked`, whether party select keeps them where they are, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map, and `Statuses`, a `ULong` for each status they can have at once, its name's hash, zero for none, 8 in a new map; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
 | `ChosenNames` | Persistent | the names the player chose, a record each: `Character`, whose, as their name's hash, zero for a free record, and `Name`, UTF-8 text; a character with none goes by their own key. As many records as your game has characters to name, 8 in a new map, and `Name` as many bytes as a name can take, 27 in a new map: nine letters of three bytes, the size of most Japanese and Chinese ones |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.5 and 52.5 as added, the slowest above zero and no faster than the fastest |
@@ -243,7 +244,7 @@ experience, whatever its menus and battles show — as fields you add beside `Ch
 a save keeps them and a save slot can show them by name (`Roster[0].Level`). HP is Core's, as every game has it and
 Core's item effects change it, read through **`IHitPointStore`**: a member at 0 is knocked out. Core's store keeps the
 maximum in `MaxHp`; a game that works it out from a level and equipment as it is asked binds its own store, and leaves
-`MaxHp` unused. A character is named by its name's hash: list your
+`MaxHp` unused. What ails them is in `Statuses` (*Statuses*, below). A character is named by its name's hash: list your
 characters in a **Character Database** (Create > RPG Framework > Core > Character Database), each with the key of the
 name a player reads and a portrait, and the Variable Map offers their names for each record's `Character`. Author a
 record for every playable character in the map's defaults, mark who has joined, and set `Party` to a new game's
@@ -269,12 +270,13 @@ window*). So a changed item or icon is a redeployed file, not a new build.
   and the icon those items show. The framework knows no kind: a key item is an item of the kind you call `Key`.
 - **Effects**: each a name the code answers to, the sound played when it changes something, picked by name or none,
   and what it reads from an item's two arguments: for each, a label and whether it is a number, a name, a yes or no,
-  or nothing. **Core has three of its own**, which **Add Core's Effects** declares, or corrects, keeping their sounds:
+  a status, or nothing. **Core has four of its own**, which **Add Core's Effects** declares, or corrects, keeping their sounds:
   `Heal` (an `Amount` and a `Percent` of the maximum HP, added together, up to it: 50 and 0 a fixed heal, 0 and 100 a
-  full one; a knocked-out member is not changed), `Revive` (a knocked-out member up with a `Share` of their maximum
-  `Of` the whole: 1 of 8, at least 1 HP) and `Camp` (every member it is used on to their maximum, the knocked out too;
-  only where saving is allowed, unless `Anywhere` is ticked). Your own effects take other names — `Battle`, a status
-  cure, whatever your items do.
+  full one; a member who is knocked out, or has a status that refuses healing, is not changed), `Cure` (a standing member rid of
+  the status picked, or of every one), `Revive` (a knocked-out member up with a `Share` of their maximum
+  `Of` the whole: 1 of 8, at least 1 HP, their statuses gone) and `Camp` (every member it is used on to their maximum, the
+  knocked out too, and their statuses gone; only where saving is allowed, unless `Anywhere` is ticked). Your own effects
+  take other names — `Battle`, `Ether`, whatever your items do.
 - **Items**, in order: each a name, which scripts and the variable map write and a save holds as its hash; the keys of
   its name and its description as the player reads them (`Sheet/Key`); its kind, from a dropdown of the kinds; its
   **Price**, what one costs in a shop, and its **Sell Price**, what a shop gives for one, 0 for an item no shop sells or
@@ -286,9 +288,8 @@ window*). So a changed item or icon is a redeployed file, not a new build.
   kind or with an effect the database does not declare, an item the menu can use with no effect, a name argument
   left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key` or one no
   localisation sheet holds (every database's export refuses that, as the menus read a key with nothing to fall back on), one of Core's
-  effects declared otherwise than Core reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0 —
-  and whether
-  the file holds the database as it is. **A player build writes it again where it does not**, an edited icon included,
+  effects declared otherwise than Core reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0, a cure
+  of a status your Status Database lacks — and whether the file holds the database as it is. **A player build writes it again where it does not**, an edited icon included,
   before it starts, and refuses the database while anything stops its export (*A player build*, below).
 - **Icons are stored as their textures are imported**, read back so a texture need be neither readable nor
   uncompressed. Import them uncompressed to keep their pixels exact, and with Point filtering for pixel art, which the
@@ -302,7 +303,7 @@ kind's in the database's order — names the sheets its keys are in, gives an ef
 first time it is asked for. What else your game knows of an item — a weight, a model — is a database of your own, keyed
 by the same hash.
 
-**Using an item** runs Core's code for its three effects, and yours for the rest. For each of your own, write an
+**Using an item** runs Core's code for its four effects, and yours for the rest. For each of your own, write an
 **`IItemEffect`** (`RPGFramework.Core.Items`) — here restoring MP, over a store of your own for your roster's MP, and
 refused where the countdown is shown, through Core's `ICountdownStore`:
 
@@ -389,7 +390,7 @@ none for a game without magic. It is made as the item database is: an editor ass
 it to `Assets/StreamingAssets/Spells.bin`, which a player reads.
 
 - **Effects**, declared as an item database's are: each a name the code answers to, its sound, and what it reads from a
-  spell's two arguments. An effect named the same in both databases is the same hash. **Core's `Heal` and `Revive`
+  spell's two arguments. An effect named the same in both databases is the same hash. **Core's `Heal`, `Cure` and `Revive`
   serve spells too**, reading what they read for an item, whoever casts them; **Add Core's Effects** declares them, or
   corrects them, keeping their sounds. `Camp` is an item's alone, so a spell effect of that name is your own.
 - **Spells**, in order: each a name, which a save and your game's lists of who can cast what hold as its hash; the keys
@@ -401,8 +402,8 @@ it to `Assets/StreamingAssets/Spells.bin`, which a player reads.
 - The inspector shows what stops the export — a spell or effect without a name or sharing one, a spell the menu can
   cast with no effect, an effect the database does not declare, a name argument left empty, a choice starting on a
   member for a spell not cast on one, a key not written `Sheet/Key`, one of Core's effects declared otherwise than Core
-  reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0 — and whether the file holds the
-  database as it is. **A player build writes it again where it does not**, and refuses the database while anything
+  reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0, a cure of a status your Status Database
+  lacks — and whether the file holds the database as it is. **A player build writes it again where it does not**, and refuses the database while anything
   stops its export.
 
 At run time, **`ISpellDatabaseLoader`**, which Core binds, reads the file afresh for each caller, which keeps it only
@@ -418,16 +419,16 @@ its row shows (what is left of a stock, or what a cast costs), whether the membe
 cast, from the stock or in MP. A list kept by slot, spells learned and paid for in MP, and a list worked out from what
 a member equips are all places. Core binds one with no places, so a game without magic binds nothing.
 
-**Casting a spell** runs Core's code for its two effects, and yours for the rest. For each of your own, write an
+**Casting a spell** runs Core's code for its three effects, and yours for the rest. For each of your own, write an
 **`ISpellEffect`**, which is told who casts it — here a heal growing with its caster's magic, over a store of your own:
 
 ```csharp
-internal sealed class CureEffect : ISpellEffect
+internal sealed class MendEffect : ISpellEffect
 {
     private readonly IHitPointStore m_HitPoints;
     private readonly IMagicStore    m_Magic;
 
-    internal CureEffect(IHitPointStore hitPoints, IMagicStore magic)
+    internal MendEffect(IHitPointStore hitPoints, IMagicStore magic)
     {
         m_HitPoints = hitPoints;
         m_Magic     = magic;
@@ -458,7 +459,7 @@ internal sealed class CureEffect : ISpellEffect
 Bind an **`ISpellEffectDatabase`** whose `Effects` holds each under its name's hash; Core's are answered first, and in
 the editor a warning names one of Core's held there too. One class can be an `IItemEffect` and an `ISpellEffect` both.
 **`ISpellCastService`**, which Core binds, holds the rules every module shares: `CanCastInMenu(spell, caster, place)`
-(castable in the menu, an effect bound for it, its `CanCast`, and the provider's), `Changes`, and `Cast(spell, caster,
+(castable in the menu, an effect bound for it, no status stopping the caster, its `CanCast`, and the provider's), `Changes`, and `Cast(spell, caster,
 place, records)`, which casts a spell with no target once, on record -1, and otherwise on each record it would change,
 and **has the caster pay once, only when it was cast**. Its `SpellCastResult` says whether it was cast, the first
 outcome an effect answered and the numbers its text shows. A spell whose effect neither Core nor your game has code for is refused, and in the editor
@@ -720,6 +721,58 @@ internal sealed class RuneNames : IGoodsNames
 
 ---
 
+## Statuses
+
+What ails a character once a battle is over — poison, silence, petrification — is a **Status Database** (Create > RPG
+Framework > Core > Status Database, or the Game Data window's Statuses tab), one in the project and none for a game without
+them. It is made as the item database is: an editor asset whose **Export** writes it to
+`Assets/StreamingAssets/Statuses.bin`. Core reads the file once, as the game starts, and keeps it, as a heal, a cast and a step
+each ask about a status at once.
+
+**Add the Usual Statuses** starts you off with `Poison`, `Blind`, `Silence`, `Petrify`, `Zombie` and `Berserk`, each an entry
+to change or delete. A status has:
+
+| Field | What it does |
+| --- | --- |
+| Name | what scripts, items and the Variable Map pick it by; a save holds its hash |
+| Name Key | its name as the player reads it (`Statuses/Poison`), where a menu shows names |
+| Icon | what a menu shows beside whoever has it |
+| Ends With The Battle | nobody keeps it afterwards, so no script or new game can give it |
+| Refuses Healing | Core's `Heal` does nothing for them; a revive and a camp still work |
+| Stops Casting | every spell of theirs is refused in the menu |
+| Walking | the HP it costs a party member every so many seconds of walking: an amount, a percentage of their maximum, or both added together, and a sound |
+
+- **Being knocked out is not a status**, but 0 HP.
+- **Walking never kills**: it stops at 1 HP, and only the party loses it, not whoever is out of it. Running is counted as
+  the walk over the same ground, so it is no cheaper. An interval of 0, as every usual status has, costs nothing.
+- **What a status does in a battle is your battle's**, which names it by the same hash: how long it lasts, how often it
+  lands, what it does each turn. As a battle ends, yours gives `IStatusStore` the statuses that outlast it and no others:
+  Ends With The Battle is checked as you author, and is not in the file for your code to read.
+- The inspector shows what stops the export: a status without a name or sharing one, a name key no sheet holds, a walking
+  loss below zero or that costs nothing, one on a status that ends with the battle, and more statuses outlasting a battle
+  than your `Roster`'s `Statuses` has places for.
+
+**Who has what** is read and changed through **`IStatusStore`** (`RPGFramework.Core.Store`), by roster record, or in the field
+by a script (RPGFramework.Field's README):
+
+```csharp
+ulong poison = Fnv1a64.Hash("Poison");
+
+m_Statuses.SetStatus(record, poison, true);
+
+if (m_Statuses.HasStatus(record, poison))
+{
+    m_Statuses.ClearStatuses(record);
+}
+```
+
+A character starts a new game with whatever their record's `Statuses` name in the Variable Map. **`IStatusDatabase`**, which Core
+binds, gives your code each status's **`StatusDefinition`** and icon, and **`IStatusWalkService`** takes a walk your own module
+has the party make, `Walk(seconds)`, as Field tells it of the player's. In the editor, **`IStatusNames`** (`new StatusNames()`)
+lists the project's statuses for a picker of your own.
+
+---
+
 ## The codex
 
 A journal, a quest log and a bestiary are one thing: entries in categories, each shown once something has happened.
@@ -815,7 +868,8 @@ of your own, and `TryGetPlace` gives where an entry keeps its state, as `CodexBe
   or any other saved value with the game in progress untouched. `SavePreview.Read` and `ReadNumber` take a value's
   name as scripts write it: `Money`, `Items[3]`, `Roster[0].Level`. `PreviewPlaythrough` reads the game in progress
   the same way, as a save made now would hold it, so a menu shows the playthrough's values as a save slot shows a
-  save's. `ReadChosenName` takes a character and gives the name the player chose for them, null for none.
+  save's. `ReadChosenName` takes a character and gives the name the player chose for them, null for none, and `HasStatus`
+  says whether a roster record has a status.
 - **Playing on another save for a while:** `IPlaythroughAsideService` puts the playthrough aside, its Persistent and
   Session variables, and begins a save file's bytes in its place; `PutBack` returns it as it was. The play time and the
   countdown are held between, the player's settings stay their own, and no file is written.
@@ -1217,6 +1271,7 @@ Unity's Undo. Each package brings its own tabs, so you see those of the packages
 | Spells | the Spell Database | Core |
 | Equipment | the Equipment Database | Core |
 | Shops | the Shop Database | Core |
+| Statuses | the Status Database | Core |
 | Codex | the Codex Database | Core |
 | Tutorials | the Tutorial Database | Menu |
 | Enemies | the Enemy Database | Battle |
@@ -1235,7 +1290,7 @@ in `Assets/RPG Framework` where a player build can load it, such as the Variable
 picker above the inspector chooses which to show. An asset is found by its type wherever it is, so one moved elsewhere,
 or a sample's, is still the project's. The window opens on the tab it was last on.
 
-**A database lists its entries master–detail** — the Item, Spell, Equipment, Shop, Codex and Character Databases, the Dialogue
+**A database lists its entries master–detail** — the Item, Spell, Equipment, Shop, Status, Codex and Character Databases, the Dialogue
 Text Styles, Menu's Tutorial Database, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the
 search field above them, and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and
 **Paste** are on the toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves
@@ -1392,7 +1447,7 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 | Tab | What its export writes |
 | --- | --- |
 | Text | the `.locbin` files, the manifest and any keys classes, from the master's last Pull (Generate files) |
-| Items, Spells, Equipment, Shops, Codex, Tutorials | the database's file in `StreamingAssets` |
+| Statuses, Items, Spells, Equipment, Shops, Codex, Tutorials | the database's file in `StreamingAssets` |
 | Music, Sound Effects | a bundle per song or sound, once the project reads them from bundles: build them first with the provider's Build bundles |
 | Battle Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
 | Fields | `FieldDatabase.cs` and a bundle per field, its scripts compiled into it |

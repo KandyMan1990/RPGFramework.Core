@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using RPGFramework.Core.Databases;
+using RPGFramework.Core.Memory;
 using RPGFramework.Hashing;
 using UnityEditor;
 using UnityEngine;
@@ -10,10 +11,10 @@ using UnityEngine;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// What the item, spell, equipment, shop and codex databases' exports share (<see cref="DatabaseFile" />): finding the
-    /// project's database, the problems of names, keys, kinds, effects and what something is shown for, writing the sheets,
-    /// the kinds and other icons, the effects and an entry's use of one, an entry's prices, what something is shown for, the
-    /// header, and telling a current file from a stale one.
+    /// What the status, item, spell, equipment, shop and codex databases' exports share (<see cref="DatabaseFile" />): finding
+    /// the project's database, how many of something each roster record holds, the problems of names, keys, kinds, effects
+    /// and what something is shown for, writing the sheets, the kinds and other icons, the effects and an entry's use of
+    /// one, an entry's prices, what something is shown for, the header, and telling a current file from a stale one.
     /// </summary>
     internal static class DatabaseExport
     {
@@ -21,6 +22,9 @@ namespace RPGFramework.Core.Editor
         private const string DESCRIPTION      = "description key";
         private const char   KEY_SEPARATOR    = '/';
         private const int    HEADER_SIZE      = sizeof(ushort) + sizeof(int);
+
+        /// <summary>What stands for a roster field's count in a project whose variable map declares no such field.</summary>
+        internal const int NO_ROSTER_FIELD = -1;
 
         /// <summary>The paths of the project's databases of this type, of which there should be one.</summary>
         internal static string[] ProjectDatabasePaths<T>() where T : ScriptableObject
@@ -34,6 +38,27 @@ namespace RPGFramework.Core.Editor
             }
 
             return paths;
+        }
+
+        /// <summary>
+        /// How many elements a field of the roster's records holds in the project's variable map, <see cref="NO_ROSTER_FIELD" />
+        /// when no map declares it; the first map's, as a project holds one.
+        /// </summary>
+        internal static int RosterFieldCount(string field)
+        {
+            string[] guids = AssetDatabase.FindAssets("t:" + nameof(VariableMapAsset));
+
+            for (int i = 0; i < guids.Length; i++)
+            {
+                IVariableMap map = AssetDatabase.LoadAssetAtPath<VariableMapAsset>(AssetDatabase.GUIDToAssetPath(guids[i]));
+
+                if (map != null && map.TryGetVariable(CoreVariables.ROSTER, out VariableDefinition roster) && roster.TryGetField(field, out VariableRecordField found, out int _))
+                {
+                    return found.Count;
+                }
+            }
+
+            return NO_ROSTER_FIELD;
         }
 
         /// <summary>
@@ -146,10 +171,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>
         /// The problems with an entry's use of an effect: none where the menu can use it, one the database does not
-        /// declare, a name argument left empty, or a choice starting on a member for an entry not used on one. Returns the
-        /// effect, for a database's own checks of it; null where the entry names none, or one not declared.
+        /// declare, a name argument left empty, a status argument naming none of <paramref name="statuses" />, or a choice
+        /// starting on a member for an entry not used on one. Returns the effect, for a database's own checks of it; null
+        /// where the entry names none, or one not declared.
         /// </summary>
-        internal static EffectEntry AddEffectProblems(List<string> problems, IUsableEntry entry, IReadOnlyList<EffectEntry> effects)
+        internal static EffectEntry AddEffectProblems(List<string> problems, IUsableEntry entry, IReadOnlyList<EffectEntry> effects, IStatusNames statuses)
         {
             string      name   = entry.Name;
             EffectEntry effect = FindEffect(effects, entry.Effect);
@@ -167,8 +193,8 @@ namespace RPGFramework.Core.Editor
             }
             else
             {
-                AddArgumentProblem(problems, name, entry.FirstArgument, effect.First, "first argument");
-                AddArgumentProblem(problems, name, entry.SecondArgument, effect.Second, "second argument");
+                AddArgumentProblem(problems, name, entry.FirstArgument, effect.First, "first argument", statuses);
+                AddArgumentProblem(problems, name, entry.SecondArgument, effect.Second, "second argument", statuses);
             }
 
             if (entry.FindsTarget && entry.Target != ItemTarget.One)
@@ -508,16 +534,32 @@ namespace RPGFramework.Core.Editor
             return declaration.Kind == EffectArgumentKind.Number;
         }
 
-        private static void AddArgumentProblem(List<string> problems, string entry, EffectArgument argument, EffectArgumentDeclaration declaration, string place)
+        private static void AddArgumentProblem(List<string> problems, string entry, EffectArgument argument, EffectArgumentDeclaration declaration, string place, IStatusNames statuses)
         {
-            if (declaration.Kind != EffectArgumentKind.Name || !string.IsNullOrEmpty(argument.Name))
+            string label = string.IsNullOrEmpty(declaration.Label) ? place : declaration.Label;
+            bool   named = !string.IsNullOrEmpty(argument.Name);
+
+            if (declaration.Kind == EffectArgumentKind.Name && !named)
             {
-                return;
+                problems.Add($"{entry}'s {label} names nothing");
+            }
+            else if (declaration.Kind == EffectArgumentKind.Status && named && !Contains(statuses.Names, argument.Name))
+            {
+                problems.Add($"{entry}'s {label} is '{argument.Name}', which is no status of the {StatusExport.TITLE}'s");
+            }
+        }
+
+        private static bool Contains(IReadOnlyList<string> names, string name)
+        {
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (names[i] == name)
+                {
+                    return true;
+                }
             }
 
-            string label = string.IsNullOrEmpty(declaration.Label) ? place : declaration.Label;
-
-            problems.Add($"{entry}'s {label} names nothing");
+            return false;
         }
 
         private static byte Flags(IUsableEntry entry)
@@ -540,6 +582,7 @@ namespace RPGFramework.Core.Editor
                 case EffectArgumentKind.Number:
                     return argument.Number;
                 case EffectArgumentKind.Name:
+                case EffectArgumentKind.Status:
                     return unchecked((long)HashOrNone(argument.Name));
                 case EffectArgumentKind.Toggle:
                     return argument.Number != 0 ? 1L : 0L;

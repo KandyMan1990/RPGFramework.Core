@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RPGFramework.Core.Editor
 {
-    /// <summary>One of an entry's arguments, drawn as its effect declares it: a number, a name, a yes or no, or hidden.</summary>
+    /// <summary>One of an entry's arguments, drawn as its effect declares it: a number, a name, a yes or no, a status, or hidden.</summary>
     internal sealed class EffectArgumentAttribute : PropertyAttribute
     {
         private readonly string m_Effects;

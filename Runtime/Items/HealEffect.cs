@@ -1,5 +1,6 @@
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Spells;
+using RPGFramework.Core.Statuses;
 using RPGFramework.Core.Store;
 using Unity.Mathematics;
 
@@ -7,18 +8,20 @@ namespace RPGFramework.Core.Items
 {
     /// <summary>
     /// Core's <c>Heal</c>, for an item or a spell: a standing member's HP rises by its first argument, an amount, and its
-    /// second, a percentage of their maximum, together, to the maximum. A knocked-out member is not changed, and who casts
-    /// it makes no difference.
+    /// second, a percentage of their maximum, together, to the maximum. A knocked-out member is not changed, nor one with a
+    /// status that refuses healing, and who casts it makes no difference.
     /// </summary>
     internal sealed class HealEffect : IItemEffect, ISpellEffect
     {
         private const long PERCENT = 100;
 
         private readonly IHitPointStore m_HitPoints;
+        private readonly StatusRules    m_Rules;
 
-        internal HealEffect(IHitPointStore hitPoints)
+        internal HealEffect(IHitPointStore hitPoints, StatusRules rules)
         {
             m_HitPoints = hitPoints;
+            m_Rules     = rules;
         }
 
         bool IItemEffect.CanUse(ItemDefinition item) => true;
@@ -37,7 +40,7 @@ namespace RPGFramework.Core.Items
         {
             int hitPoints = m_HitPoints.GetHitPoints(record);
 
-            return hitPoints > 0 && hitPoints < m_HitPoints.GetMaxHitPoints(record);
+            return hitPoints > 0 && hitPoints < m_HitPoints.GetMaxHitPoints(record) && !m_Rules.RefusesHealing(record);
         }
 
         private EffectResult Heal(int record, long amount, long percent)

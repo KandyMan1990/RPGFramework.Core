@@ -114,6 +114,30 @@ namespace RPGFramework.Core.SaveData
             return null;
         }
 
+        /// <summary>
+        /// Whether roster record <paramref name="record" />'s character has <paramref name="status" />, by its name's hash.
+        /// A save may still name one the game no longer has, so ask about those in its <see cref="Databases.IStatusDatabase" />.
+        /// </summary>
+        public bool HasStatus(int record, ulong status)
+        {
+            m_VariableMap.TryGetVariable(CoreVariables.ROSTER, out VariableDefinition roster);
+
+            int statusesOffset = roster.GetElementOffset(record) + roster.GetFieldOffset(CoreVariables.ROSTER_STATUSES);
+            int slotCount      = roster.GetFieldCount(CoreVariables.ROSTER_STATUSES);
+
+            for (int slot = 0; slot < slotCount; slot++)
+            {
+                ulong held = MemoryMarshal.Read<ulong>(m_Persistent.AsSpan(statusesOffset + slot * sizeof(ulong)));
+
+                if (held == status)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private int Locate(string path, out VariableWidth width)
         {
             bool isPath = VariablePathParts.TryParse(path, out VariablePathParts parts);
