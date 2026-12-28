@@ -151,6 +151,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `IChosenNameStore` | the names the player chose, by character: sets one, clears it, and says how many bytes one can take; read through a save's preview |
 | `IHitPointStore` | each roster record's HP and its maximum, a member at 0 knocked out; Core's item effects read and write it, and a game whose maximum is worked out as it is asked binds its own |
 | `IStatusStore` | which statuses each roster record's character has: gives one, takes it away, or clears them all; saved |
+| `ILevelStore` | each roster record's experience and level, as they are kept; `IExperienceService` (*Experience and levels*, below) is what gives experience and raises a level; saved |
 | `IInventoryStore` | the party's items, slot by slot, and how many of an item it has; adds and takes away items, swaps two slots and sorts them, and how many more of an item fit |
 | `IEquipmentStore` | what each roster record wears, a piece per equipment slot; read and written as it is, nothing moved or worked out again |
 | `IEquipmentInventoryStore` | the party's equipment not worn, slot by slot, as the items' inventory holds items; adds and takes away pieces, and how many more of a piece fit |
@@ -223,7 +224,7 @@ Core requires these:
 | `Inventory` | Persistent | the party's items, a record a slot in the player's order: `Item`, its name's hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's items |
 | `EquipmentInventory` | Persistent | the party's equipment not worn, a record a slot, as `Inventory`: `Item`, a piece's name hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's equipment |
 | `ItemCountMaximum` | Session | the most of one item, or of one piece of equipment, a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
-| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Locked`, whether party select keeps them where they are, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map, and `Statuses`, a `ULong` for each status they can have at once, its name's hash, zero for none, 8 in a new map; your own fields beside them, and as many records as your game has |
+| `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Locked`, whether party select keeps them where they are, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map, and `Statuses`, a `ULong` for each status they can have at once, its name's hash, zero for none, 8 in a new map, and `Experience`, a `UInt`, and `Level`, a `UShort`, which a game without levels leaves alone; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
 | `ChosenNames` | Persistent | the names the player chose, a record each: `Character`, whose, as their name's hash, zero for a free record, and `Name`, UTF-8 text; a character with none goes by their own key. As many records as your game has characters to name, 8 in a new map, and `Name` as many bytes as a name can take, 27 in a new map: nine letters of three bytes, the size of most Japanese and Chinese ones |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.5 and 52.5 as added, the slowest above zero and no faster than the fastest |
@@ -239,14 +240,16 @@ Core requires these:
 | `FrameRate` | Settings | the most frames a second the player has the game drawn at, 0 to follow their display, 65,535 for no limit; its default is what a first launch has, 0 as added. Used only on a desktop (*The display*, below) |
 | `InputBindings` | Settings | the player's own bindings, set on Menu's Controls page: a record a binding, its id and the control it is bound to instead; its defaults are none |
 
-**The party** is those two variables. A record holds everything your game keeps of a character — a level, MP,
-experience, whatever its menus and battles show — as fields you add beside `Character`, `Joined`, `Locked`, `Hp` and `MaxHp`, so
-a save keeps them and a save slot can show them by name (`Roster[0].Level`). HP is Core's, as every game has it and
+**The party** is those two variables. A record holds everything your game keeps of a character — MP, attack,
+whatever its menus and battles show — as fields you add beside Core's own, so a save keeps them and a save slot can show
+them by name (`Roster[0].Attack`). HP is Core's, as every game has it and
 Core's item effects change it, read through **`IHitPointStore`**: a member at 0 is knocked out. Core's store keeps the
 maximum in `MaxHp`; a game that works it out from a level and equipment as it is asked binds its own store, and leaves
-`MaxHp` unused. What ails them is in `Statuses` (*Statuses*, below). A character is named by its name's hash: list your
+`MaxHp` unused. What ails them is in `Statuses` (*Statuses*, below), and how far they have grown in `Experience` and
+`Level` (*Experience and levels*, below). A character is named by its name's hash: list your
 characters in a **Character Database** (Create > RPG Framework > Core > Character Database), each with the key of the
-name a player reads and a portrait, and the Variable Map offers their names for each record's `Character`. Author a
+name a player reads, a portrait and, in a game with levels, a class, and the Variable Map offers their names for each
+record's `Character`. Author a
 record for every playable character in the map's defaults, mark who has joined, and set `Party` to a new game's
 party; a character who leaves keeps their record, and leaves the party too. Code reads and changes it through
 `IPartyStore`, as Field's party opcodes do. A character no record names, joining, takes the first record no one wears
@@ -773,6 +776,75 @@ lists the project's statuses for a picker of your own.
 
 ---
 
+## Experience and levels
+
+Core keeps each character's experience and level, in `Roster`'s `Experience` and `Level`, and works out when a level is
+reached. What a level raises is your game's.
+
+**How much each level takes is a character's class's**, in a **Class Database** (Create > RPG Framework > Core > Class
+Database, or the Game Data window's Classes tab), one in the project and none for a game without levels. It is made as the
+item database is: an editor asset whose **Export** writes it to `Assets/StreamingAssets/Classes.bin`, which Core reads once,
+as the game starts. A class has a name, which a character's entry in the Character Database names it by, its last level, and
+what each level takes, in one of three ways:
+
+| Way | What you give | For |
+| --- | --- | --- |
+| Formula | what the second level takes, and how much more each one after it does than the one before | 100 and 0: every level takes 100 |
+| Drawn | a curve from the first level to the last, whose shape alone counts, and all the experience the last takes | shaping it by eye |
+| Typed | what each level takes from the second on, typed or pasted as a column of a spreadsheet | numbers you already have |
+
+The inspector shows what each level takes as you change them, and the game reads those numbers alone, so every machine
+agrees on them. A character with no class gains no levels.
+
+**`IExperienceService`** (`RPGFramework.Core.Levels`) gives experience, as Menu's victory screens do and a quest's reward can:
+
+```csharp
+Growth growth = m_Experience.Give(record, 250);
+
+if (growth.Levels > 0)
+{
+    // They gained a level, or several. growth.Texts holds the keys' hashes of what your IGrowthProvider said of it.
+}
+
+uint more = m_Experience.GetToNext(record);   // 0 at their last level
+```
+
+- **Each level is given in turn**, so nothing on the way is missed, and a level is never lost, even where a new version of
+  your game makes it take more.
+- **Experience given a little at a time comes to the same** as all of it at once, which is how it can be counted up on screen.
+- **A character placed at a level with no experience**, in the Variable Map's defaults, counts as having just reached it.
+- **Experience goes on counting at the last level**, where it raises nothing.
+
+**What a level raises is your `IGrowthProvider`**, bound in your global installer. Core calls `OnLevelGained` once for each
+level and never again for it, so a random gain written to a field there is kept. The Starter's raises the numbers a member's
+equipment works out from their level, and teaches one character a spell:
+
+```csharp
+string[] IGrowthProvider.SheetNames => new[] { "Spells" };
+
+ulong[] IGrowthProvider.OnLevelGained(int record, int level)
+{
+    m_Equipment.Refresh(record);
+
+    if (level != EMBER_LEVEL || m_Party.GetCharacter(record) != m_Mage || !m_Learned.CanLearn(record, m_Ember))
+    {
+        return null;
+    }
+
+    m_Learned.Learn(record, m_Ember);
+
+    return new[] { m_EmberLearnt };   // Fnv1a64.Hash("Spells/EmberLearnt"), "{Name} learnt {Text Spells/Ember}."
+}
+```
+
+What it returns is said to the player, a key's hash for each thing, from the sheets it names. Its `AddPoints` and
+`GetToNext` are for **points that are not experience** — ability points, a summon's — by the name your battles give them:
+yours keeps them where it likes, for a member or, where the record is -1, for the whole party.
+
+A game that works its levels out some other way binds its own **`ILevelProvider`**, and needs no Class Database.
+
+---
+
 ## The codex
 
 A journal, a quest log and a bestiary are one thing: entries in categories, each shown once something has happened.
@@ -1225,6 +1297,11 @@ button's place rather than any one maker's symbols. A keyboard's keys have none,
     in proportion to its own, and staying as it finished beneath those after it, as a flash before a wipe. It plays
     its own sound, not its stages'.
 
+  Core ships **`NoTransition`** too, for a change made in plain sight: named as the cover, it leaves the screen as it is and
+  there is nothing to reveal after it, whatever the change names. Input is still held until the change is made. It is for a
+  change that keeps a camera drawing throughout, such as a menu opening over a battle: one scene making way for another is seen
+  as it happens.
+
   Your own derives from `TransitionAsset`: it builds what it draws in `Begin`, in the context's `Host`, and shows it as
   covered as the screen in its playback's `Show`; `Seconds` tells it how long it lasts, for motion it times itself. One
   that returns true from `CapturesFrame` is handed a picture of the screen as it starts, and owns the whole screen, so
@@ -1272,6 +1349,7 @@ Unity's Undo. Each package brings its own tabs, so you see those of the packages
 | Equipment | the Equipment Database | Core |
 | Shops | the Shop Database | Core |
 | Statuses | the Status Database | Core |
+| Classes | the Class Database | Core |
 | Codex | the Codex Database | Core |
 | Tutorials | the Tutorial Database | Menu |
 | Enemies | the Enemy Database | Battle |
@@ -1290,7 +1368,7 @@ in `Assets/RPG Framework` where a player build can load it, such as the Variable
 picker above the inspector chooses which to show. An asset is found by its type wherever it is, so one moved elsewhere,
 or a sample's, is still the project's. The window opens on the tab it was last on.
 
-**A database lists its entries master–detail** — the Item, Spell, Equipment, Shop, Status, Codex and Character Databases, the Dialogue
+**A database lists its entries master–detail** — the Item, Spell, Equipment, Shop, Status, Class, Codex and Character Databases, the Dialogue
 Text Styles, Menu's Tutorial Database, and Battle's Enemy, Enemy Group and Encounter Databases: the entries by name on the left, narrowed by the
 search field above them, and the chosen entry's fields on the right. **Add**, **Duplicate**, **Delete**, **Copy** and
 **Paste** are on the toolbar and each row's context menu; several entries can be chosen at once, and a row dragged moves
@@ -1447,7 +1525,7 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 | Tab | What its export writes |
 | --- | --- |
 | Text | the `.locbin` files, the manifest and any keys classes, from the master's last Pull (Generate files) |
-| Statuses, Items, Spells, Equipment, Shops, Codex, Tutorials | the database's file in `StreamingAssets` |
+| Statuses, Classes, Items, Spells, Equipment, Shops, Codex, Tutorials | the database's file in `StreamingAssets` |
 | Music, Sound Effects | a bundle per song or sound, once the project reads them from bundles: build them first with the provider's Build bundles |
 | Battle Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
 | Fields | `FieldDatabase.cs` and a bundle per field, its scripts compiled into it |

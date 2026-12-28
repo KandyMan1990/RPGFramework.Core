@@ -12,11 +12,13 @@ namespace RPGFramework.Core.Editor
     [CustomPropertyDrawer(typeof(ShopWareEntry))]
     internal sealed class ShopWareDrawer : PropertyDrawer
     {
+        private const string LABEL = "Ware";
+
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
             VisualElement root = new VisualElement();
 
-            root.Add(new WareField(property));
+            root.Add(new WareField(LABEL, property.FindPropertyRelative(ShopWareEntry.SOURCE), property.FindPropertyRelative(ShopWareEntry.NAME), true));
             root.Add(new PropertyField(property.FindPropertyRelative(ShopWareEntry.SHOWN_WHEN)));
 
             return root;

@@ -28,7 +28,7 @@ namespace RPGFramework.Core.Tests.Tooling
 
             ProjectGoods.Sort(m_Goods);
 
-            m_Choices = new WareChoices(m_Goods);
+            m_Choices = new WareChoices(m_Goods, true);
         }
 
         [Test]

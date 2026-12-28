@@ -121,5 +121,11 @@ namespace RPGFramework.Core.Editor
 
         /// <summary>The order of the Statuses tab's first section.</summary>
         public const int STATUSES_ORDER = 1900;
+
+        /// <summary>The classes characters are in, and what each of their levels takes.</summary>
+        public const string CLASSES = "Classes";
+
+        /// <summary>The order of the Classes tab's first section.</summary>
+        public const int CLASSES_ORDER = 2000;
     }
 }

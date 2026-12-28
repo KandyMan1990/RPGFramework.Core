@@ -13,7 +13,7 @@ namespace RPGFramework.Core.Transitions
     /// nothing; one asked for during another takes over from wherever the screen is, each playing its sound as it starts.
     /// Routed input is held back from a cover starting until a reveal starts, so the player may act as the screen clears;
     /// a module that should not keeps its own input off until it is revealed. On unscaled time, so it runs while the game
-    /// is frozen.
+    /// is frozen. A change may be made in plain sight, by naming Core's <c>NoTransition</c> as its cover.
     /// </summary>
     public interface ITransitionService
     {
@@ -21,7 +21,7 @@ namespace RPGFramework.Core.Transitions
         /// Covers the screen with the transition whose name hashes to <paramref name="transition" /> in the game's
         /// <see cref="ITransitionDatabase" />, or with the default cover for <c>0</c>, completing once what it hides may
         /// change: once covered, or at once for a cover over a captured frame, which hides the screen from its first
-        /// frame and plays on.
+        /// frame and plays on, and for <c>NoTransition</c>, which hides nothing and leaves nothing to reveal.
         /// </summary>
         Task CoverAsync(ulong transition = 0);
 
@@ -73,8 +73,12 @@ namespace RPGFramework.Core.Transitions
         {
             await m_Covering;
 
+            // Clear, so with nothing to reveal, though input is held where the change was made in plain sight.
             if (m_Layer.Covered <= 0f)
             {
+                UnlockInput();
+                m_Host.pickingMode = PickingMode.Ignore;
+
                 return true;
             }
 
@@ -115,6 +119,13 @@ namespace RPGFramework.Core.Transitions
             m_Host.pickingMode = PickingMode.Position;
 
             TransitionAsset cover = m_Layer.FindCover(transition);
+
+            if (!cover.HidesScreen)
+            {
+                PlaySound(cover);
+
+                return;
+            }
 
             ClearBackdrop();
 

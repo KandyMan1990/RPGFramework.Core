@@ -49,6 +49,9 @@ namespace RPGFramework.Core.Transitions
         /// </summary>
         protected internal virtual bool CapturesFrame => false;
 
+        /// <summary>Whether it hides what a change does; one that does not leaves the screen as it is and is never revealed.</summary>
+        internal virtual bool HidesScreen => true;
+
         /// <summary>
         /// Builds what this transition draws in the context's host, over its captured frame when it captures one.
         /// </summary>

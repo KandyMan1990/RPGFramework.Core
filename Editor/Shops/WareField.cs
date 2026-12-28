@@ -5,25 +5,25 @@ using UnityEngine.UIElements;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// A ware's picker over everything the project's goods put a price on. The Game Data window keeps a tab as it was while
-    /// another is worked in, so what it offers is read again as the pointer or the focus comes to it: something just given
-    /// a price is there.
+    /// A picker over the project's goods, a shop's ware's over only what they put a price on. The Game Data window keeps a tab as it was while
+    /// another is worked in, so what it offers is read again as the pointer or the focus comes to it: something just named
+    /// or given a price is there.
     /// </summary>
     internal sealed class WareField : DropdownField
     {
-        private const string WARE = "Ware";
-
         private readonly SerializedProperty m_Source;
         private readonly SerializedProperty m_Name;
+        private readonly bool               m_PricedOnly;
 
         private WareChoices m_Choices;
 
-        internal WareField(SerializedProperty ware)
-            : base(WARE)
+        internal WareField(string label, SerializedProperty source, SerializedProperty name, bool pricedOnly)
+            : base(label)
         {
-            m_Source = ware.FindPropertyRelative(ShopWareEntry.SOURCE);
-            m_Name   = ware.FindPropertyRelative(ShopWareEntry.NAME);
-            tooltip  = m_Source.tooltip;
+            m_Source     = source;
+            m_Name       = name;
+            m_PricedOnly = pricedOnly;
+            tooltip      = m_Source.tooltip;
 
             AddToClassList(alignedFieldUssClassName);
             ReadChoices();
@@ -32,12 +32,13 @@ namespace RPGFramework.Core.Editor
             RegisterCallback<PointerEnterEvent>(_ => ReadChoices());
             RegisterCallback<FocusInEvent>(_ => ReadChoices());
             this.RegisterValueChangedCallback(_ => Choose());
-            this.TrackPropertyValue(ware, _ => Show());
+            this.TrackPropertyValue(m_Source, _ => Show());
+            this.TrackPropertyValue(m_Name, _ => Show());
         }
 
         private void ReadChoices()
         {
-            m_Choices = new WareChoices(ProjectGoods.Find());
+            m_Choices = new WareChoices(ProjectGoods.Find(), m_PricedOnly);
             choices   = m_Choices.Labels;
         }
 

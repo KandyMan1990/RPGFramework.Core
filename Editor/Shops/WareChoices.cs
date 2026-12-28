@@ -3,20 +3,22 @@ using System.Collections.Generic;
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// What a ware's picker offers: everything the goods it is made from put a price on, in their order,
-    /// <c>Items/Potion</c> and <c>Spells/Mend</c>. One priced 0 is sold by no shop, so it is left out.
+    /// What a picker of goods offers: everything the goods it is made from name, in their order, <c>Items/Potion</c> and
+    /// <c>Spells/Mend</c>. One priced 0 is sold by no shop, so a ware's picker leaves it out.
     /// </summary>
     internal sealed class WareChoices
     {
         private readonly List<string> m_Labels;
         private readonly List<string> m_Sources;
         private readonly List<string> m_Names;
+        private readonly bool         m_PricedOnly;
 
-        internal WareChoices(IReadOnlyList<IGoodsNames> goods)
+        internal WareChoices(IReadOnlyList<IGoodsNames> goods, bool pricedOnly)
         {
-            m_Labels  = new List<string>();
-            m_Sources = new List<string>();
-            m_Names   = new List<string>();
+            m_Labels     = new List<string>();
+            m_Sources    = new List<string>();
+            m_Names      = new List<string>();
+            m_PricedOnly = pricedOnly;
 
             for (int i = 0; i < goods.Count; i++)
             {
@@ -36,7 +38,7 @@ namespace RPGFramework.Core.Editor
             {
                 string name = goods.Names[i];
 
-                if (goods.GetPrice(name) == 0)
+                if (m_PricedOnly && goods.GetPrice(name) == 0)
                 {
                     continue;
                 }

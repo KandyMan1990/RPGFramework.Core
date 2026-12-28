@@ -13,6 +13,9 @@ namespace RPGFramework.Core.Editor
         /// <summary>The status database's file, before the items' and the spells', which can cure one.</summary>
         public const int STATUSES = 150;
 
+        /// <summary>The class database's file.</summary>
+        public const int CLASSES = 175;
+
         /// <summary>The item database's file.</summary>
         public const int ITEMS = 200;
 

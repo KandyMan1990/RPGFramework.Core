@@ -50,6 +50,19 @@ namespace RPGFramework.Core.Editor
         VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(StatusDatabaseAsset), TITLE);
     }
 
+    internal sealed class ClassDatabaseSection : IGameDataSection
+    {
+        private const string TITLE = "Class Database";
+
+        string IGameDataSection.Tab => GameDataTabs.CLASSES;
+
+        int IGameDataSection.Order => GameDataTabs.CLASSES_ORDER;
+
+        string IGameDataSection.Title => TITLE;
+
+        VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(ClassDatabaseAsset), TITLE);
+    }
+
     internal sealed class ItemDatabaseSection : IGameDataSection
     {
         private const string TITLE = "Item Database";
