@@ -1626,6 +1626,18 @@ IDatabaseFileExport        cards = files.Create<CardDatabase>("Card Database", "
   again before playing in the editor. Text is built from the master's last Pull on this machine; a machine that has
   not pulled ships the files it has.
 
+**What only a bundle uses is kept in the player.** Unity strips from an IL2CPP player what nothing in the build names, and
+it does not look in asset bundles, so a component only a field holds could be missing there and never in the editor. As the
+player is stripped, Core tells Unity every type the bundles under `StreamingAssets` hold, read from the `.manifest` file
+Unity leaves beside each: their scripts, the classes a `[SerializeReference]` field holds, and Unity's own components,
+which a phone's build links in one by one.
+
+- **A bundle of your own is covered** where it is under `StreamingAssets`, its manifest beside it, as the player is built.
+  What only a bundle from elsewhere uses, one downloaded say, is yours to name in a `link.xml`.
+- **What was kept** is listed in `Library/RPGFramework/BundledTypes.xml`, written again by every build that strips.
+- **Leave Managed Stripping Level at Minimal**, IL2CPP's default. Above it Unity strips the constructors dependency
+  injection calls, and the game does not start.
+
 ---
 
 ## Tests
