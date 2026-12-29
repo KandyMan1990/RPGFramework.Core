@@ -32,7 +32,7 @@ namespace RPGFramework.Core.Tests.Codex
         [Test]
         public void ThenItNamesNoSheets()
         {
-            Assert.That(m_Database.SheetNames, Is.Empty);
+            Assert.That(m_Database.Sheets, Is.Empty);
         }
     }
 }

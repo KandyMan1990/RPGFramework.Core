@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RPGFramework.Core.Databases;
-using UnityEditor;
 
 namespace RPGFramework.Core.Editor
 {
@@ -21,27 +19,15 @@ namespace RPGFramework.Core.Editor
         {
             m_Names = new List<string>();
 
-            string[] guids = AssetDatabase.FindAssets("t:" + nameof(CharacterDatabase));
+            IReadOnlyList<CharacterEntry> characters = CharacterExport.ProjectCharacters();
 
-            for (int i = 0; i < guids.Length; i++)
+            for (int i = 0; i < characters.Count; i++)
             {
-                CharacterDatabase database = AssetDatabase.LoadAssetAtPath<CharacterDatabase>(AssetDatabase.GUIDToAssetPath(guids[i]));
+                string name = characters[i].Name;
 
-                if (database == null)
+                if (!string.IsNullOrEmpty(name) && !m_Names.Contains(name))
                 {
-                    continue;
-                }
-
-                IReadOnlyList<CharacterDefinition> characters = database.Characters;
-
-                for (int j = 0; j < characters.Count; j++)
-                {
-                    string name = characters[j].Name;
-
-                    if (!string.IsNullOrEmpty(name) && !m_Names.Contains(name))
-                    {
-                        m_Names.Add(name);
-                    }
+                    m_Names.Add(name);
                 }
             }
 

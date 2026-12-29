@@ -6,7 +6,7 @@ namespace RPGFramework.Core.Editor.Dialogue
     /// </summary>
     public interface IMenuTextValidator
     {
-        /// <summary>Whether a sheet holds the key.</summary>
+        /// <summary>Whether a sheet holds the key, or, in a project with no sheets, the text it was given does in every language.</summary>
         bool Holds(string key);
 
         /// <summary>What is wrong with a text a menu reads as marked up, each problem beginning with its language.</summary>

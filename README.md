@@ -166,7 +166,6 @@ service and the stores above, after your global installer and each only where it
 replaces Core's. **Your global installer binds**:
 
 - the module database, and a module router;
-- your **Character Database**, as `ICharacterDatabase`, which the menus show each party member's name and portrait from;
 - your **variable map**, as `IVariableMap`, `IMemoryServiceArgs` and `ITempMemoryArgs`;
 - a **Transition Config** (Create > RPG Framework > Transitions), as `ITransitionConfig`: the panel the transitions
   draw on — Core's **`TransitionPanelSettings`**, which sorts above its own — and the transitions used when none is
@@ -247,9 +246,13 @@ Core's item effects change it, read through **`IHitPointStore`**: a member at 0 
 maximum in `MaxHp`; a game that works it out from a level and equipment as it is asked binds its own store, and leaves
 `MaxHp` unused. What ails them is in `Statuses` (*Statuses*, below), and how far they have grown in `Experience` and
 `Level` (*Experience and levels*, below). A character is named by its name's hash: list your
-characters in a **Character Database** (Create > RPG Framework > Core > Character Database), each with the key of the
+characters in a **Character Database** (Create > RPG Framework > Core > Character Database, or the Game Data window's
+Characters tab), one in the project, each with the key of the
 name a player reads, a portrait and, in a game with levels, a class, and the Variable Map offers their names for each
-record's `Character`. Author a
+record's `Character`. Its **Export** writes it to `Assets/StreamingAssets/Characters.bin`: Core reads the names and classes
+once, as the game starts, and binds `ICharacterDatabase` over them. **The portraits are in memory only while something holds
+them**, as Menu does while a menu is open. A module of your own that shows one resolves `ICharacterPortraitLoader`, awaits its
+`LoadAsync` as it enters and calls `Release` as it leaves; until then `CharacterDefinition.Portrait` is null. Author a
 record for every playable character in the map's defaults, mark who has joined, and set `Party` to a new game's
 party; a character who leaves keeps their record, and leaves the party too. Code reads and changes it through
 `IPartyStore`, as Field's party opcodes do. A character no record names, joining, takes the first record no one wears
@@ -290,7 +293,8 @@ window*). So a changed item or icon is a redeployed file, not a new build.
 - The inspector shows what stops the export — an item, kind or effect without a name or sharing one, an item of a
   kind or with an effect the database does not declare, an item the menu can use with no effect, a name argument
   left empty, a choice starting on a member for an item not used on one, a key not written `Sheet/Key` or one no
-  localisation sheet holds (every database's export refuses that, as the menus read a key with nothing to fall back on), one of Core's
+  localisation sheet holds (every database's export refuses that, as the menus read a key with nothing to fall back on; a project with no sheets at all, as one begun
+  from the samples, is checked against the text installed in it), one of Core's
   effects declared otherwise than Core reads it, a heal of nothing or below zero, a revive whose `Of` is not above 0, a cure
   of a status your Status Database lacks — and whether the file holds the database as it is. **A player build writes it again where it does not**, an edited icon included,
   before it starts, and refuses the database while anything stops its export (*A player build*, below).
@@ -652,7 +656,7 @@ internal sealed class LearnedSpellGoods : IGoodsProvider
 
     GoodsPurchase IGoodsProvider.Purchase => GoodsPurchase.Member;
 
-    string[] IGoodsProvider.SheetNames => m_Spells.SheetNames;
+    ulong[] IGoodsProvider.Sheets => m_Spells.Sheets;
 
     async Task IGoodsProvider.LoadAsync()
     {
@@ -820,7 +824,7 @@ level and never again for it, so a random gain written to a field there is kept.
 equipment works out from their level, and teaches one character a spell:
 
 ```csharp
-string[] IGrowthProvider.SheetNames => new[] { "Spells" };
+ulong[] IGrowthProvider.Sheets => new[] { Fnv1a64.Hash("Spells") };
 
 ulong[] IGrowthProvider.OnLevelGained(int record, int level)
 {
@@ -888,8 +892,8 @@ At run time, **`ICodexDatabaseLoader`**, which Core binds, reads the file afresh
 it known, and whether a state `IsListed` — and gives an entry's **`CodexCategoryDefinition`** by its category's hash, whose `GetStateKey(state)` is a state's name key,
 0 for none. A
 **`CodexParagraph`** has its `TextKey`, 0 for a picture alone; `LeadsTo`, the name hash of the entry it is a link to, 0
-for none; `Shows(state)`; and `ShownWhen`, the names of the Bool variables that must hold too. `SheetNames` names every
-sheet the codex's keys are in.
+for none; `Shows(state)`; and `ShownWhen`, the names of the Bool variables that must hold too. `Sheets` holds the
+hash of every sheet's name the codex's keys are in.
 
 `GetPicture(entry)` makes an entry's picture once, kept until the database is disposed of. `GetPicture(paragraph)` makes
 a paragraph's, which may be as large as a page, so whatever shows an entry calls **`ReleasePictures(entry)`** as it stops
@@ -1528,17 +1532,15 @@ tab's, **Export All** every tab's, in this order, as the fields' checks read eve
 | Tab | What its export writes |
 | --- | --- |
 | Text | the `.locbin` files, the manifest and any keys classes, from the master's last Pull (Generate files) |
-| Statuses, Classes, Items, Spells, Equipment, Shops, Codex, Tutorials | the database's file in `StreamingAssets` |
+| Statuses, Classes, Characters, Items, Spells, Equipment, Shops, Codex, Tutorials | the database's file in `StreamingAssets` |
 | Music, Sound Effects | a bundle per song or sound, once the project reads them from bundles: build them first with the provider's Build bundles |
-| Battle Arenas | `BattleArenaDatabase.cs` and a bundle per arena |
-| Fields | `FieldDatabase.cs` and a bundle per field, its scripts compiled into it |
+| Battle Arenas | `Arenas.bin`, their list, and a bundle per arena |
+| Fields | `Fields.bin`, their list, and a bundle per field, its scripts compiled into it |
 
-- **One refused leaves the rest to run.** An export reports what stops it before it runs — a database's problems, no
-  folder for a script — and the console lists each refused export's problems.
-- **A generated script is compiled once every export has run**, and only when one was written, as building bundles in
+- **One refused leaves the rest to run.** An export reports what stops it before it runs — a database's problems, a
+  field's — and the console lists each refused export's problems.
+- **A generated script — a sheet's keys class — is compiled once every export has run**, and only when one was written, as building bundles in
   the same call would drop the compile its write started.
-- **The arena and field scripts go where their assets say**: the arena database's Script Folder and Script Namespace,
-  and the same two beside the Field Designer's list of fields, set once.
 - **Edits the Fields tab holds unsaved** are offered a save first, as an export reads what is saved.
 - **A tab whose data has changed since its export** is marked with a yellow dot in the list, where its export can tell:
   a database edited, a song added, a variable moved since the fields were exported. Hovering the tab says so too, and
@@ -1612,11 +1614,10 @@ IDatabaseFileExport        cards = files.Create<CardDatabase>("Card Database", "
 **Every player build runs the exports first**, before it starts, in Export All's order, so nothing it ships is stale:
 
 - **What is data is written again for the build's platform**, each file only where it has changed: the item, spell,
-  equipment, shop, codex and tutorial files, the text's `.locbin` files and manifest, and the music, sound, arena and field bundles, the
+  equipment, shop, codex and tutorial files, the lists of arenas and fields, the text's `.locbin` files and manifest, and the music, sound, arena and field bundles, the
   fields' scripts compiled against the variable map and the opcodes as they are.
-- **What is code is compared**, as a build cannot compile a script it writes: `BattleArenaDatabase.cs`,
-  `FieldDatabase.cs` and a sheet's keys class. **One that would change refuses the build**: Export All, let it compile,
-  then build.
+- **What is code is compared**, as a build cannot compile a script it writes: a sheet's keys class. **One that would change
+  refuses the build**: Export All, let it compile, then build.
 - **What stops an export refuses the build too** — a database's problems, a field's — every one listed by tab once all
   have run.
 - **Only the bundles that changed are built again**, the rest kept from the last build, and those no longer listed

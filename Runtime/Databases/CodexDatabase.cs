@@ -10,23 +10,23 @@ namespace RPGFramework.Core.Databases
     /// </summary>
     internal sealed class CodexDatabase : ICodexDatabase
     {
-        private readonly string[]                  m_SheetNames;
+        private readonly ulong[]                   m_Sheets;
         private readonly CodexCategoryDefinition[] m_Categories;
         private readonly CodexEntryDefinition[]    m_Entries;
         private readonly DeclaredIcons             m_Pictures;
         private readonly DeclaredIcons             m_ParagraphPictures;
 
-        internal CodexDatabase(string[] sheetNames, CodexCategoryDefinition[] categories, CodexEntryDefinition[] entries, DeclaredIcons pictures,
+        internal CodexDatabase(ulong[] sheets, CodexCategoryDefinition[] categories, CodexEntryDefinition[] entries, DeclaredIcons pictures,
                                DeclaredIcons paragraphPictures)
         {
-            m_SheetNames        = sheetNames;
+            m_Sheets            = sheets;
             m_Categories        = categories;
             m_Entries           = entries;
             m_Pictures          = pictures;
             m_ParagraphPictures = paragraphPictures;
         }
 
-        string[] ICodexDatabase.SheetNames => m_SheetNames;
+        ulong[] ICodexDatabase.Sheets => m_Sheets;
 
         IReadOnlyList<CodexEntryDefinition> ICodexDatabase.Entries => m_Entries;
 

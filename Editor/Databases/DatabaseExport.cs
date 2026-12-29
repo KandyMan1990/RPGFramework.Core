@@ -228,7 +228,7 @@ namespace RPGFramework.Core.Editor
         /// The sheets the entries' keys are in, each key's part before <c>/</c>, and those of the words their marked-up texts
         /// show, sorted.
         /// </summary>
-        internal static void WriteSheetNames(BinaryWriter writer, IReadOnlyList<IUsableEntry> entries, ISheetTexts texts)
+        internal static void WriteSheets(BinaryWriter writer, IReadOnlyList<IUsableEntry> entries, ISheetTexts texts)
         {
             List<string> sheets = new List<string>();
 
@@ -241,11 +241,11 @@ namespace RPGFramework.Core.Editor
                 AddMarkupSheets(sheets, entries[i].RefusedText, texts);
             }
 
-            WriteSheetNames(writer, sheets);
+            WriteSheets(writer, sheets);
         }
 
-        /// <summary>The sheets gathered by <see cref="AddSheet" />, sorted.</summary>
-        internal static void WriteSheetNames(BinaryWriter writer, List<string> sheets)
+        /// <summary>The sheets gathered by <see cref="AddSheet" />, sorted by name, each as its name's hash.</summary>
+        internal static void WriteSheets(BinaryWriter writer, List<string> sheets)
         {
             sheets.Sort(StringComparer.Ordinal);
 
@@ -253,7 +253,7 @@ namespace RPGFramework.Core.Editor
 
             for (int i = 0; i < sheets.Count; i++)
             {
-                writer.Write(sheets[i]);
+                writer.Write(Fnv1a64.Hash(sheets[i]));
             }
         }
 
@@ -456,6 +456,12 @@ namespace RPGFramework.Core.Editor
             return string.IsNullOrEmpty(name) ? 0UL : Fnv1a64.Hash(name);
         }
 
+        /// <summary>The hash of the name of the sheet a key is in; 0 for a key left blank, or not written <c>Sheet/Key</c>.</summary>
+        internal static ulong SheetHashOrNone(string key)
+        {
+            return IsKey(key) ? Fnv1a64.Hash(SheetOf(key)) : 0UL;
+        }
+
         /// <summary>The sheet a key is in, its part before <c>/</c>, once; nothing for a key not written <c>Sheet/Key</c>.</summary>
         internal static void AddSheet(List<string> sheets, string key)
         {
@@ -464,7 +470,7 @@ namespace RPGFramework.Core.Editor
                 return;
             }
 
-            string sheet = key.Substring(0, key.IndexOf(KEY_SEPARATOR));
+            string sheet = SheetOf(key);
 
             if (!sheets.Contains(sheet))
             {
@@ -650,6 +656,8 @@ namespace RPGFramework.Core.Editor
 
             return -1;
         }
+
+        private static string SheetOf(string key) => key.Substring(0, key.IndexOf(KEY_SEPARATOR));
 
         private static bool IsKey(string key)
         {

@@ -22,30 +22,30 @@ namespace RPGFramework.Core.Editor
             return DatabaseExport.ProjectDatabasePaths<ClassDatabaseAsset>();
         }
 
-        /// <summary>Every character of the project's character databases, whose entries name the classes.</summary>
-        internal static IReadOnlyList<CharacterDefinition> ProjectCharacters()
+        /// <summary>The name of every class of the project's class databases, which its characters' entries name.</summary>
+        internal static IReadOnlyList<string> ProjectClassNames()
         {
-            List<CharacterDefinition> characters = new List<CharacterDefinition>();
-            string[]                  paths      = DatabaseExport.ProjectDatabasePaths<CharacterDatabase>();
+            List<string> names = new List<string>();
+            string[]     paths = ProjectDatabasePaths();
 
             for (int i = 0; i < paths.Length; i++)
             {
-                CharacterDatabase database = AssetDatabase.LoadAssetAtPath<CharacterDatabase>(paths[i]);
+                IReadOnlyList<ClassEntry> classes = AssetDatabase.LoadAssetAtPath<ClassDatabaseAsset>(paths[i]).Classes;
 
-                characters.AddRange(database.Characters);
+                for (int j = 0; j < classes.Count; j++)
+                {
+                    if (!string.IsNullOrEmpty(classes[j].Name))
+                    {
+                        names.Add(classes[j].Name);
+                    }
+                }
             }
 
-            return characters;
+            return names;
         }
 
-        /// <summary>What stops the database being exported in this project, checked against its characters.</summary>
-        internal static string[] ProjectProblems(ClassDatabaseAsset database)
-        {
-            return Problems(database, ProjectCharacters());
-        }
-
-        /// <summary>What stops the database being exported, a character in a class it lacks among it; empty when nothing does.</summary>
-        internal static string[] Problems(ClassDatabaseAsset database, IReadOnlyList<CharacterDefinition> characters)
+        /// <summary>What stops the database being exported; empty when nothing does.</summary>
+        internal static string[] Problems(ClassDatabaseAsset database)
         {
             List<string>              problems = new List<string>();
             IReadOnlyList<ClassEntry> classes  = database.Classes;
@@ -67,16 +67,6 @@ namespace RPGFramework.Core.Editor
                 }
             }
 
-            for (int i = 0; i < characters.Count; i++)
-            {
-                string name = characters[i].Class;
-
-                if (!string.IsNullOrEmpty(name) && IndexOf(classes, name) < 0)
-                {
-                    problems.Add($"{characters[i].Name} is in the class {name}, which the Class Database lacks");
-                }
-            }
-
             return problems.ToArray();
         }
 
@@ -95,7 +85,7 @@ namespace RPGFramework.Core.Editor
         /// <summary>Whether the project's file holds the database as it is now; no file holds one with problems.</summary>
         internal static bool IsExported(ClassDatabaseAsset database)
         {
-            return File.Exists(FILE_PATH) && ProjectProblems(database).Length == 0 && IsCurrent(File.ReadAllBytes(FILE_PATH), database);
+            return File.Exists(FILE_PATH) && Problems(database).Length == 0 && IsCurrent(File.ReadAllBytes(FILE_PATH), database);
         }
 
         /// <summary>Writes the project's file, only when what it holds would change; true when it was written.</summary>

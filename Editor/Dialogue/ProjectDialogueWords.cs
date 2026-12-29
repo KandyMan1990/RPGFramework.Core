@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Memory;
 using RPGFramework.Localisation.Editor;
@@ -14,7 +13,7 @@ namespace RPGFramework.Core.Editor.Dialogue
     /// </summary>
     internal sealed class ProjectDialogueWords : IDialogueWords
     {
-        private readonly CharacterDefinition[]      m_Characters;
+        private readonly CharacterEntry[]           m_Characters;
         private readonly int                        m_PartySize;
         private readonly DialogueCommandAttribute[] m_Commands;
         private readonly IVariableMap               m_VariableMap;
@@ -29,7 +28,7 @@ namespace RPGFramework.Core.Editor.Dialogue
         /// The text last generated; null to take every key as there and show the key itself, as while text arrives, since
         /// what a line names may be arriving with it.
         /// </param>
-        internal ProjectDialogueWords(CharacterDefinition[] characters, int partySize, DialogueCommandAttribute[] commands, IVariableMap variableMap, ILocalisationFiles files)
+        internal ProjectDialogueWords(CharacterEntry[] characters, int partySize, DialogueCommandAttribute[] commands, IVariableMap variableMap, ILocalisationFiles files)
         {
             m_Characters  = characters;
             m_PartySize   = partySize;
@@ -125,7 +124,7 @@ namespace RPGFramework.Core.Editor.Dialogue
             return declared != null;
         }
 
-        private string NameOf(CharacterDefinition character)
+        private string NameOf(CharacterEntry character)
         {
             RecordKey(character.NameKey);
 
@@ -140,21 +139,16 @@ namespace RPGFramework.Core.Editor.Dialogue
             }
         }
 
-        private static CharacterDefinition[] NamedCharacters()
+        private static CharacterEntry[] NamedCharacters()
         {
-            List<CharacterDefinition> named = new List<CharacterDefinition>();
-            string[]                  guids = AssetDatabase.FindAssets("t:" + nameof(CharacterDatabase));
+            IReadOnlyList<CharacterEntry> characters = CharacterExport.ProjectCharacters();
+            List<CharacterEntry>          named      = new List<CharacterEntry>();
 
-            for (int i = 0; i < guids.Length; i++)
+            for (int i = 0; i < characters.Count; i++)
             {
-                CharacterDatabase database = AssetDatabase.LoadAssetAtPath<CharacterDatabase>(AssetDatabase.GUIDToAssetPath(guids[i]));
-
-                for (int j = 0; j < database.Characters.Count; j++)
+                if (!string.IsNullOrEmpty(characters[i].NameKey))
                 {
-                    if (!string.IsNullOrEmpty(database.Characters[j].NameKey))
-                    {
-                        named.Add(database.Characters[j]);
-                    }
+                    named.Add(characters[i]);
                 }
             }
 

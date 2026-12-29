@@ -25,7 +25,7 @@ namespace RPGFramework.Core.Shops
 
         GoodsPurchase IGoodsProvider.Purchase => GoodsPurchase.HowMany;
 
-        string[] IGoodsProvider.SheetNames => m_Database.SheetNames;
+        ulong[] IGoodsProvider.Sheets => m_Database.Sheets;
 
         async Task IGoodsProvider.LoadAsync()
         {

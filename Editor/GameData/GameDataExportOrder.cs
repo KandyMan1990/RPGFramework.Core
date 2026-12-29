@@ -16,6 +16,9 @@ namespace RPGFramework.Core.Editor
         /// <summary>The class database's file.</summary>
         public const int CLASSES = 175;
 
+        /// <summary>The character database's file, after the classes its characters are in.</summary>
+        public const int CHARACTERS = 180;
+
         /// <summary>The item database's file.</summary>
         public const int ITEMS = 200;
 
@@ -40,10 +43,10 @@ namespace RPGFramework.Core.Editor
         /// <summary>The sound effects' bundles.</summary>
         public const int SOUND_EFFECTS = 800;
 
-        /// <summary>The arenas' database script and bundles.</summary>
+        /// <summary>The arenas' file and bundles.</summary>
         public const int ARENAS = 900;
 
-        /// <summary>The fields' database script and bundles.</summary>
+        /// <summary>The fields' file and bundles.</summary>
         public const int FIELDS = 1000;
     }
 }

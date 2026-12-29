@@ -8,8 +8,8 @@ namespace RPGFramework.Core.Levels
     /// </summary>
     public interface IGrowthProvider
     {
-        /// <summary>The sheets of the texts it returns, which whatever shows them loads first.</summary>
-        string[] SheetNames { get; }
+        /// <summary>The sheets of the texts it returns, by their names' hashes, which whatever shows them loads first.</summary>
+        ulong[] Sheets { get; }
 
         /// <summary>
         /// Raises whatever the member in this roster record gains by reaching a level: their numbers, a spell, a random
@@ -32,7 +32,7 @@ namespace RPGFramework.Core.Levels
     /// <summary>The growth of a game that raises nothing: Core binds it unless the game's installer binds its own.</summary>
     internal sealed class NullGrowthProvider : IGrowthProvider
     {
-        string[] IGrowthProvider.SheetNames => Array.Empty<string>();
+        ulong[] IGrowthProvider.Sheets => Array.Empty<ulong>();
 
         ulong[] IGrowthProvider.OnLevelGained(int record, int level) => null;
 

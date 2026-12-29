@@ -38,8 +38,8 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[]      sheetNames = DatabaseFile.ReadSheetNames(reader);
-            DeclaredIcons kinds      = DatabaseFile.ReadIcons(reader);
+            ulong[]       sheets = DatabaseFile.ReadSheets(reader);
+            DeclaredIcons kinds  = DatabaseFile.ReadIcons(reader);
 
             EquipSlotDefinition[] slots = new EquipSlotDefinition[reader.ReadUInt16()];
 
@@ -71,7 +71,7 @@ namespace RPGFramework.Core.Databases
 
             DatabaseFile.ReadIconImages(reader, kinds);
 
-            return new EquipmentDatabase(sheetNames, slots, pieces, kinds);
+            return new EquipmentDatabase(sheets, slots, pieces, kinds);
         }
 
         private static ulong[] ReadHashes(BinaryReader reader)

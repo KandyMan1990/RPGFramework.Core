@@ -89,7 +89,7 @@ namespace RPGFramework.Core.Editor
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, SheetNames(categories, entries, texts));
+            DatabaseExport.WriteSheets(writer, SheetsOf(categories, entries, texts));
             WriteCategories(writer, categories);
             DatabaseExport.WriteIcons(writer, EntryNames(entries), Pictures(entries), icons);
 
@@ -443,7 +443,7 @@ namespace RPGFramework.Core.Editor
             return -1;
         }
 
-        private static List<string> SheetNames(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, ISheetTexts texts)
+        private static List<string> SheetsOf(IReadOnlyList<CodexCategoryEntry> categories, IReadOnlyList<CodexEntry> entries, ISheetTexts texts)
         {
             List<string> sheets = new List<string>();
 

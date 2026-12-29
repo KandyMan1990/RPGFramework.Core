@@ -2,6 +2,7 @@ using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Shops;
 using RPGFramework.Core.Tests.Store;
+using RPGFramework.Hashing;
 
 namespace RPGFramework.Core.Tests.Shops
 {
@@ -37,7 +38,7 @@ namespace RPGFramework.Core.Tests.Shops
         [Test]
         public void ThenTheirSheetIsNamed()
         {
-            Assert.That(m_Items.SheetNames, Is.EqualTo(new[] { FakeItemDatabase.SHEET }));
+            Assert.That(m_Items.Sheets, Is.EqualTo(new[] { Fnv1a64.Hash(FakeItemDatabase.SHEET) }));
         }
     }
 }

@@ -7,8 +7,8 @@ namespace RPGFramework.Core.Databases
     /// </summary>
     public interface IShopDatabase
     {
-        /// <summary>The sheets the shops' names are in, for whatever shows their text to load.</summary>
-        string[] SheetNames { get; }
+        /// <summary>The sheets the shops' names are in, by the sheets' names' hashes, for whatever shows their text to load.</summary>
+        ulong[] Sheets { get; }
 
         /// <summary>The name hash of the sound played as something is bought or sold, in every shop; 0 for Confirm.</summary>
         ulong TradeSound { get; }

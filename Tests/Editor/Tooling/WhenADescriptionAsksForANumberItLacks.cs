@@ -3,6 +3,7 @@ using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Tests.Databases;
 using RPGFramework.Core.Tests.Statuses;
+using RPGFramework.Hashing;
 using UnityEngine;
 
 namespace RPGFramework.Core.Tests.Tooling
@@ -110,11 +111,11 @@ namespace RPGFramework.Core.Tests.Tooling
             m_Texts.Add("Places/Cellar", "the cellar").Add("Items/KeyHelp", "Opens {Text Places/Cellar}.");
 
             IItemDatabase database = ItemFile.Read(ItemExport.Write(m_Asset, new FakeIconEncoder(1), m_Texts.Texts));
-            string[]      sheets   = database.SheetNames;
+            ulong[]       sheets   = database.Sheets;
 
             database.Dispose();
 
-            Assert.That(sheets, Is.EqualTo(new[] { "Camp", "Items", "Places" }));
+            Assert.That(sheets, Is.EqualTo(new[] { Fnv1a64.Hash("Camp"), Fnv1a64.Hash("Items"), Fnv1a64.Hash("Places") }));
         }
 
         [Test]

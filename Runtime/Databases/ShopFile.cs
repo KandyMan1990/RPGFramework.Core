@@ -37,7 +37,7 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[]         sheetNames = DatabaseFile.ReadSheetNames(reader);
+            ulong[]          sheets     = DatabaseFile.ReadSheets(reader);
             ulong            tradeSound = reader.ReadUInt64();
             ShopDefinition[] shops      = new ShopDefinition[reader.ReadUInt16()];
 
@@ -50,7 +50,7 @@ namespace RPGFramework.Core.Databases
                 shops[i] = new ShopDefinition(shop, nameKey, wares);
             }
 
-            return new ShopDatabase(sheetNames, tradeSound, shops);
+            return new ShopDatabase(sheets, tradeSound, shops);
         }
 
         private static ShopWare[] ReadWares(BinaryReader reader)

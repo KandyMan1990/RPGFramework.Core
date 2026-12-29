@@ -104,7 +104,7 @@ namespace RPGFramework.Core.Editor
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, SheetsOf(slots, pieces, texts));
+            DatabaseExport.WriteSheets(writer, SheetsOf(slots, pieces, texts));
             DatabaseExport.WriteKinds(writer, database.Kinds, icons);
 
             writer.Write((ushort)slots.Count);

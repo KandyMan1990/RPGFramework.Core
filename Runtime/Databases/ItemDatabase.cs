@@ -6,20 +6,20 @@ namespace RPGFramework.Core.Databases
     /// <summary>The items and kinds an item file holds, each kind's icon made from its PNG the first time it is asked for.</summary>
     internal sealed class ItemDatabase : IItemDatabase
     {
-        private readonly string[]         m_SheetNames;
+        private readonly ulong[]          m_Sheets;
         private readonly ItemDefinition[] m_Items;
         private readonly DeclaredIcons    m_Kinds;
         private readonly DeclaredEffects  m_Effects;
 
-        internal ItemDatabase(string[] sheetNames, ItemDefinition[] items, DeclaredIcons kinds, DeclaredEffects effects)
+        internal ItemDatabase(ulong[] sheets, ItemDefinition[] items, DeclaredIcons kinds, DeclaredEffects effects)
         {
-            m_SheetNames = sheetNames;
-            m_Items      = items;
-            m_Kinds      = kinds;
-            m_Effects    = effects;
+            m_Sheets  = sheets;
+            m_Items   = items;
+            m_Kinds   = kinds;
+            m_Effects = effects;
         }
 
-        string[] IItemDatabase.SheetNames => m_SheetNames;
+        ulong[] IItemDatabase.Sheets => m_Sheets;
 
         bool IItemDatabase.TryGetDefinition(ulong item, out ItemDefinition definition)
         {

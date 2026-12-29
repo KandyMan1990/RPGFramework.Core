@@ -19,6 +19,10 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         string[] ILocalisationFiles.GenerateForBuild(ScriptableObject master) => throw new NotSupportedException();
 
+        bool ILocalisationFiles.HasKey(string key) => throw new NotSupportedException();
+
+        bool ILocalisationFiles.HasSheet(string sheet) => throw new NotSupportedException();
+
         bool ILocalisationFiles.TryGetText(string key, string language, out string text)
         {
             text = key == "Items/Potion" || key == Characters.KNIGHTS_KEY ? $"{key} in {language}" : null;

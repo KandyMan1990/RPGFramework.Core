@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -13,19 +12,19 @@ namespace RPGFramework.Core.Tests.GameData
         private const string FIRST  = "Assets/Data/Character Database.asset";
         private const string SECOND = "Assets/Old/Character Database.asset";
 
-        private CharacterDatabase     m_First;
-        private CharacterDatabase     m_Second;
-        private ProjectAssetInspector m_Inspector;
+        private CharacterDatabaseAsset m_First;
+        private CharacterDatabaseAsset m_Second;
+        private ProjectAssetInspector  m_Inspector;
 
         [SetUp]
         public void SetUp()
         {
-            m_First  = ScriptableObject.CreateInstance<CharacterDatabase>();
-            m_Second = ScriptableObject.CreateInstance<CharacterDatabase>();
+            m_First  = ScriptableObject.CreateInstance<CharacterDatabaseAsset>();
+            m_Second = ScriptableObject.CreateInstance<CharacterDatabaseAsset>();
 
             IProjectAssets assets = new FakeProjectAssets(new[] { FIRST, SECOND }, new Object[] { m_First, m_Second });
 
-            m_Inspector = new ProjectAssetInspector(typeof(CharacterDatabase), "Character Database", assets);
+            m_Inspector = new ProjectAssetInspector(typeof(CharacterDatabaseAsset), "Character Database", assets);
         }
 
         [TearDown]

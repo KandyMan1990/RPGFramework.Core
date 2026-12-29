@@ -1,43 +1,40 @@
 using System;
-using RPGFramework.Hashing;
-using UnityEngine;
-#if UNITY_EDITOR
-using System.Collections.Generic;
-#endif
+using System.Threading.Tasks;
+using RPGFramework.Core.StreamingAssets;
 
 namespace RPGFramework.Core.Databases
 {
-    /// <summary>
-    /// The game's characters, each by name. Bound by the game's global installer as <see cref="ICharacterDatabase" />; the
-    /// Variable Map offers its names for each <see cref="Memory.CoreVariables.ROSTER" /> record's character.
-    /// </summary>
-    [CreateAssetMenu(menuName = "RPG Framework/Core/Character Database", fileName = "Character Database")]
-    public sealed class CharacterDatabase : ScriptableObject, ICharacterDatabase
+    /// <summary>Reads the characters' file into the character database, once, as Core starts and before the game's own start-up.</summary>
+    internal interface ICharacterDatabaseLoader
     {
-        [SerializeField]
-        private CharacterDefinition[] m_Characters = Array.Empty<CharacterDefinition>();
+        Task LoadAsync();
+    }
 
-        [NonSerialized]
-        private ulong[] m_Hashes;
+    /// <summary>
+    /// The characters a character file holds, none until it is loaded. Kept for the life of the game, as a message putting in
+    /// a name and a level worked out from a class cannot wait for a file; their portraits are not.
+    /// </summary>
+    internal sealed class CharacterDatabase : ICharacterDatabase, ICharacterDatabaseLoader
+    {
+        private readonly IStreamingAssetLoader m_StreamingAssets;
+        private readonly string                m_Location;
+        private readonly CharacterPortraits    m_Portraits;
 
-#if UNITY_EDITOR
-        internal const string CHARACTERS = nameof(m_Characters);
+        private CharacterDefinition[] m_Characters;
 
-        internal IReadOnlyList<CharacterDefinition> Characters => m_Characters;
-
-        private void OnValidate()
+        internal CharacterDatabase(IStreamingAssetLoader streamingAssets, string location, CharacterPortraits portraits)
         {
-            m_Hashes = null;
+            m_StreamingAssets = streamingAssets;
+            m_Location        = location;
+            m_Portraits       = portraits;
+            m_Characters      = Array.Empty<CharacterDefinition>();
         }
-#endif
 
         bool ICharacterDatabase.TryGetDefinition(ulong character, out CharacterDefinition definition)
         {
-            m_Hashes ??= HashNames();
-
-            for (int i = 0; i < m_Hashes.Length; i++)
+            for (int i = 0; i < m_Characters.Length; i++)
             {
-                if (m_Hashes[i] == character)
+                if (m_Characters[i].Character == character)
                 {
                     definition = m_Characters[i];
                     return true;
@@ -48,16 +45,16 @@ namespace RPGFramework.Core.Databases
             return false;
         }
 
-        private ulong[] HashNames()
+        async Task ICharacterDatabaseLoader.LoadAsync()
         {
-            ulong[] hashes = new ulong[m_Characters.Length];
+            byte[] file = await m_StreamingAssets.LoadAsync(m_Location);
 
-            for (int i = 0; i < hashes.Length; i++)
+            if (file == null)
             {
-                hashes[i] = Fnv1a64.Hash(m_Characters[i].Name);
+                return;
             }
 
-            return hashes;
+            m_Characters = CharacterFile.Read(file, m_Portraits);
         }
     }
 }

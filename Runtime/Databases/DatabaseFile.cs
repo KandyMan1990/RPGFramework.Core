@@ -19,7 +19,18 @@ namespace RPGFramework.Core.Databases
         // The entry's target, an ItemTarget, in the flags' top four bits.
         internal const int TARGET_SHIFT = 4;
 
-        internal static string[] ReadSheetNames(BinaryReader reader) => ReadStrings(reader);
+        /// <summary>The hash of each sheet's name.</summary>
+        internal static ulong[] ReadSheets(BinaryReader reader)
+        {
+            ulong[] sheets = new ulong[reader.ReadUInt16()];
+
+            for (int i = 0; i < sheets.Length; i++)
+            {
+                sheets[i] = reader.ReadUInt64();
+            }
+
+            return sheets;
+        }
 
         /// <summary>The names of the Bool variables that must all hold for something to be shown; none for always.</summary>
         internal static string[] ReadShownWhen(BinaryReader reader) => ReadStrings(reader);

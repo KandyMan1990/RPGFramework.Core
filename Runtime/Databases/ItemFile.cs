@@ -38,9 +38,9 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[]        sheetNames = DatabaseFile.ReadSheetNames(reader);
-            DeclaredIcons   kinds      = DatabaseFile.ReadIcons(reader);
-            DeclaredEffects effects    = DatabaseFile.ReadEffects(reader);
+            ulong[]         sheets  = DatabaseFile.ReadSheets(reader);
+            DeclaredIcons   kinds   = DatabaseFile.ReadIcons(reader);
+            DeclaredEffects effects = DatabaseFile.ReadEffects(reader);
 
             ItemDefinition[] items = new ItemDefinition[reader.ReadInt32()];
 
@@ -88,7 +88,7 @@ namespace RPGFramework.Core.Databases
 
             DatabaseFile.ReadIconImages(reader, kinds);
 
-            return new ItemDatabase(sheetNames, items, kinds, effects);
+            return new ItemDatabase(sheets, items, kinds, effects);
         }
     }
 }

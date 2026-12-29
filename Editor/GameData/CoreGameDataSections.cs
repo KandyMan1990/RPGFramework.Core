@@ -1,7 +1,6 @@
 using RPGFramework.Audio.Music;
 using RPGFramework.Audio.Sfx;
 using RPGFramework.Core.Audio;
-using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Dialogue.UI;
 using RPGFramework.Core.Memory;
@@ -34,7 +33,7 @@ namespace RPGFramework.Core.Editor
 
         string IGameDataSection.Title => TITLE;
 
-        VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(CharacterDatabase), TITLE);
+        VisualElement IGameDataSection.Create() => new ProjectAssetInspector(typeof(CharacterDatabaseAsset), TITLE);
     }
 
     internal sealed class StatusDatabaseSection : IGameDataSection

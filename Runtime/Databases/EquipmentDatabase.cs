@@ -7,20 +7,20 @@ namespace RPGFramework.Core.Databases
     /// <summary>The slots, pieces and kinds an equipment file holds, each kind's icon made the first time it is asked for.</summary>
     internal sealed class EquipmentDatabase : IEquipmentDatabase
     {
-        private readonly string[]              m_SheetNames;
+        private readonly ulong[]               m_Sheets;
         private readonly EquipSlotDefinition[] m_Slots;
         private readonly EquipmentDefinition[] m_Pieces;
         private readonly DeclaredIcons         m_Kinds;
 
-        internal EquipmentDatabase(string[] sheetNames, EquipSlotDefinition[] slots, EquipmentDefinition[] pieces, DeclaredIcons kinds)
+        internal EquipmentDatabase(ulong[] sheets, EquipSlotDefinition[] slots, EquipmentDefinition[] pieces, DeclaredIcons kinds)
         {
-            m_SheetNames = sheetNames;
-            m_Slots      = slots;
-            m_Pieces     = pieces;
-            m_Kinds      = kinds;
+            m_Sheets = sheets;
+            m_Slots  = slots;
+            m_Pieces = pieces;
+            m_Kinds  = kinds;
         }
 
-        string[] IEquipmentDatabase.SheetNames => m_SheetNames;
+        ulong[] IEquipmentDatabase.Sheets => m_Sheets;
 
         IReadOnlyList<EquipSlotDefinition> IEquipmentDatabase.Slots => m_Slots;
 

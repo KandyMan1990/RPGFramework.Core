@@ -12,8 +12,8 @@ namespace RPGFramework.Core.Databases
     /// </summary>
     public interface IEquipmentDatabase : IDisposable
     {
-        /// <summary>The sheets the slots' and pieces' keys are in, for whatever shows their text to load.</summary>
-        string[] SheetNames { get; }
+        /// <summary>The sheets the slots' and pieces' keys are in, by their names' hashes, for whatever shows their text to load.</summary>
+        ulong[] Sheets { get; }
 
         /// <summary>The slots a member wears equipment in, in order: slot <c>i</c> is element <c>i</c> of a member's equipment.</summary>
         IReadOnlyList<EquipSlotDefinition> Slots { get; }

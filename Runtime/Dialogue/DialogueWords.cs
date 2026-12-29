@@ -100,7 +100,7 @@ namespace RPGFramework.Core.Dialogue
 
             if (!m_ChosenNames.TryGetName(character, out name))
             {
-                name = string.IsNullOrEmpty(definition.NameKey) ? string.Empty : m_Localisation.Get(definition.NameKey);
+                name = definition.NameKey == 0 ? string.Empty : m_Localisation.Get(definition.NameKey);
             }
 
             return true;

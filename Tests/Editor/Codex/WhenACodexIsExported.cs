@@ -80,7 +80,7 @@ namespace RPGFramework.Core.Tests.Codex
         [Test]
         public void ThenItsSheetsAreListed()
         {
-            Assert.That(m_Database.SheetNames, Is.EqualTo(new[] { "Bestiary", "Journal", "Quests" }));
+            Assert.That(m_Database.Sheets, Is.EqualTo(new[] { Fnv1a64.Hash("Bestiary"), Fnv1a64.Hash("Journal"), Fnv1a64.Hash("Quests") }));
         }
 
         [Test]

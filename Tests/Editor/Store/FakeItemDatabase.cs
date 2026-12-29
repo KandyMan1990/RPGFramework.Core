@@ -1,5 +1,6 @@
 using System;
 using RPGFramework.Core.Databases;
+using RPGFramework.Hashing;
 using UnityEngine;
 
 namespace RPGFramework.Core.Tests.Store
@@ -10,19 +11,19 @@ namespace RPGFramework.Core.Tests.Store
         internal const string SHEET = "Items";
 
         private readonly ItemDefinition[] m_Items;
-        private readonly string[]         m_SheetNames;
+        private readonly ulong[]          m_Sheets;
 
         internal FakeItemDatabase(ItemDefinition[] items)
         {
-            m_Items      = items;
-            m_SheetNames = new[] { SHEET };
+            m_Items  = items;
+            m_Sheets = new[] { Fnv1a64.Hash(SHEET) };
 
             Disposed = false;
         }
 
         internal bool Disposed { get; private set; }
 
-        string[] IItemDatabase.SheetNames => m_SheetNames;
+        ulong[] IItemDatabase.Sheets => m_Sheets;
 
         bool IItemDatabase.TryGetDefinition(ulong item, out ItemDefinition definition)
         {

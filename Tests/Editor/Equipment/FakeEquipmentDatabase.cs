@@ -10,16 +10,16 @@ namespace RPGFramework.Core.Tests.Equipment
     {
         private readonly EquipSlotDefinition[] m_Slots;
         private readonly EquipmentDefinition[] m_Pieces;
-        private readonly string[]              m_SheetNames;
+        private readonly ulong[]               m_Sheets;
 
         internal FakeEquipmentDatabase(EquipSlotDefinition[] slots, EquipmentDefinition[] pieces)
         {
-            m_Slots      = slots;
-            m_Pieces     = pieces;
-            m_SheetNames = Array.Empty<string>();
+            m_Slots  = slots;
+            m_Pieces = pieces;
+            m_Sheets = Array.Empty<ulong>();
         }
 
-        string[] IEquipmentDatabase.SheetNames => m_SheetNames;
+        ulong[] IEquipmentDatabase.Sheets => m_Sheets;
 
         IReadOnlyList<EquipSlotDefinition> IEquipmentDatabase.Slots => m_Slots;
 

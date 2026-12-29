@@ -1,4 +1,3 @@
-using System;
 using NUnit.Framework;
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
@@ -97,7 +96,7 @@ namespace RPGFramework.Core.Tests.Levels
         {
             ClassAuthoring.AddTyped(m_Asset, "Thief", 3, "10");
 
-            string[] problems = ClassExport.Problems(m_Asset, Array.Empty<CharacterDefinition>());
+            string[] problems = ClassExport.Problems(m_Asset);
 
             Assert.That(problems, Is.EqualTo(new[] { "Thief's levels: it has 1 numbers, where a last level of 3 needs 2: one for each level from the second" }));
         }
@@ -107,7 +106,7 @@ namespace RPGFramework.Core.Tests.Levels
         {
             ClassAuthoring.AddFormula(m_Asset, WARRIOR, 99, 1000, 0);
 
-            string[] problems = ClassExport.Problems(m_Asset, Array.Empty<CharacterDefinition>());
+            string[] problems = ClassExport.Problems(m_Asset);
 
             Assert.That(problems, Is.EqualTo(new[] { "Classes 0 and 2 are both named Warrior" }));
         }

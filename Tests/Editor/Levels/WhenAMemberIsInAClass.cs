@@ -15,9 +15,9 @@ namespace RPGFramework.Core.Tests.Levels
         private const string IN_CLASS  = "Fighter";
         private const string CLASSLESS = "Traveller";
 
-        private ClassDatabaseAsset m_Classes;
-        private CharacterDatabase  m_Characters;
-        private ILevelProvider     m_Provider;
+        private ClassDatabaseAsset     m_Classes;
+        private CharacterDatabaseAsset m_Characters;
+        private ILevelProvider         m_Provider;
 
         [SetUp]
         public void SetUp()
@@ -25,9 +25,9 @@ namespace RPGFramework.Core.Tests.Levels
             m_Classes = ClassAuthoring.Empty();
             ClassAuthoring.AddFormula(m_Classes, CLASS, 3, 100, 50);
 
-            m_Characters = ScriptableObject.CreateInstance<CharacterDatabase>();
-            ClassAuthoring.AddCharacter(m_Characters, IN_CLASS, CLASS);
-            ClassAuthoring.AddCharacter(m_Characters, CLASSLESS, string.Empty);
+            m_Characters = CharacterAuthoring.Empty();
+            CharacterAuthoring.Add(m_Characters, IN_CLASS,  string.Empty, CLASS,        null);
+            CharacterAuthoring.Add(m_Characters, CLASSLESS, string.Empty, string.Empty, null);
 
             LevelledRoster       roster = new LevelledRoster();
             ClassDatabase        loaded = new ClassDatabase(new FakeStreamingAssetLoader(ClassExport.Write(m_Classes)), "Classes.bin");
@@ -35,7 +35,7 @@ namespace RPGFramework.Core.Tests.Levels
 
             loader.LoadAsync().GetAwaiter().GetResult();
 
-            m_Provider = new ClassLevelProvider(roster.WornBy(Fnv1a64.Hash(IN_CLASS), Fnv1a64.Hash(CLASSLESS)), m_Characters, loaded);
+            m_Provider = new ClassLevelProvider(roster.WornBy(Fnv1a64.Hash(IN_CLASS), Fnv1a64.Hash(CLASSLESS)), CharacterAuthoring.Load(m_Characters), loaded);
         }
 
         [TearDown]

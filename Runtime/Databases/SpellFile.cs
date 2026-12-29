@@ -37,8 +37,8 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[]        sheetNames = DatabaseFile.ReadSheetNames(reader);
-            DeclaredEffects effects    = DatabaseFile.ReadEffects(reader);
+            ulong[]         sheets  = DatabaseFile.ReadSheets(reader);
+            DeclaredEffects effects = DatabaseFile.ReadEffects(reader);
 
             SpellDefinition[] spells = new SpellDefinition[reader.ReadInt32()];
 
@@ -78,7 +78,7 @@ namespace RPGFramework.Core.Databases
                                                 i);
             }
 
-            return new SpellDatabase(sheetNames, spells, effects);
+            return new SpellDatabase(sheets, spells, effects);
         }
     }
 }

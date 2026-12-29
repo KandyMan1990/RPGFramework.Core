@@ -11,8 +11,8 @@ namespace RPGFramework.Core.Databases
     /// </summary>
     public interface ICodexDatabase : IDisposable
     {
-        /// <summary>The sheets the codex's keys are in, for whatever shows its text to load.</summary>
-        string[] SheetNames { get; }
+        /// <summary>The sheets the codex's keys are in, by their names' hashes, for whatever shows its text to load.</summary>
+        ulong[] Sheets { get; }
 
         /// <summary>Every entry, in the order its category lists them.</summary>
         IReadOnlyList<CodexEntryDefinition> Entries { get; }

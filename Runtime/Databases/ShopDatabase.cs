@@ -3,18 +3,18 @@ namespace RPGFramework.Core.Databases
     /// <summary>The shops a shop file holds, and the sound they trade with.</summary>
     internal sealed class ShopDatabase : IShopDatabase
     {
-        private readonly string[]         m_SheetNames;
+        private readonly ulong[]          m_Sheets;
         private readonly ulong            m_TradeSound;
         private readonly ShopDefinition[] m_Shops;
 
-        internal ShopDatabase(string[] sheetNames, ulong tradeSound, ShopDefinition[] shops)
+        internal ShopDatabase(ulong[] sheets, ulong tradeSound, ShopDefinition[] shops)
         {
-            m_SheetNames = sheetNames;
+            m_Sheets     = sheets;
             m_TradeSound = tradeSound;
             m_Shops      = shops;
         }
 
-        string[] IShopDatabase.SheetNames => m_SheetNames;
+        ulong[] IShopDatabase.Sheets => m_Sheets;
 
         ulong IShopDatabase.TradeSound => m_TradeSound;
 

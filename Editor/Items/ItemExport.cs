@@ -83,7 +83,7 @@ namespace RPGFramework.Core.Editor
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter writer = new BinaryWriter(stream);
 
-            DatabaseExport.WriteSheetNames(writer, items, texts);
+            DatabaseExport.WriteSheets(writer, items, texts);
             DatabaseExport.WriteKinds(writer, kinds, icons);
             DatabaseExport.WriteEffects(writer, effects);
 

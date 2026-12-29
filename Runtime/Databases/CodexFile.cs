@@ -39,7 +39,7 @@ namespace RPGFramework.Core.Databases
             // The description's length, which only the build check reads.
             reader.ReadInt32();
 
-            string[]                  sheetNames        = DatabaseFile.ReadSheetNames(reader);
+            ulong[]                   sheets            = DatabaseFile.ReadSheets(reader);
             CodexCategoryDefinition[] categories        = ReadCategories(reader);
             DeclaredIcons             pictures          = DatabaseFile.ReadIcons(reader);
             DeclaredIcons             paragraphPictures = DatabaseFile.ReadIcons(reader);
@@ -62,7 +62,7 @@ namespace RPGFramework.Core.Databases
             DatabaseFile.ReadIconImages(reader, pictures);
             DatabaseFile.ReadIconImages(reader, paragraphPictures);
 
-            return new CodexDatabase(sheetNames, categories, entries, pictures, paragraphPictures);
+            return new CodexDatabase(sheets, categories, entries, pictures, paragraphPictures);
         }
 
         private static CodexCategoryDefinition[] ReadCategories(BinaryReader reader)

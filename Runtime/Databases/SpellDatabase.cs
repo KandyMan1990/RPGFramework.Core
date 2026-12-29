@@ -3,18 +3,18 @@ namespace RPGFramework.Core.Databases
     /// <summary>The spells and effects a spell file holds.</summary>
     internal sealed class SpellDatabase : ISpellDatabase
     {
-        private readonly string[]          m_SheetNames;
+        private readonly ulong[]           m_Sheets;
         private readonly SpellDefinition[] m_Spells;
         private readonly DeclaredEffects   m_Effects;
 
-        internal SpellDatabase(string[] sheetNames, SpellDefinition[] spells, DeclaredEffects effects)
+        internal SpellDatabase(ulong[] sheets, SpellDefinition[] spells, DeclaredEffects effects)
         {
-            m_SheetNames = sheetNames;
-            m_Spells     = spells;
-            m_Effects    = effects;
+            m_Sheets  = sheets;
+            m_Spells  = spells;
+            m_Effects = effects;
         }
 
-        string[] ISpellDatabase.SheetNames => m_SheetNames;
+        ulong[] ISpellDatabase.Sheets => m_Sheets;
 
         bool ISpellDatabase.TryGetDefinition(ulong spell, out SpellDefinition definition)
         {

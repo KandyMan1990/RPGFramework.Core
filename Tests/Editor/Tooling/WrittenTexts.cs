@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Editor.Dialogue;
@@ -28,7 +27,7 @@ namespace RPGFramework.Core.Tests.Tooling
         internal WrittenTexts()
         {
             IVariableMap         map   = new TestVariableMap().Add(CoreVariables.MONEY, MemoryBank.Persistent, VariableWidth.UInt, 0, 0);
-            ProjectDialogueWords words = new ProjectDialogueWords(Array.Empty<CharacterDefinition>(), 3, Array.Empty<DialogueCommandAttribute>(), map, null);
+            ProjectDialogueWords words = new ProjectDialogueWords(Array.Empty<CharacterEntry>(), 3, Array.Empty<DialogueCommandAttribute>(), map, null);
 
             m_Texts  = new Dictionary<string, string>();
             m_Keys   = new HashSet<string>();
@@ -36,7 +35,7 @@ namespace RPGFramework.Core.Tests.Tooling
         }
 
         /// <summary>The checks made of it.</summary>
-        internal ISheetTexts Texts => new MenuTextValidator(this, m_Keys, m_Markup);
+        internal ISheetTexts Texts => new MenuTextValidator(this, m_Markup);
 
         /// <summary>The same project's check of a message.</summary>
         internal IDialogueMarkupValidator Messages => m_Markup;
@@ -62,6 +61,10 @@ namespace RPGFramework.Core.Tests.Tooling
         bool ILocalisationFiles.Generate(ScriptableObject master) => throw new NotSupportedException();
 
         string[] ILocalisationFiles.GenerateForBuild(ScriptableObject master) => throw new NotSupportedException();
+
+        bool ILocalisationFiles.HasKey(string key) => m_Keys.Contains(key);
+
+        bool ILocalisationFiles.HasSheet(string sheet) => throw new NotSupportedException();
 
         bool ILocalisationFiles.TryGetText(string key, string language, out string text) => m_Texts.TryGetValue(language + key, out text);
     }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using RPGFramework.Core.Databases;
 using UnityEditor;
 using UnityEngine.UIElements;
 
@@ -29,8 +28,8 @@ namespace RPGFramework.Core.Editor
 
         private static string[] CharactersIn(string className)
         {
-            IReadOnlyList<CharacterDefinition> characters = ClassExport.ProjectCharacters();
-            List<string>                       names      = new List<string>();
+            IReadOnlyList<CharacterEntry> characters = CharacterExport.ProjectCharacters();
+            List<string>                  names      = new List<string>();
 
             for (int i = 0; i < characters.Count; i++)
             {

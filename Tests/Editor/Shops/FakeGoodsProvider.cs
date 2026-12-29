@@ -44,7 +44,7 @@ namespace RPGFramework.Core.Tests.Shops
 
         GoodsPurchase IGoodsProvider.Purchase => m_Purchase;
 
-        string[] IGoodsProvider.SheetNames => Array.Empty<string>();
+        ulong[] IGoodsProvider.Sheets => Array.Empty<ulong>();
 
         Task IGoodsProvider.LoadAsync() => Task.CompletedTask;
 

@@ -11,8 +11,8 @@ namespace RPGFramework.Core.Databases
     /// </summary>
     public interface IItemDatabase : IDisposable
     {
-        /// <summary>The sheets the items' keys are in, for whatever shows their text to load.</summary>
-        string[] SheetNames { get; }
+        /// <summary>The sheets the items' keys are in, by their names' hashes, for whatever shows their text to load.</summary>
+        ulong[] Sheets { get; }
 
         /// <summary>The item this name's hash names; false for one the game does not have.</summary>
         bool TryGetDefinition(ulong item, out ItemDefinition definition);

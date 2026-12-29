@@ -85,7 +85,7 @@ namespace RPGFramework.Core.Tests.Databases
         [Test]
         public void ThenTheSheetsTheyAreInAreLoadedWithTheRest()
         {
-            Assert.That(m_ItemDatabase.SheetNames, Is.EqualTo(new[] { "Camp", "Items", "Notices", "Refusals" }));
+            Assert.That(m_ItemDatabase.Sheets, Is.EqualTo(new[] { Fnv1a64.Hash("Camp"), Fnv1a64.Hash("Items"), Fnv1a64.Hash("Notices"), Fnv1a64.Hash("Refusals") }));
         }
     }
 }

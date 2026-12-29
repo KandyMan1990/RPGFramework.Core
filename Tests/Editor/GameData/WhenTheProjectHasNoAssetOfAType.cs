@@ -1,6 +1,5 @@
 using System;
 using NUnit.Framework;
-using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
@@ -20,7 +19,7 @@ namespace RPGFramework.Core.Tests.GameData
         {
             IProjectAssets assets = new FakeProjectAssets(Array.Empty<string>(), Array.Empty<Object>());
 
-            m_Inspector = new ProjectAssetInspector(typeof(CharacterDatabase), TITLE, assets);
+            m_Inspector = new ProjectAssetInspector(typeof(CharacterDatabaseAsset), TITLE, assets);
         }
 
         [Test]

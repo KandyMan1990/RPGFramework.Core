@@ -1,8 +1,6 @@
-using System;
 using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Localisation.Editor;
-using UnityEditor;
 
 namespace RPGFramework.Core.Editor.Dialogue
 {
@@ -13,28 +11,23 @@ namespace RPGFramework.Core.Editor.Dialogue
 
         private readonly ILocalisationFiles m_Files;
 
-        private HashSet<string>         m_Keys;
         private DialogueMarkupValidator m_Markup;
 
-        public MenuTextValidator() : this(new LocalisationFiles(), null, null)
+        public MenuTextValidator() : this(new LocalisationFiles(), null)
         {
         }
 
-        /// <param name="files">The text last generated.</param>
-        /// <param name="keys">Every sheet's keys; null to find the project's once one is asked for.</param>
+        /// <param name="files">The project's keys and the text last generated.</param>
         /// <param name="markup">What a text's commands may name; null to find the project's once a text has one.</param>
-        internal MenuTextValidator(ILocalisationFiles files, HashSet<string> keys, DialogueMarkupValidator markup)
+        internal MenuTextValidator(ILocalisationFiles files, DialogueMarkupValidator markup)
         {
             m_Files  = files;
-            m_Keys   = keys;
             m_Markup = markup;
         }
 
-        private HashSet<string> Keys => m_Keys ??= ProjectKeys();
-
         private DialogueMarkupValidator Markup => m_Markup ??= new DialogueMarkupValidator();
 
-        bool IMenuTextValidator.Holds(string key) => Keys.Contains(key);
+        bool IMenuTextValidator.Holds(string key) => m_Files.HasKey(key);
 
         string[] ISheetTexts.DescriptionProblems(string key, bool hasFirst, bool hasSecond)
         {
@@ -132,7 +125,7 @@ namespace RPGFramework.Core.Editor.Dialogue
         {
             for (int i = 0; i < keys.Length; i++)
             {
-                if (!Keys.Contains(keys[i]))
+                if (!m_Files.HasKey(keys[i]))
                 {
                     problems.Add($"{language}: it names [{keys[i]}], which no sheet holds");
                 }
@@ -147,19 +140,6 @@ namespace RPGFramework.Core.Editor.Dialogue
         private bool TryGetMarkup(string key, string language, out string text)
         {
             return m_Files.TryGetText(key, language, out text) && text.IndexOfAny(m_Braces) >= 0;
-        }
-
-        private static HashSet<string> ProjectKeys()
-        {
-            HashSet<string> keys  = new HashSet<string>(StringComparer.Ordinal);
-            string[]        guids = AssetDatabase.FindAssets("t:" + nameof(LocalisationSheetAsset));
-
-            for (int i = 0; i < guids.Length; i++)
-            {
-                keys.UnionWith(AssetDatabase.LoadAssetAtPath<LocalisationSheetAsset>(AssetDatabase.GUIDToAssetPath(guids[i])).Keys);
-            }
-
-            return keys;
         }
     }
 }

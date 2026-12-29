@@ -20,7 +20,7 @@ namespace RPGFramework.Core.Tests.Levels
 
         internal IReadOnlyList<int> Gained => m_Gained;
 
-        string[] IGrowthProvider.SheetNames => Array.Empty<string>();
+        ulong[] IGrowthProvider.Sheets => Array.Empty<ulong>();
 
         ulong[] IGrowthProvider.OnLevelGained(int record, int level)
         {

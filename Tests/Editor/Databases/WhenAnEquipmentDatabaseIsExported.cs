@@ -128,7 +128,7 @@ namespace RPGFramework.Core.Tests.Databases
         [Test]
         public void ThenEverySheetTheKeysAreInIsNamedOnceInOrder()
         {
-            Assert.That(m_Database.SheetNames, Is.EqualTo(new[] { "Equipment", "Gear" }));
+            Assert.That(m_Database.Sheets, Is.EqualTo(new[] { Fnv1a64.Hash("Equipment"), Fnv1a64.Hash("Gear") }));
         }
 
         [Test]

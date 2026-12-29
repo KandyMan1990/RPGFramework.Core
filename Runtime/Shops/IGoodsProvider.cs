@@ -19,8 +19,8 @@ namespace RPGFramework.Core.Shops
         /// <summary>What the shop asks as one is bought: how many, which member it is for, or both.</summary>
         GoodsPurchase Purchase { get; }
 
-        /// <summary>The sheets the goods' keys are in, once loaded, for whatever shows their text to load.</summary>
-        string[] SheetNames { get; }
+        /// <summary>The sheets the goods' keys are in, by their names' hashes, once loaded, for whatever shows their text to load.</summary>
+        ulong[] Sheets { get; }
 
         /// <summary>Reads whatever describes the goods, as a shop that sells or takes some opens.</summary>
         Task LoadAsync();

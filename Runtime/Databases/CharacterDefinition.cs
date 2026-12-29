@@ -1,38 +1,35 @@
-using System;
-using RPGFramework.Localisation;
 using UnityEngine;
 
 namespace RPGFramework.Core.Databases
 {
-    /// <summary>One of the game's characters: the name scripts and the variable map name it by, its name as the player reads it, its portrait and its class.</summary>
-    [Serializable]
+    /// <summary>One of the game's characters as the game reads it: its name as the player reads it, its portrait and its class.</summary>
     public sealed class CharacterDefinition
     {
-#if UNITY_EDITOR
-        internal const string NAME  = nameof(m_Name);
-        internal const string CLASS = nameof(m_Class);
+        private readonly CharacterPortraits m_Portraits;
 
-#endif
-        [SerializeField, Tooltip("What scripts and the variable map name the character by; its hash is what a record holds")]
-        private string m_Name;
+        internal CharacterDefinition(ulong character, ulong nameKey, ulong nameSheet, ulong className, CharacterPortraits portraits)
+        {
+            m_Portraits = portraits;
+            Character   = character;
+            NameKey     = nameKey;
+            NameSheet   = nameSheet;
+            Class       = className;
+        }
 
-        [SerializeField, LocalisationKey, Tooltip("The character's name as the player reads it")]
-        private string m_NameKey;
+        /// <summary>The hash of the key of the character's name as the player reads it; 0 for one with none.</summary>
+        public ulong NameKey { get; }
 
-        [SerializeField, Tooltip("The picture the menus and the save slots show")]
-        private Sprite m_Portrait;
+        /// <summary>The hash of the name of the sheet that key is in, for whoever shows it to load; 0 for one with none.</summary>
+        public ulong NameSheet { get; }
 
-        [SerializeField, ClassName, Tooltip("The class whose levels the character goes through; none for one who gains none")]
-        private string m_Class;
+        /// <summary>
+        /// The picture the menus and the save slots show, made the first time it is asked for; null for a character with
+        /// none, and for everyone while nothing holds the portraits (<see cref="ICharacterPortraitLoader" />).
+        /// </summary>
+        public Sprite Portrait => m_Portraits.GetPortrait(Character);
 
-        /// <summary>The key of the character's name as the player reads it, <c>Sheet/Key</c>.</summary>
-        public string NameKey => m_NameKey;
+        internal ulong Character { get; }
 
-        /// <summary>The picture the menus and the save slots show.</summary>
-        public Sprite Portrait => m_Portrait;
-
-        internal string Name => m_Name;
-
-        internal string Class => m_Class;
+        internal ulong Class { get; }
     }
 }

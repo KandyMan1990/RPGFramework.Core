@@ -74,7 +74,7 @@ namespace RPGFramework.Core.Editor
                 DatabaseExport.AddSheet(sheets, shops[i].NameKey);
             }
 
-            DatabaseExport.WriteSheetNames(writer, sheets);
+            DatabaseExport.WriteSheets(writer, sheets);
 
             writer.Write(database.TradeSound);
             writer.Write((ushort)shops.Count);

@@ -79,6 +79,7 @@ namespace RPGFramework.Core
 
             await core.m_GlobalResolver.Resolve<IStatusDatabaseLoader>().LoadAsync();
             await core.m_GlobalResolver.Resolve<IClassDatabaseLoader>().LoadAsync();
+            await core.m_GlobalResolver.Resolve<ICharacterDatabaseLoader>().LoadAsync();
             await globalInstaller.Bootstrap(core.m_GlobalResolver);
 
             core.m_ModuleDatabase = core.m_GlobalResolver.Resolve<IModuleDatabase>();
@@ -219,6 +220,8 @@ namespace RPGFramework.Core
             IStreamingAssetLoader streamingAssets = PlatformStreamingAssets();
             StatusDatabase        statuses        = new StatusDatabase(streamingAssets, StatusFile.Location);
             ClassDatabase         classes         = new ClassDatabase(streamingAssets, ClassFile.Location);
+            CharacterPortraits    portraits       = new CharacterPortraits(streamingAssets, CharacterFile.Location);
+            CharacterDatabase     characters      = new CharacterDatabase(streamingAssets, CharacterFile.Location, portraits);
 
             container.BindSingletonFromInstance<ICoreModule>(core);
 
@@ -280,6 +283,9 @@ namespace RPGFramework.Core
             container.BindSingletonIfNotRegistered<IStatusWalkService, StatusWalkService>();
             container.BindSingletonFromInstanceIfNotRegistered<IClassDatabase>(classes);
             container.BindSingletonFromInstanceIfNotRegistered<IClassDatabaseLoader>(classes);
+            container.BindSingletonFromInstanceIfNotRegistered<ICharacterDatabase>(characters);
+            container.BindSingletonFromInstanceIfNotRegistered<ICharacterDatabaseLoader>(characters);
+            container.BindSingletonFromInstanceIfNotRegistered<ICharacterPortraitLoader>(portraits);
             container.BindSingletonIfNotRegistered<ILevelProvider, ClassLevelProvider>();
             container.BindSingletonIfNotRegistered<IGrowthProvider, NullGrowthProvider>();
             container.BindSingletonIfNotRegistered<IExperienceService, ExperienceService>();

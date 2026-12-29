@@ -122,13 +122,42 @@ namespace RPGFramework.Core.Editor
         // A project with no Class Database still writes a file, of no classes, as every game reads it as it starts.
         public ClassFileExport()
         {
-            m_File = new DatabaseFileExport<ClassDatabaseAsset>(ClassExport.TITLE, ClassExport.FILE_PATH, ClassExport.ProjectProblems, ClassExport.IsExported, ClassExport.Export,
+            m_File = new DatabaseFileExport<ClassDatabaseAsset>(ClassExport.TITLE, ClassExport.FILE_PATH, ClassExport.Problems, ClassExport.IsExported, ClassExport.Export,
                                                                 ClassExport.IsEmptyExported, ClassExport.ExportEmpty);
         }
 
         string IGameDataExport.Tab => GameDataTabs.CLASSES;
 
         int IGameDataExport.Order => GameDataExportOrder.CLASSES;
+
+        string[] IGameDataExport.Problems => m_File.Problems;
+
+        bool IGameDataExport.IsExported => m_File.IsExported;
+
+        bool IGameDataExport.Export(bool rebuild)
+        {
+            m_File.Export();
+
+            return false;
+        }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild) => m_File.BuildForPlayer();
+    }
+
+    internal sealed class CharacterFileExport : IGameDataExport
+    {
+        private readonly IDatabaseFileExport m_File;
+
+        // A project with no Character Database still writes a file, of no characters, as every game reads it as it starts.
+        public CharacterFileExport()
+        {
+            m_File = new DatabaseFileExport<CharacterDatabaseAsset>(CharacterExport.TITLE, CharacterExport.FILE_PATH, CharacterExport.ProjectProblems, CharacterExport.IsExported, CharacterExport.Export,
+                                                                    CharacterExport.IsEmptyExported, CharacterExport.ExportEmpty);
+        }
+
+        string IGameDataExport.Tab => GameDataTabs.CHARACTERS;
+
+        int IGameDataExport.Order => GameDataExportOrder.CHARACTERS;
 
         string[] IGameDataExport.Problems => m_File.Problems;
 

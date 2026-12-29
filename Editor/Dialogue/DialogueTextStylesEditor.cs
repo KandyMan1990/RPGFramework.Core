@@ -1,5 +1,4 @@
 using System;
-using RPGFramework.Core.Databases;
 using RPGFramework.Core.Dialogue;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -48,7 +47,7 @@ namespace RPGFramework.Core.Editor.Dialogue
 
             DialogueTextStyles         styles   = (DialogueTextStyles)target;
             DialogueCommandAttribute[] commands = DialogueCommandDatabaseCheck.FindDeclared();
-            ProjectDialogueWords       words    = new ProjectDialogueWords(Array.Empty<CharacterDefinition>(), 0, commands, null, null);
+            ProjectDialogueWords       words    = new ProjectDialogueWords(Array.Empty<CharacterEntry>(), 0, commands, null, null);
             DialogueMarkupContext      context  = new DialogueMarkupContext(null, styles, null, null, words);
 
             for (int i = 0; i < styles.Styles.Count; i++)

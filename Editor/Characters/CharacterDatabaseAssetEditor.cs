@@ -1,22 +1,31 @@
 using System.Collections.Generic;
-using RPGFramework.Core.Databases;
 using UnityEditor;
 using UnityEngine.UIElements;
 
 namespace RPGFramework.Core.Editor
 {
     /// <summary>
-    /// Inspector for <see cref="CharacterDatabase" />: its characters master–detail, each with its starting values from
+    /// Inspector for <see cref="CharacterDatabaseAsset" />: its characters master–detail, each with its starting values from
     /// the Variable Map's Roster, Delete's question listing each equipment piece that names a character among those who
-    /// may wear it.
+    /// may wear it, and its export through the Game Data window's own.
     /// </summary>
-    [CustomEditor(typeof(CharacterDatabase))]
-    internal sealed class CharacterDatabaseEditor : UnityEditor.Editor
+    [CustomEditor(typeof(CharacterDatabaseAsset))]
+    internal sealed class CharacterDatabaseAssetEditor : UnityEditor.Editor
     {
         private const string NEW_NAME = "NewCharacter";
 
+        private const string EXPORTED = "The file holds these characters as they are.";
+        private const string STALE    = "The file is out of date: play mode reads it as it was last exported, and a build refuses it.";
+
         public override VisualElement CreateInspectorGUI()
-            => DatabaseInspector.Create(serializedObject, CharacterDatabase.CHARACTERS, CharacterDefinition.NAME, NEW_NAME, PiecesWornBy, CharacterStartingValues.Create);
+        {
+            VisualElement root = DatabaseInspector.Create(serializedObject, CharacterDatabaseAsset.CHARACTERS, CharacterEntry.NAME, NEW_NAME, PiecesWornBy, CharacterStartingValues.Create);
+
+            root.Add(new ExportPanel(serializedObject, new CharacterFileExport(), EXPORTED, STALE,
+                                     $"Write the characters and their portraits to {CharacterExport.FILE_PATH}, which play mode and a build read", new ScriptCompilation()));
+
+            return root;
+        }
 
         private static string[] PiecesWornBy(string character)
         {

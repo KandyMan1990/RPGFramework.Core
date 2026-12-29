@@ -1,11 +1,10 @@
-using RPGFramework.Core.Databases;
 using RPGFramework.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
 namespace RPGFramework.Core.Tests.Levels
 {
-    /// <summary>Class databases, and the characters in their classes, written as an author writes them, through the assets' serialized properties.</summary>
+    /// <summary>Class databases written as an author writes them, through the asset's serialized properties.</summary>
     internal static class ClassAuthoring
     {
         internal static ClassDatabaseAsset Empty() => ScriptableObject.CreateInstance<ClassDatabaseAsset>();
@@ -41,22 +40,6 @@ namespace RPGFramework.Core.Tests.Levels
             SerializedProperty curve = Add(asset, name, lastLevel, ExperienceWay.Typed);
 
             curve.FindPropertyRelative(ExperienceCurve.NUMBERS).stringValue = numbers;
-
-            asset.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>Adds a character in a class; empty for none.</summary>
-        internal static void AddCharacter(CharacterDatabase database, string name, string className)
-        {
-            SerializedObject   asset      = new SerializedObject(database);
-            SerializedProperty characters = asset.FindProperty(CharacterDatabase.CHARACTERS);
-
-            characters.arraySize++;
-
-            SerializedProperty character = characters.GetArrayElementAtIndex(characters.arraySize - 1);
-
-            character.FindPropertyRelative(CharacterDefinition.NAME).stringValue  = name;
-            character.FindPropertyRelative(CharacterDefinition.CLASS).stringValue = className;
 
             asset.ApplyModifiedPropertiesWithoutUndo();
         }

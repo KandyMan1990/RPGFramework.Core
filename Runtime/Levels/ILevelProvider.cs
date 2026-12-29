@@ -1,6 +1,5 @@
 using RPGFramework.Core.Databases;
 using RPGFramework.Core.Store;
-using RPGFramework.Hashing;
 
 namespace RPGFramework.Core.Levels
 {
@@ -42,7 +41,7 @@ namespace RPGFramework.Core.Levels
         {
             if (m_Characters.TryGetDefinition(m_Party.GetCharacter(record), out CharacterDefinition character))
             {
-                return m_Classes.TryGetDefinition(Fnv1a64.Hash(character.Class), out definition);
+                return m_Classes.TryGetDefinition(character.Class, out definition);
             }
 
             definition = null;

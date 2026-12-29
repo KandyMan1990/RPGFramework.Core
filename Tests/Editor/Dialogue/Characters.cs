@@ -1,12 +1,12 @@
 using RPGFramework.Core.Databases;
-using UnityEditor;
-using UnityEngine;
+using RPGFramework.Core.Editor;
+using RPGFramework.Core.Tests.Databases;
 
 namespace RPGFramework.Core.Tests.Dialogue
 {
     /// <summary>
-    /// A game's characters, authored as the database's inspector authors them: Knight and Mage, each with a name for the
-    /// player to read, and Shadow, who has none.
+    /// A game's characters, exported and read as Core reads them: Knight and Mage, each with a name for the player to read,
+    /// and Shadow, who has none.
     /// </summary>
     internal sealed class Characters
     {
@@ -17,38 +17,27 @@ namespace RPGFramework.Core.Tests.Dialogue
         internal const string KNIGHTS_KEY = "Characters/Knight";
         internal const string MAGES_KEY   = "Wizards/Mage";
 
-        private readonly CharacterDatabase m_Database;
+        private readonly CharacterDatabaseAsset m_Asset;
 
         internal Characters()
         {
-            m_Database = ScriptableObject.CreateInstance<CharacterDatabase>();
+            m_Asset = CharacterAuthoring.Empty();
 
-            SerializedObject   asset = new SerializedObject(m_Database);
-            SerializedProperty list  = asset.FindProperty(CharacterDatabase.CHARACTERS);
+            CharacterAuthoring.Add(m_Asset, KNIGHT, KNIGHTS_KEY,  string.Empty, null);
+            CharacterAuthoring.Add(m_Asset, MAGE,   MAGES_KEY,    string.Empty, null);
+            CharacterAuthoring.Add(m_Asset, SHADOW, string.Empty, string.Empty, null);
 
-            list.arraySize = 3;
-
-            Author(list.GetArrayElementAtIndex(0), KNIGHT, KNIGHTS_KEY);
-            Author(list.GetArrayElementAtIndex(1), MAGE,   MAGES_KEY);
-            Author(list.GetArrayElementAtIndex(2), SHADOW, string.Empty);
-
-            asset.ApplyModifiedPropertiesWithoutUndo();
+            Database = CharacterAuthoring.Load(m_Asset);
         }
 
-        internal ICharacterDatabase Database => m_Database;
+        internal ICharacterDatabase Database { get; }
 
         /// <summary>Those with a name for the player to read.</summary>
-        internal CharacterDefinition[] Named => new[] { m_Database.Characters[0], m_Database.Characters[1] };
+        internal CharacterEntry[] Named => new[] { m_Asset.Characters[0], m_Asset.Characters[1] };
 
         internal void Destroy()
         {
-            Object.DestroyImmediate(m_Database);
-        }
-
-        private static void Author(SerializedProperty character, string name, string nameKey)
-        {
-            character.FindPropertyRelative(CharacterDefinition.NAME).stringValue = name;
-            character.FindPropertyRelative("m_NameKey").stringValue              = nameKey;
+            UnityEngine.Object.DestroyImmediate(m_Asset);
         }
     }
 }
