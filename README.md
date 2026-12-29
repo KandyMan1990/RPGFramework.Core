@@ -1634,6 +1634,9 @@ which a phone's build links in one by one.
 
 - **A bundle of your own is covered** where it is under `StreamingAssets`, its manifest beside it, as the player is built.
   What only a bundle from elsewhere uses, one downloaded say, is yours to name in a `link.xml`.
+- **An export of your own that builds bundles** ends with `IAssetBundleFolder.Tidy`, giving it the folder and the bundles it
+  should hold. It deletes the others, and takes your machine's folders out of the manifests: Unity writes the full path of
+  each bundle another uses, and the manifests ship with the player.
 - **What was kept** is listed in `Library/RPGFramework/BundledTypes.xml`, written again by every build that strips.
 - **Leave Managed Stripping Level at Minimal**, IL2CPP's default. Above it Unity strips the constructors dependency
   injection calls, and the game does not start.
