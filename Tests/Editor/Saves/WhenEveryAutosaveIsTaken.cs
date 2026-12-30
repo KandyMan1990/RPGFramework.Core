@@ -43,7 +43,7 @@ namespace RPGFramework.Core.Tests.Saves
         [Test]
         public void ThenOneThePlayerDeletedIsWrittenFirst()
         {
-            m_Playthrough.Saves.DeleteSave("autosave002.sav");
+            m_Playthrough.Saves.TryDeleteSave("autosave002.sav");
             m_Playthrough.AutosaveWith(4);
 
             AssertAutosavesHold(1, 2, 4);

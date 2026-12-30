@@ -1,23 +1,18 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
-using UnityEngine;
-using UnityEngine.TestTools;
 
 namespace RPGFramework.Core.Tests.Saves
 {
-    /// <summary>A game keeping one autosave, the disk full as it is written again.</summary>
+    /// <summary>A game keeping one autosave, the disk refusing it as it is written again.</summary>
     internal sealed class WhenAnAutosaveCannotBeWritten
     {
         [Test]
-        public void ThenItIsLoggedAndTheOlderOneKept()
+        public void ThenTheOlderOneIsKept()
         {
             PlaythroughWithAutosaves playthrough = new PlaythroughWithAutosaves(1);
 
             playthrough.AutosaveWith(1);
 
-            playthrough.Storage.IsFull = true;
-
-            LogAssert.Expect(LogType.Exception, new Regex("The disk is full"));
+            playthrough.Storage.RefusesWrites = true;
 
             playthrough.AutosaveWith(2);
 

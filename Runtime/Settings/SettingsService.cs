@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RPGFramework.Core.Data;
 using RPGFramework.Core.Memory;
@@ -15,7 +16,9 @@ namespace RPGFramework.Core.Settings
     public interface ISettingsService
     {
         /// <summary>
-        /// Write the settings bank to the settings file.
+        /// Write the settings bank to the settings file, if a setting has changed since the file was last read or written. One
+        /// that cannot be written, as on a full disk, is logged and the settings kept, for the next commit to write. Core
+        /// commits them as the game quits.
         /// </summary>
         void Commit();
     }
@@ -37,6 +40,9 @@ namespace RPGFramework.Core.Settings
         private readonly ISaveStorage                   m_SaveStorage;
         private readonly BankFileFormat                 m_Format;
 
+        // The bank as the file was last read or written, so one that could not be read is not written over with the defaults.
+        private byte[] m_InFile;
+
         public SettingsService(IMemoryBankAccess memoryBankAccess, IVariableMap variableMap, ISaveStorage saveStorage)
         {
             m_Sections         = new Dictionary<ulong, SectionBlob>();
@@ -44,27 +50,40 @@ namespace RPGFramework.Core.Settings
             m_SaveStorage      = saveStorage;
             m_Format           = new BankFileFormat(variableMap, MemoryBank.Settings, memoryBankAccess.GetByteCount(MemoryBank.Settings),
                                                     FrameworkSettingsSections.SETTINGS_MEMORY, FrameworkSettingsSections.SETTINGS_MEMORY_LAYOUT);
+            m_InFile           = null;
         }
 
         void ISettingsService.Commit()
         {
-            m_SaveStorage.Write(SETTINGS_FILE_NAME, m_Format.Write(m_Sections, m_MemoryBankAccess.Copy(MemoryBank.Settings)));
+            byte[] bank = m_MemoryBankAccess.Copy(MemoryBank.Settings);
+
+            if (bank.AsSpan().SequenceEqual(m_InFile))
+            {
+                return;
+            }
+
+            if (m_SaveStorage.TryWrite(SETTINGS_FILE_NAME, m_Format.Write(m_Sections, bank)))
+            {
+                m_InFile = bank;
+            }
         }
 
-        // Whatever could be read is taken: a damaged file gives the defaults, and one from a newer build what this build
-        // knows of it. Unlike a save, there is no playthrough to protect by refusing it.
+        // Whatever could be read is taken: a damaged file, or one that cannot be read, gives the defaults, and one from a newer
+        // build what this build knows of it. Unlike a save, there is no playthrough to protect by refusing it.
         void ISettingsLoader.Load()
         {
             m_Sections.Clear();
 
             byte[] bank = m_Format.DefaultBank();
 
-            if (m_SaveStorage.Exists(SETTINGS_FILE_NAME))
+            if (m_SaveStorage.Exists(SETTINGS_FILE_NAME) && m_SaveStorage.TryRead(SETTINGS_FILE_NAME, out byte[] file))
             {
-                m_Format.Read(m_SaveStorage.Read(SETTINGS_FILE_NAME), m_Sections, out bank);
+                m_Format.Read(file, m_Sections, out bank);
             }
 
             m_MemoryBankAccess.Restore(MemoryBank.Settings, bank);
+
+            m_InFile = m_MemoryBankAccess.Copy(MemoryBank.Settings);
         }
     }
 }

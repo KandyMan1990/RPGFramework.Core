@@ -23,7 +23,7 @@ namespace RPGFramework.Core.Tests.Saves
             Encoding.UTF8.GetBytes("さくら").CopyTo(bank, names.Offset + sizeof(ulong));
 
             m_Storage = new FakeSaveStorage();
-            m_Storage.Write(SaveFiles.FILE_NAME, SaveFiles.Holding(bank, SaveLayouts.Write(map)));
+            m_Storage.TryWrite(SaveFiles.FILE_NAME, SaveFiles.Holding(bank, SaveLayouts.Write(map)));
         }
 
         [Test]

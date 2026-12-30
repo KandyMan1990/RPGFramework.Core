@@ -35,7 +35,7 @@ namespace RPGFramework.Core.Tests.Settings
 
             ISaveDataService saves = new SaveDataService((IMemoryBankAccess)memory, memory, next, storage, null);
 
-            saves.BeginSave(SaveFiles.FILE_NAME);
+            saves.BeginNewGame();
 
             m_Settings     = new SettingsStore(memory, next);
             m_MessageSpeed = new MessageSpeedStore(memory, next);

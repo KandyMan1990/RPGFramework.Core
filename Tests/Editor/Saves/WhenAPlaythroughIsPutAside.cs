@@ -62,7 +62,7 @@ namespace RPGFramework.Core.Tests.Saves
         [Test]
         public void ThenNothingIsWritten()
         {
-            Assert.AreEqual(0, m_Playthrough.Storage.Count);
+            Assert.AreEqual(1, m_Playthrough.Storage.Writes);
         }
     }
 }

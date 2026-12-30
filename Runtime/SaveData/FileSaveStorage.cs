@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using UnityEngine;
 
 namespace RPGFramework.Core.SaveData
 {
@@ -35,20 +36,52 @@ namespace RPGFramework.Core.SaveData
             return exists;
         }
 
-        byte[] ISaveStorage.Read(string fileName)
+        bool ISaveStorage.TryRead(string fileName, out byte[] bytes)
         {
-            byte[] bytes = File.ReadAllBytes(PathOf(fileName));
+            byte[] read      = null;
+            bool   succeeded = Attempt(() => read = File.ReadAllBytes(PathOf(fileName)));
 
-            return bytes;
+            bytes = read;
+
+            return succeeded;
+        }
+
+        bool ISaveStorage.TryWrite(string fileName, byte[] bytes)
+        {
+            string path      = PathOf(fileName);
+            string temporary = path + TEMPORARY_SUFFIX;
+            bool   replaces  = File.Exists(path);
+
+            if (Attempt(() => Write(path, temporary, bytes)))
+            {
+                return true;
+            }
+
+            // Windows can lose the old file as the new one is moved over it, and the temporary one is then the only copy.
+            if (!replaces || File.Exists(path))
+            {
+                Attempt(() => File.Delete(temporary));
+            }
+
+            return false;
+        }
+
+        bool ISaveStorage.TryDelete(string fileName)
+        {
+            return Attempt(() => File.Delete(PathOf(fileName)));
+        }
+
+        DateTime ISaveStorage.GetLastWriteTime(string fileName)
+        {
+            DateTime written = File.GetLastWriteTime(PathOf(fileName));
+
+            return written;
         }
 
         // Written beside the file and moved over it, so a write cut short leaves the previous file as it was; and flushed to
         // the disk first, as after a power cut the move could otherwise have outlived the bytes it moved.
-        void ISaveStorage.Write(string fileName, byte[] bytes)
+        private static void Write(string path, string temporary, byte[] bytes)
         {
-            string path      = PathOf(fileName);
-            string temporary = path + TEMPORARY_SUFFIX;
-
             using (FileStream stream = new FileStream(temporary, FileMode.Create, FileAccess.Write))
             {
                 stream.Write(bytes, 0, bytes.Length);
@@ -65,16 +98,26 @@ namespace RPGFramework.Core.SaveData
             }
         }
 
-        void ISaveStorage.Delete(string fileName)
+        // A locked or read-only file, or a read-only folder, throws the second, which is not an IOException. Anything else is a
+        // mistake of ours, so is thrown.
+        private static bool Attempt(Action access)
         {
-            File.Delete(PathOf(fileName));
-        }
+            try
+            {
+                access();
 
-        DateTime ISaveStorage.GetLastWriteTime(string fileName)
-        {
-            DateTime written = File.GetLastWriteTime(PathOf(fileName));
+                return true;
+            }
+            catch (IOException exception)
+            {
+                Debug.LogException(exception);
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                Debug.LogException(exception);
+            }
 
-            return written;
+            return false;
         }
 
         private string PathOf(string fileName)

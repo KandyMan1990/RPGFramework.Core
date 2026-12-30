@@ -5,7 +5,7 @@ using RPGFramework.Core.SaveData;
 
 namespace RPGFramework.Core.Tests.Saves
 {
-    /// <summary>The one test of the disk itself: the folder Core keeps files in, here a temporary one.</summary>
+    /// <summary>The disk itself: the folder Core keeps files in, here a temporary one.</summary>
     internal sealed class WhenAFileIsWrittenToTheSaveFolder
     {
         private string       m_Folder;
@@ -19,8 +19,8 @@ namespace RPGFramework.Core.Tests.Saves
 
             Directory.CreateDirectory(m_Folder);
 
-            m_Storage.Write(SaveFiles.FILE_NAME, new byte[] { 1, 2, 3 });
-            m_Storage.Write(SaveFiles.FILE_NAME, new byte[] { 4, 5 });
+            m_Storage.TryWrite(SaveFiles.FILE_NAME, new byte[] { 1, 2, 3 });
+            m_Storage.TryWrite(SaveFiles.FILE_NAME, new byte[] { 4, 5 });
         }
 
         [TearDown]
@@ -32,7 +32,8 @@ namespace RPGFramework.Core.Tests.Saves
         [Test]
         public void ThenItReadsBackAsLastWritten()
         {
-            CollectionAssert.AreEqual(new byte[] { 4, 5 }, m_Storage.Read(SaveFiles.FILE_NAME));
+            Assert.IsTrue(m_Storage.TryRead(SaveFiles.FILE_NAME, out byte[] bytes));
+            CollectionAssert.AreEqual(new byte[] { 4, 5 }, bytes);
         }
 
         [Test]
@@ -46,7 +47,7 @@ namespace RPGFramework.Core.Tests.Saves
         {
             Assert.IsTrue(m_Storage.Exists(SaveFiles.FILE_NAME));
 
-            m_Storage.Delete(SaveFiles.FILE_NAME);
+            Assert.IsTrue(m_Storage.TryDelete(SaveFiles.FILE_NAME));
 
             Assert.IsFalse(m_Storage.Exists(SaveFiles.FILE_NAME));
         }

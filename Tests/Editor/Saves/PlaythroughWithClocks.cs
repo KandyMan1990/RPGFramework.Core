@@ -56,7 +56,8 @@ namespace RPGFramework.Core.Tests.Saves
             Saves = service;
             Aside = service;
 
-            Saves.BeginSave(SaveFiles.FILE_NAME);
+            Saves.BeginNewGame();
+            Saves.TryCommitSave(SaveFiles.FILE_NAME);
 
             Gold = GOLD;
             Memory.WriteBool(MemoryBank.Session, HEARD_OFFSET, true);

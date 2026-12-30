@@ -7,8 +7,9 @@ namespace RPGFramework.Core.Tests.Saves
 {
     internal sealed class WhenANewGameBegins
     {
-        private FakeSaveStorage m_Storage;
-        private IMemoryService  m_Memory;
+        private FakeSaveStorage  m_Storage;
+        private ISaveDataService m_Saves;
+        private IMemoryService   m_Memory;
 
         [SetUp]
         public void SetUp()
@@ -18,13 +19,13 @@ namespace RPGFramework.Core.Tests.Saves
 
             m_Storage = new FakeSaveStorage();
 
-            ISaveDataService saves = SaveFiles.Service(map, m_Storage, out m_Memory);
+            m_Saves = SaveFiles.Service(map, m_Storage, out m_Memory);
 
             m_Memory.WriteInt(MemoryBank.Persistent, 0, 7);
             m_Memory.WriteBool(MemoryBank.Session, 0, true);
             m_Memory.WriteByte(MemoryBank.Settings, 0, 5);
 
-            saves.BeginSave(SaveFiles.FILE_NAME);
+            m_Saves.BeginNewGame();
         }
 
         [Test]
@@ -49,6 +50,23 @@ namespace RPGFramework.Core.Tests.Saves
         public void ThenNothingIsWrittenUntilItIsSaved()
         {
             Assert.AreEqual(0, m_Storage.Count);
+        }
+
+        [Test]
+        public void ThenThereIsNoCurrentSave()
+        {
+            Assert.IsNull(m_Saves.GetCurrentSaveFileName());
+        }
+
+        [Test]
+        public void ThenNoneIsNeededOnceEverySlotIsTaken()
+        {
+            SaveFiles.TakeEverySlot(m_Storage);
+            m_Memory.WriteInt(MemoryBank.Persistent, 0, 7);
+
+            m_Saves.BeginNewGame();
+
+            Assert.AreEqual(300, m_Memory.ReadInt(MemoryBank.Persistent, 0));
         }
     }
 }

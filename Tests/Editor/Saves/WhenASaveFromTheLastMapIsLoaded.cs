@@ -12,7 +12,7 @@ namespace RPGFramework.Core.Tests.Saves
         {
             ISaveStorage storage = new FakeSaveStorage();
 
-            storage.Write(SaveFiles.FILE_NAME, SaveFiles.Holding(SaveLayouts.SavedUnderVersion1(), SaveLayouts.Write(SaveLayouts.Version1())));
+            storage.TryWrite(SaveFiles.FILE_NAME, SaveFiles.Holding(SaveLayouts.SavedUnderVersion1(), SaveLayouts.Write(SaveLayouts.Version1())));
 
             ISaveDataService saves = SaveFiles.Service(SaveFiles.Version2WithLoadedFromSave(), storage, out IMemoryService memory);
 

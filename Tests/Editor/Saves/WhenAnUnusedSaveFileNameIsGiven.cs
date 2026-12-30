@@ -12,7 +12,8 @@ namespace RPGFramework.Core.Tests.Saves
             FakeSaveStorage  storage = new FakeSaveStorage("save000.sav", "save001.sav", "save003.sav", "save002.txt", "a.sav");
             ISaveDataService saves   = SaveFiles.Service(new TestVariableMap(), storage, out _);
 
-            Assert.AreEqual("save002.sav", saves.GetUnusedSaveFileName());
+            Assert.IsTrue(saves.TryGetUnusedSaveFileName(out string fileName));
+            Assert.AreEqual("save002.sav", fileName);
         }
 
         [Test]
@@ -21,7 +22,8 @@ namespace RPGFramework.Core.Tests.Saves
             FakeSaveStorage  storage = new FakeSaveStorage("save000.sav", "autosave000.sav", "autosave001.sav");
             ISaveDataService saves   = SaveFiles.Service(new TestVariableMap(), storage, out _);
 
-            Assert.AreEqual("save001.sav", saves.GetUnusedSaveFileName());
+            Assert.IsTrue(saves.TryGetUnusedSaveFileName(out string fileName));
+            Assert.AreEqual("save001.sav", fileName);
         }
 
         // A name the slot search could not read back would be given again, so each is taken before the next is asked.
@@ -33,11 +35,10 @@ namespace RPGFramework.Core.Tests.Saves
 
             for (int slot = 0; slot <= byte.MaxValue; slot++)
             {
-                string fileName = saves.GetUnusedSaveFileName();
-
+                Assert.IsTrue(saves.TryGetUnusedSaveFileName(out string fileName));
                 Assert.AreEqual($"save{slot:D3}.sav", fileName);
 
-                storage.Write(fileName, Array.Empty<byte>());
+                storage.TryWrite(fileName, Array.Empty<byte>());
             }
         }
 
@@ -47,12 +48,10 @@ namespace RPGFramework.Core.Tests.Saves
             ISaveStorage     storage = new FakeSaveStorage();
             ISaveDataService saves   = SaveFiles.Service(new TestVariableMap(), storage, out _);
 
-            for (int slot = 0; slot <= byte.MaxValue; slot++)
-            {
-                storage.Write($"save{slot:D3}.sav", Array.Empty<byte>());
-            }
+            SaveFiles.TakeEverySlot(storage);
 
-            Assert.Throws<InvalidOperationException>(() => saves.GetUnusedSaveFileName());
+            Assert.IsFalse(saves.TryGetUnusedSaveFileName(out string fileName));
+            Assert.IsNull(fileName);
         }
     }
 }

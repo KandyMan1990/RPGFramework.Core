@@ -34,7 +34,7 @@ namespace RPGFramework.Core.Tests.Saves
         {
             ISaveStorage storage = new FakeSaveStorage();
 
-            storage.Write(SaveFiles.FILE_NAME, SaveFiles.Holding(persistent, layout));
+            storage.TryWrite(SaveFiles.FILE_NAME, SaveFiles.Holding(persistent, layout));
 
             SavePreview preview = SaveFiles.Service(SaveLayouts.Version2(), storage, out _).ReadPreview(SaveFiles.FILE_NAME);
 

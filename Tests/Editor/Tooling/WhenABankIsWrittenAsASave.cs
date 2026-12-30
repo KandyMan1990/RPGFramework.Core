@@ -22,7 +22,7 @@ namespace RPGFramework.Core.Tests.Tooling
 
             BitConverter.GetBytes(70000).CopyTo(bank, 32);
 
-            storage.Write(SaveFiles.FILE_NAME, values.WriteSave(bank));
+            storage.TryWrite(SaveFiles.FILE_NAME, values.WriteSave(bank));
 
             m_Saves = SaveFiles.Service(map, storage, out m_Loaded);
             m_Saves.BeginSave(SaveFiles.FILE_NAME);

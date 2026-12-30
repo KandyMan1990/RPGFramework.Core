@@ -23,10 +23,10 @@ namespace RPGFramework.Core.Tests.Settings
             store.SetLanguage("fr");
             settings.Commit();
 
-            byte[] file = storage.Read(SettingsService.SETTINGS_FILE_NAME);
+            storage.TryRead(SettingsService.SETTINGS_FILE_NAME, out byte[] file);
 
             file[file.Length - 1] ^= 0xFF;
-            storage.Write(SettingsService.SETTINGS_FILE_NAME, file);
+            storage.TryWrite(SettingsService.SETTINGS_FILE_NAME, file);
 
             TestSettings.Launch(map, storage, out IMemoryService next);
 

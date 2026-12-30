@@ -47,6 +47,7 @@ namespace RPGFramework.Core
         private IModuleRouter      m_Router;
         private ITransitionService m_Transitions;
         private SafeArea           m_SafeArea;
+        private ISettingsService   m_Settings;
 
         private CoreModule(byte initialModuleId)
         {
@@ -74,6 +75,7 @@ namespace RPGFramework.Core
 
             // Before the game's own start-up, which may read a setting.
             core.m_GlobalResolver.Resolve<ISettingsLoader>().Load();
+            core.m_Settings = core.m_GlobalResolver.Resolve<ISettingsService>();
             core.m_GlobalResolver.Resolve<IInputBindingsLoader>().Load();
             core.m_GlobalResolver.Resolve<IDisplayService>().Start(core.m_GlobalResolver.Resolve<ISettingsStore>().FrameRate);
 
@@ -202,6 +204,9 @@ namespace RPGFramework.Core
         private void OnApplicationQuit()
         {
             Application.quitting -= OnApplicationQuit;
+
+            // A menu writes the settings as it closes, which it does not do when the window is closed over it.
+            m_Settings?.Commit();
 
             foreach (StackedModule module in m_Modules.Modules)
             {

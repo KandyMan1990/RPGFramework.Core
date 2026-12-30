@@ -18,7 +18,7 @@ namespace RPGFramework.Core.Tests.Saves
 
             memory.WriteInt(MemoryBank.Persistent, 32, 70000);
             memory.WriteUshort(MemoryBank.Persistent, 2, 200);
-            saved.CommitSave(SaveFiles.FILE_NAME);
+            saved.TryCommitSave(SaveFiles.FILE_NAME);
 
             ISaveDataService loading = SaveFiles.Service(map, storage, out m_Loaded);
 

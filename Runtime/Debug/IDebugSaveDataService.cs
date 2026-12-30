@@ -9,7 +9,7 @@ namespace RPGFramework.Core.SaveData
 
         /// <summary>
         /// Begins a playthrough from a save file's bytes, arriving as a new game does — at the module's own way in, not
-        /// where the player stood — under a save file name no file has yet. False, beginning nothing, for bytes that are
+        /// where the player stood — and with no current save. False, beginning nothing, for bytes that are
         /// damaged or from a newer version.
         /// </summary>
         bool TryBeginSave(byte[] save);

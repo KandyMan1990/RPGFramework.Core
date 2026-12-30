@@ -27,11 +27,15 @@ namespace RPGFramework.Core.Tests.Saves
             Storage = new FakeSaveStorage();
             Saves   = SaveFiles.Service(map, Storage, out m_Memory);
 
-            Saves.BeginSave(SaveFiles.FILE_NAME);
-            Saves.CommitSave(SaveFiles.FILE_NAME);
+            Saves.BeginNewGame();
+            Saves.TryCommitSave(SaveFiles.FILE_NAME);
         }
 
-        internal uint Gold => m_Memory.ReadUint(MemoryBank.Persistent, GOLD_OFFSET);
+        internal uint Gold
+        {
+            get => m_Memory.ReadUint(MemoryBank.Persistent, GOLD_OFFSET);
+            set => m_Memory.WriteUint(MemoryBank.Persistent, GOLD_OFFSET, value);
+        }
 
         internal bool LoadedFromSave => m_Memory.ReadBool(MemoryBank.Session, 0);
 
@@ -43,7 +47,7 @@ namespace RPGFramework.Core.Tests.Saves
         /// <summary>The game autosaving with the player holding <paramref name="gold" />.</summary>
         internal void AutosaveWith(uint gold)
         {
-            m_Memory.WriteUint(MemoryBank.Persistent, GOLD_OFFSET, gold);
+            Gold = gold;
 
             Saves.WriteAutosave();
         }

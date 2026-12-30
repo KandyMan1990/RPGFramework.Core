@@ -928,15 +928,18 @@ of your own, and `TryGetPlace` gives where an entry keeps its state, as `CodexBe
 
 **`ISaveDataService`** saves the Persistent bank:
 
-- **Starting:** `BeginSave` begins a playthrough, from a save file if one exists or as a new game if not. A new game
-  writes nothing until the player saves.
-- **Writing and managing saves:** `CommitSave` writes it, `DeleteSave` deletes one, and `GetListOfSaveFiles` lists every
-  save, autosaves among them. The player's slots are `save000.sav` to `save255.sav`, and `GetUnusedSaveFileName` gives
-  the first one free.
+- **Starting:** `BeginNewGame` begins a new game, every variable at its default, and `BeginSave` a playthrough from a save
+  file whose preview says it can be loaded. A new game writes nothing, and has no current save, until the player saves.
+- **Writing and managing saves:** `TryCommitSave` writes it, `TryDeleteSave` deletes one, and `GetListOfSaveFiles` lists
+  every save, autosaves among them. The player's slots are `save000.sav` to `save255.sav`, and `TryGetUnusedSaveFileName`
+  gives the first one free, or false when all 256 are used.
+- **When the disk says no**: a save that cannot be written, on a full disk or over a file another program holds, is logged
+  and `TryCommitSave` answers false, the old save and the current one as they were, so tell the player, as the Menu
+  package's Save menu does. `TryDeleteSave` answers the same way. A save that cannot be read is previewed as damaged.
 - **Autosaving:** `WriteAutosave` saves the playthrough to a file of the game's own, `autosave000.sav` and up, taking the
   first not written yet and then the oldest of the `AutosaveSlots` your game keeps, which every playthrough shares. It never touches the player's slots,
   and the save they are playing on stays the current one. It loads as any save does, and its preview says what it is,
-  `IsAutosave`. A write that fails, on a full disk say, is logged and the older autosave kept, the game going on. Nothing
+  `IsAutosave`. A write that fails is logged and the older autosave kept, the game going on. Nothing
   autosaves by itself: a field's script does it with `AUTOSAVE`, and your own code calls `WriteAutosave`, **except while a
   tutorial plays**, from a menu's command or an item's effect say, as the save it plays on would be written in place of
   the player's.
@@ -978,7 +981,12 @@ them, since they belong to whoever is playing, not to a playthrough:
 
 - **Core reads the file as the game starts**, before your global installer's `Bootstrap`. With no file, every setting
   starts at its default, which is a first launch; a new game or a load leaves them alone.
-- **`ISettingsStore`** reads and writes Core's own, and **`ISettingsService.Commit`** writes the file.
+- **`ISettingsStore`** reads and writes Core's own, and **`ISettingsService.Commit`** writes the file, if any has changed
+  since it was last read or written.
+- **Core commits them as the game quits**, so a change made in a menu still open as the player closes the window is kept.
+  A crash or a forced quit loses it.
+- **A file that cannot be written** is logged, and the settings kept for the next commit to write. **One that cannot be
+  read** starts every setting at its default, and is not written over until the player changes one.
 - **Your own settings are variables too**: declare them in the Settings bank, read and write them through
   `IMemoryService`, and commit. Scripts cannot use settings.
 - **The file records its layout**, as a save does, so settings survive a changed map: one moved or renamed keeps its

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RPGFramework.Core.Data;
 using RPGFramework.Core.Memory;
@@ -39,6 +40,15 @@ namespace RPGFramework.Core.Tests.Saves
             byte[] file = SectionFile.Write(sections);
 
             return file;
+        }
+
+        /// <summary>A file written in every slot the player has.</summary>
+        internal static void TakeEverySlot(ISaveStorage storage)
+        {
+            for (int slot = 0; slot <= byte.MaxValue; slot++)
+            {
+                storage.TryWrite($"save{slot:D3}.sav", Array.Empty<byte>());
+            }
         }
 
         /// <summary>The second version of the map, with the variable a save says whether it was loaded from.</summary>

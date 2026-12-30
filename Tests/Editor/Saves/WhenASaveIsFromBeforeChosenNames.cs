@@ -16,7 +16,7 @@ namespace RPGFramework.Core.Tests.Saves
             TestVariableMap after   = ChosenNames.MapOf(ChosenNames.NAME_BYTES).Add("Money", MemoryBank.Persistent, VariableWidth.UInt, 0, 0, id: 2);
             ISaveStorage    storage = new FakeSaveStorage();
 
-            storage.Write(SaveFiles.FILE_NAME, SaveFiles.Holding(new byte[4], SaveLayouts.Write(before)));
+            storage.TryWrite(SaveFiles.FILE_NAME, SaveFiles.Holding(new byte[4], SaveLayouts.Write(before)));
 
             SavePreview preview = SaveFiles.Service(after, storage, out _).ReadPreview(SaveFiles.FILE_NAME);
 

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using RPGFramework.Core.SaveData;
 
 namespace RPGFramework.Core.Tests.Saves
 {
-    /// <summary>Save storage held in memory, each file written a minute after the last.</summary>
+    /// <summary>
+    /// Save storage held in memory, each file written a minute after the last, refusing what a disk may refuse as it is told
+    /// to.
+    /// </summary>
     internal sealed class FakeSaveStorage : ISaveStorage
     {
         private readonly Dictionary<string, byte[]>   m_Files;
@@ -15,10 +17,13 @@ namespace RPGFramework.Core.Tests.Saves
 
         internal FakeSaveStorage(params string[] fileNames)
         {
-            m_Files   = new Dictionary<string, byte[]>();
-            m_Written = new Dictionary<string, DateTime>();
-            m_Now     = DateTime.MinValue;
-            IsFull    = false;
+            m_Files        = new Dictionary<string, byte[]>();
+            m_Written      = new Dictionary<string, DateTime>();
+            m_Now          = DateTime.MinValue;
+            Writes         = 0;
+            RefusesWrites  = false;
+            RefusesDeletes = false;
+            Unreadable     = null;
 
             for (int i = 0; i < fileNames.Length; i++)
             {
@@ -28,8 +33,15 @@ namespace RPGFramework.Core.Tests.Saves
 
         internal int Count => m_Files.Count;
 
-        /// <summary>Whether a write fails, as on a full disk.</summary>
-        internal bool IsFull { get; set; }
+        /// <summary>How many times a file has been written.</summary>
+        internal int Writes { get; private set; }
+
+        internal bool RefusesWrites { get; set; }
+
+        internal bool RefusesDeletes { get; set; }
+
+        /// <summary>The name of a file that cannot be read; null for none.</summary>
+        internal string Unreadable { get; set; }
 
         string[] ISaveStorage.GetFileNames()
         {
@@ -47,26 +59,29 @@ namespace RPGFramework.Core.Tests.Saves
             return exists;
         }
 
-        byte[] ISaveStorage.Read(string fileName)
+        bool ISaveStorage.TryRead(string fileName, out byte[] bytes)
         {
-            byte[] bytes = m_Files[fileName];
+            bytes = null;
 
-            return bytes;
+            return fileName != Unreadable && m_Files.TryGetValue(fileName, out bytes);
         }
 
-        void ISaveStorage.Write(string fileName, byte[] bytes)
+        bool ISaveStorage.TryWrite(string fileName, byte[] bytes)
         {
-            if (IsFull)
+            if (RefusesWrites)
             {
-                throw new IOException("The disk is full");
+                return false;
             }
 
             Put(fileName, bytes);
+            Writes++;
+
+            return true;
         }
 
-        void ISaveStorage.Delete(string fileName)
+        bool ISaveStorage.TryDelete(string fileName)
         {
-            m_Files.Remove(fileName);
+            return !RefusesDeletes && m_Files.Remove(fileName);
         }
 
         DateTime ISaveStorage.GetLastWriteTime(string fileName)
