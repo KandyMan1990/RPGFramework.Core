@@ -556,8 +556,8 @@ internal sealed class GearProvider : IEquipmentProvider
 
 Core binds one that allows what the data does and gives nothing, so a game without equipment binds nothing.
 
-**`IEquipService`**, which Core binds, holds the rules every module shares, each method given the
-`IEquipmentDatabase` its caller loaded:
+**`IEquipService`**, which Core binds, holds the rules every module shares. A method that asks who may wear what is given
+the `IEquipmentDatabase` its caller loaded:
 
 - **`CanWear(equipment, record, slot, piece)`**: whether the piece suits the member, carried or not, as a shop asks of
   one it sells: the database has it, the slot takes its kind, its entry lets the member's character wear it, and your
@@ -573,6 +573,12 @@ Core binds one that allows what the data does and gives nothing, so a game witho
   refreshed, and the playthrough read as a save's preview is (`SavePreview`, so `Roster[0].Attack` reads the would-be
   number), then the Persistent and Session banks put back byte for byte. Nothing is checked and the equipment inventory
   is not touched.
+- **What a script does**, whatever the slots allow the player:
+  - **`TakeOffEverything(record)`** empties every slot, one that must hold something too, each piece back to the equipment
+    inventory while it has room and left on where it has none.
+  - **`CountWorn(piece)`** says how many are worn by everyone who has joined, in the party or not.
+  - **`TakeAway(piece, count)`** takes some from the party for good, those carried first and then those worn, by the same
+    people in the roster's order.
 
 **`IEquipmentOptimiser`**'s `Optimise(equipment, record)` equips a member with what your game thinks best. Core's
 works slot by slot, in order, trying what is worn, each piece the member could put on there, and nothing where the

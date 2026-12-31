@@ -2,6 +2,7 @@ using RPGFramework.Core.Databases;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SaveData;
 using RPGFramework.Core.Store;
+using Unity.Mathematics;
 
 namespace RPGFramework.Core.Equipment
 {
@@ -9,7 +10,8 @@ namespace RPGFramework.Core.Equipment
     /// The rules of changing what a member wears, whatever changes it: a piece comes out of the equipment inventory as it
     /// goes on, and what comes off goes back, refused where it would not fit. Who may wear a piece is the equipment
     /// database's and then the game's <see cref="IEquipmentProvider" />'s, which refreshes the member after each change.
-    /// Each method takes the database its caller loaded. Core binds it.
+    /// A method that asks who may wear what takes the database its caller loaded; a script's three, <see cref="CountWorn" />,
+    /// <see cref="TakeAway" /> and <see cref="TakeOffEverything" />, ask nothing of it. Core binds it.
     /// </summary>
     public interface IEquipService
     {
@@ -46,6 +48,23 @@ namespace RPGFramework.Core.Equipment
         /// member once; whether anything came off.
         /// </summary>
         bool RemoveAll(IEquipmentDatabase equipment, int record);
+
+        /// <summary>
+        /// Takes off everything the member wears, a slot that must hold something emptied too, as a script does of someone
+        /// leaving, each piece back to the equipment inventory while it has room and left on where it has none; the member
+        /// refreshed once.
+        /// </summary>
+        void TakeOffEverything(int record);
+
+        /// <summary>How many of a piece are worn by everyone who has joined, in the party or not.</summary>
+        int CountWorn(ulong piece);
+
+        /// <summary>
+        /// Takes some of a piece from the party for good: those in the equipment inventory first, then those worn by
+        /// everyone who has joined, in the roster's order, a slot that must hold something emptied too; each member it was
+        /// taken off refreshed. Nothing more once there are none.
+        /// </summary>
+        void TakeAway(ulong piece, int count);
 
         /// <summary>
         /// The playthrough as it would be with this piece in the member's slot, 0 for the slot emptied, read as a save's
@@ -157,6 +176,66 @@ namespace RPGFramework.Core.Equipment
             return removed;
         }
 
+        void IEquipService.TakeOffEverything(int record)
+        {
+            bool removed = false;
+
+            for (int slot = 0; slot < m_Equipment.SlotCount; slot++)
+            {
+                ulong worn = m_Equipment.GetEquipped(record, slot);
+
+                if (worn != 0 && m_Inventory.GetRoom(worn) > 0)
+                {
+                    TakeOff(record, slot);
+                    removed = true;
+                }
+            }
+
+            if (removed)
+            {
+                m_Provider.Refresh(record);
+            }
+        }
+
+        int IEquipService.CountWorn(ulong piece)
+        {
+            int count = 0;
+
+            for (int record = 0; record < m_Party.RosterSize; record++)
+            {
+                if (!m_Party.HasJoined(record))
+                {
+                    continue;
+                }
+
+                for (int slot = 0; slot < m_Equipment.SlotCount; slot++)
+                {
+                    if (m_Equipment.GetEquipped(record, slot) == piece)
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
+        }
+
+        void IEquipService.TakeAway(ulong piece, int count)
+        {
+            int carried = math.min(count, m_Inventory.GetItemCount(piece));
+            int left    = count - carried;
+
+            m_Inventory.AddItem(piece, -carried);
+
+            for (int record = 0; record < m_Party.RosterSize && left > 0; record++)
+            {
+                if (m_Party.HasJoined(record))
+                {
+                    left -= TakeFrom(record, piece, left);
+                }
+            }
+        }
+
         SavePreview IEquipService.Preview(int record, int slot, ulong piece)
         {
             m_Trial.Begin(record, slot, piece);
@@ -200,6 +279,27 @@ namespace RPGFramework.Core.Equipment
             }
 
             return m_Inventory.GetItemCount(worn) == 0 && m_Inventory.GetItemCount(piece) == 1;
+        }
+
+        private int TakeFrom(int record, ulong piece, int count)
+        {
+            int taken = 0;
+
+            for (int slot = 0; slot < m_Equipment.SlotCount && taken < count; slot++)
+            {
+                if (m_Equipment.GetEquipped(record, slot) == piece)
+                {
+                    m_Equipment.SetEquipped(record, slot, 0);
+                    taken++;
+                }
+            }
+
+            if (taken > 0)
+            {
+                m_Provider.Refresh(record);
+            }
+
+            return taken;
         }
 
         private void TakeOff(int record, int slot)

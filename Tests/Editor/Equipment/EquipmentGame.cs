@@ -13,7 +13,7 @@ namespace RPGFramework.Core.Tests.Equipment
     /// A Hero in roster record 0 and a Mage in record 1, each wearing a Weapon, which takes swords and must hold one, and
     /// a Body, which takes mail and may be emptied; the Hero a Bronze sword and Leather. The equipment inventory's four
     /// slots hold an Iron sword, two Chain mails and a Staff only the Mage may wear, the last slot empty or, full, a
-    /// Copper sword. A game's own <c>Power</c> field beside each member's equipment, which the provider keeps.
+    /// Copper sword. Neither has joined until a test says so. A game's own <c>Power</c> field beside each member's equipment, which the provider keeps.
     /// </summary>
     internal sealed class EquipmentGame
     {
@@ -37,12 +37,14 @@ namespace RPGFramework.Core.Tests.Equipment
         internal const int BODY   = 1;
 
         internal const int HERO_RECORD = 0;
+        internal const int MAGE_RECORD = 1;
 
         internal const string POWER = "Power";
 
         private const ushort PARTY     = 0;
         private const ushort ROSTER    = 8;
         private const int    RECORD    = 27;
+        private const int    JOINED_AT = 8;
         private const int    POWER_AT  = 25;
         private const ushort INVENTORY = 64;
         private const int    SLOT      = 10;
@@ -130,6 +132,11 @@ namespace RPGFramework.Core.Tests.Equipment
 
         /// <summary>The Hero's <c>Power</c>, as the provider last kept it.</summary>
         internal int HeroPower => FakeEquipmentProvider.ReadPower(m_Memory, HERO_RECORD);
+
+        internal void Join(int record)
+        {
+            m_Memory.WriteBool(MemoryBank.Persistent, (ushort)(ROSTER + record * RECORD + JOINED_AT), true);
+        }
 
         internal static ushort PowerAt(int record) => (ushort)(ROSTER + record * RECORD + POWER_AT);
 
