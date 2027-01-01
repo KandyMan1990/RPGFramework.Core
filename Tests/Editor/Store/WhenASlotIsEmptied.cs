@@ -12,7 +12,7 @@ namespace RPGFramework.Core.Tests.Store
         public void SetUp()
         {
             m_Store = Parties.Make(true);
-            m_Store.SetRecordInSlot(0, -1);
+            m_Store.SetRecordInSlot(0, 0, -1);
         }
 
         [Test]

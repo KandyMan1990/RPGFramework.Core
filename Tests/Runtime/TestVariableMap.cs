@@ -49,6 +49,18 @@ namespace RPGFramework.Core.Tests
             return this;
         }
 
+        /// <summary>The parties beside the one being played, and which that is, in the bytes from <paramref name="offset" />.</summary>
+        internal TestVariableMap AddParties(int offset, int parties, int size)
+        {
+            VariableRecordField[] fields = { new VariableRecordField(CoreVariables.PARTY_MEMBERS, VariableWidth.Byte, size, CoreVariables.EMPTY_PARTY_SLOT) };
+
+            AddRecord(CoreVariables.PARTIES, MemoryBank.Persistent, offset, parties, fields);
+            Add(CoreVariables.ACTIVE_PARTY,         MemoryBank.Persistent, VariableWidth.Byte, offset + parties * size,     0);
+            Add(CoreVariables.PARTY_SWITCH_ENABLED, MemoryBank.Persistent, VariableWidth.Bool, offset + parties * size + 1, 0);
+
+            return this;
+        }
+
         private uint NextId(uint id)
         {
             uint next = id != 0 ? id : m_LastVariableId + 1;

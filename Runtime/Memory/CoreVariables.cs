@@ -170,6 +170,27 @@ namespace RPGFramework.Core.Memory
         public const byte EMPTY_PARTY_SLOT = 255;
 
         /// <summary>
+        /// The parties the game can have at once, a record each by number, counted from 0. Its count is how many, 1 for a
+        /// game with one party. The party being played is in <see cref="PARTY" />, and its record here is not read.
+        /// </summary>
+        public const string PARTIES = "Parties";
+
+        /// <summary>
+        /// A <see cref="PARTIES" /> record's members, in order, as <see cref="PARTY" /> holds them. Its count is the
+        /// game's party size, the same as <see cref="PARTY" />'s.
+        /// </summary>
+        public const string PARTY_MEMBERS = "Members";
+
+        /// <summary>The number of the party being played.</summary>
+        public const string ACTIVE_PARTY = "ActiveParty";
+
+        /// <summary>
+        /// Whether the player may switch to another party with a button, in a game that maps one. A script allows it as the
+        /// party splits, and joining the parties again ends it.
+        /// </summary>
+        public const string PARTY_SWITCH_ENABLED = "PartySwitchEnabled";
+
+        /// <summary>
         /// The names the player chose, a record each: whose (<see cref="CHOSEN_NAME_CHARACTER" />) and the name
         /// (<see cref="CHOSEN_NAME" />). By character rather than on the <see cref="ROSTER" />, so a record another
         /// character wears never shows the wrong name, and a pet or a summon no record holds can be named. A character
@@ -326,6 +347,16 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(MONEY,                 MemoryBank.Persistent, VariableWidth.UInt,  "The party's money. Its default is what a new game starts with"),
             new RequiredVariable(MONEY_MAXIMUM,         MemoryBank.Session,    VariableWidth.UInt,  "The most money the party can hold. Only its default is used: the game's own limit, zero for none"),
             new RequiredVariable(PARTY,                 MemoryBank.Persistent, VariableWidth.Byte,  PARTY_COUNT, "Who is in the party, in order: each a Roster record's index, 255 for an empty slot, slot 0 the leader. Its count is the game's party size, and its defaults a new game's party", EMPTY_PARTY_SLOT),
+            new RequiredVariable(PARTIES, MemoryBank.Persistent, new[]
+                                                                 {
+                                                                     new VariableRecordField(PARTY_MEMBERS, VariableWidth.Byte, PARTY_COUNT, EMPTY_PARTY_SLOT)
+                                                                 },
+                                 new[] { PARTY_MEMBERS },
+                                 1,
+                                 true,
+                                 "The parties the game can have at once, a record each by number from 0, each holding who is in it as Party does. Its count is how many, 1 for a game with one party, and its members' count is Party's. The party being played is in Party, and its record here is not read"),
+            new RequiredVariable(ACTIVE_PARTY,          MemoryBank.Persistent, VariableWidth.Byte,  "The number of the party being played, 0 for a game with one. Set by scripts and the player switching; leave its default at 0"),
+            new RequiredVariable(PARTY_SWITCH_ENABLED,  MemoryBank.Persistent, VariableWidth.Bool,  "Whether the player may switch to another party with the button a game maps for it. Set by scripts as the party splits, and cleared as the parties join again"),
             new RequiredVariable(ROSTER, MemoryBank.Persistent, new[]
                                                                 {
                                                                     new VariableRecordField(ROSTER_CHARACTER,  VariableWidth.ULong,  1,               0),

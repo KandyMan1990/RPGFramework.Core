@@ -18,6 +18,16 @@ namespace RPGFramework.Core.Tests.Statuses
 
         int IPartyStore.GetRecordInSlot(int slot) => m_Records[slot];
 
+        int IPartyStore.PartyCount => 1;
+
+        int IPartyStore.ActiveParty => 0;
+
+        bool IPartyStore.IsSwitchEnabled => false;
+
+        int IPartyStore.GetRecordInSlot(int party, int slot) => m_Records[slot];
+
+        int IPartyStore.GetPartyOf(int record) => System.Array.IndexOf(m_Records, record) < 0 ? -1 : 0;
+
         ulong IPartyStore.GetCharacter(int record) => (ulong)record + 1;
 
         bool IPartyStore.HasJoined(int record) => true;
@@ -40,7 +50,19 @@ namespace RPGFramework.Core.Tests.Statuses
         {
         }
 
-        void IPartyStore.SetRecordInSlot(int slot, int record)
+        void IPartyStore.SetParty(int party, ulong[] characters)
+        {
+        }
+
+        void IPartyStore.PlayParty(int party)
+        {
+        }
+
+        void IPartyStore.RejoinParties()
+        {
+        }
+
+        void IPartyStore.SetRecordInSlot(int party, int slot, int record)
         {
             m_Records[slot] = record;
         }

@@ -17,8 +17,8 @@ namespace RPGFramework.Core.Memory
         /// misnamed, repeated or empty, for an id that is missing, shared or above <paramref name="lastVariableId" />, for
         /// a required variable the map lacks or declares differently, for a start module default none of
         /// <paramref name="startModules" /> answers to, for a message speed range whose slowest is not above zero or is
-        /// faster than its fastest, and for a new game's inventory holding an item in two slots. An empty list means the
-        /// map is well formed.
+        /// faster than its fastest, for a new game's inventory holding an item in two slots, and for the parties waiting not
+        /// being the party's size. An empty list means the map is well formed.
         /// </summary>
         internal static string[] Validate(IReadOnlyList<VariableDefinition> variables, uint lastVariableId, RequiredVariable[] requiredVariables, IStartModule[] startModules)
         {
@@ -311,6 +311,20 @@ namespace RPGFramework.Core.Memory
             ValidateNoticeSeconds(variables, problems);
             ValidateInventory(variables, CoreVariables.INVENTORY,           problems);
             ValidateInventory(variables, CoreVariables.EQUIPMENT_INVENTORY, problems);
+            ValidateParties(variables, problems);
+        }
+
+        private static void ValidateParties(IReadOnlyList<VariableDefinition> variables, List<string> problems)
+        {
+            if (!TryFind(variables, CoreVariables.PARTY, out VariableDefinition party) ||
+                !TryFind(variables, CoreVariables.PARTIES, out VariableDefinition parties) ||
+                !parties.TryGetField(CoreVariables.PARTY_MEMBERS, out VariableRecordField members, out int _) ||
+                members.Count == party.Count)
+            {
+                return;
+            }
+
+            problems.Add($"'{CoreVariables.PARTIES}.{CoreVariables.PARTY_MEMBERS}' holds {members.Count} members but '{CoreVariables.PARTY}' has {party.Count} slots, and a party waiting is the size of the one being played. Give it as many");
         }
 
         private static void ValidateStartModule(IReadOnlyList<VariableDefinition> variables, IStartModule[] startModules, List<string> problems)

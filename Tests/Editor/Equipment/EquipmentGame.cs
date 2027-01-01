@@ -50,6 +50,7 @@ namespace RPGFramework.Core.Tests.Equipment
         private const int    SLOT      = 10;
         private const int    SLOTS     = 4;
         private const ushort MAXIMUM   = 0;
+        private const int    PARTIES   = 104;
 
         private readonly IMemoryService           m_Memory;
         private readonly IMemoryBankAccess        m_Banks;
@@ -79,7 +80,8 @@ namespace RPGFramework.Core.Tests.Equipment
             TestVariableMap map = new TestVariableMap().Add(CoreVariables.PARTY, MemoryBank.Persistent, VariableWidth.Byte, PARTY, 255, 3)
                                                        .AddRecord(CoreVariables.ROSTER, MemoryBank.Persistent, ROSTER, 2, roster)
                                                        .AddRecord(CoreVariables.EQUIPMENT_INVENTORY, MemoryBank.Persistent, INVENTORY, SLOTS, inventory)
-                                                       .Add(CoreVariables.ITEM_COUNT_MAXIMUM, MemoryBank.Session, VariableWidth.UShort, MAXIMUM, 0);
+                                                       .Add(CoreVariables.ITEM_COUNT_MAXIMUM, MemoryBank.Session, VariableWidth.UShort, MAXIMUM, 0)
+                                                       .AddParties(PARTIES, 1, 3);
 
             MemoryService memory = TestMemory.Make(128);
 

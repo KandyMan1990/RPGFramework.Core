@@ -32,7 +32,8 @@ namespace RPGFramework.Core.Tests.Store
             };
 
             TestVariableMap map = new TestVariableMap().Add(CoreVariables.PARTY, MemoryBank.Persistent, VariableWidth.Byte, PARTY, 255, 3)
-                                                       .AddRecord(CoreVariables.ROSTER, MemoryBank.Persistent, ROSTER, 4, fields);
+                                                       .AddRecord(CoreVariables.ROSTER, MemoryBank.Persistent, ROSTER, 4, fields)
+                                                       .AddParties(48, 1, 3);
 
             IMemoryService memory = TestMemory.Make(64);
 

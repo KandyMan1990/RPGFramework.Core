@@ -147,7 +147,7 @@ Modules talk through **stores**, small services that hold one thing for another 
 | `IBattleMusicStore` | the track every battle plays, as its music asset's name hash; saved |
 | `ISongVolumeStore` | the volume the songs play at, as the scripts last set it, under the player's music volume; saved |
 | `IMoneyStore` | the party's money; changes it, holding it between none and the game's maximum |
-| `IPartyStore` | who is in the party, in order, and each roster record's character, whether they have joined and whether party select keeps them where they are; adds to, removes from and sets the party, puts a record in a slot, has a character join or leave, and locks or unlocks one |
+| `IPartyStore` | who is in the party, in order, and each roster record's character, whether they have joined and whether party select keeps them where they are; adds to, removes from and sets the party, puts a record in a slot, has a character join or leave, and locks or unlocks one; and, in a game with several parties, who is in each of the others, which is being played, and whether the player may switch |
 | `IChosenNameStore` | the names the player chose, by character: sets one, clears it, and says how many bytes one can take; read through a save's preview |
 | `IHitPointStore` | each roster record's HP and its maximum, a member at 0 knocked out; Core's item effects read and write it, and a game whose maximum is worked out as it is asked binds its own |
 | `IStatusStore` | which statuses each roster record's character has: gives one, takes it away, or clears them all; saved |
@@ -211,6 +211,7 @@ Core requires these:
 | `AutosaveSlots` | Session | how many autosaves the game keeps, the oldest written over once there are that many; only its default is used, 3 in a new map, zero for no autosaves, up to 255 |
 | `PartySelectEnabled` | Session | whether the party may be changed from the party menu; its default is your game's policy, anywhere or only where a script allows it |
 | `PartyMayBeShort` | Session | whether party select may be left with a slot empty that a member out of the party could fill; only its default is used, your game's policy, false as added: the party is filled as far as its members allow |
+| `PartySwitchEnabled` | Persistent | whether the player may switch to another party with the button your game maps for it; scripts set it as the party splits, and joining again clears it |
 | `PlayTime` | Persistent | seconds played |
 | `Countdown` | Persistent | the countdown's seconds left |
 | `CountdownShown` | Persistent | whether the countdown is on screen |
@@ -225,6 +226,8 @@ Core requires these:
 | `ItemCountMaximum` | Session | the most of one item, or of one piece of equipment, a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
 | `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Locked`, whether party select keeps them where they are, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map, and `Statuses`, a `ULong` for each status they can have at once, its name's hash, zero for none, 8 in a new map, and `Experience`, a `UInt`, and `Level`, a `UShort`, which a game without levels leaves alone; your own fields beside them, and as many records as your game has |
 | `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
+| `Parties` | Persistent | the parties beside the one being played, a record a party: `Members`, as `Party` holds them, as many as `Party` has slots. **How many records there are is how many parties your game has**, 1 in a new map |
+| `ActiveParty` | Persistent | the number of the party being played, 0 in a game with one |
 | `ChosenNames` | Persistent | the names the player chose, a record each: `Character`, whose, as their name's hash, zero for a free record, and `Name`, UTF-8 text; a character with none goes by their own key. As many records as your game has characters to name, 8 in a new map, and `Name` as many bytes as a name can take, 27 in a new map: nine letters of three bytes, the size of most Japanese and Chinese ones |
 | `MessageSpeedSlowest`, `MessageSpeedFastest` | Session | the characters a second dialogue types at with the player's message speed at 0 and at 1, in a straight line between; only their defaults are used, 22.5 and 52.5 as added, the slowest above zero and no faster than the fastest |
 | `PressFinishesTyping` | Session | whether a press finishes a message's typing early, up to its next wait, where nothing has said otherwise; only its default is used, your game's policy, false as added: the text types at its speed and a press only turns the page once it has |
@@ -239,7 +242,7 @@ Core requires these:
 | `FrameRate` | Settings | the most frames a second the player has the game drawn at, 0 to follow their display, 65,535 for no limit; its default is what a first launch has, 0 as added. Used only on a desktop (*The display*, below) |
 | `InputBindings` | Settings | the player's own bindings, set on Menu's Controls page: a record a binding, its id and the control it is bound to instead; its defaults are none |
 
-**The party** is those two variables. A record holds everything your game keeps of a character — MP, attack,
+**The party** is `Roster` and `Party`. A record holds everything your game keeps of a character — MP, attack,
 whatever its menus and battles show — as fields you add beside Core's own, so a save keeps them and a save slot can show
 them by name (`Roster[0].Attack`). HP is Core's, as every game has it and
 Core's item effects change it, read through **`IHitPointStore`**: a member at 0 is knocked out. Core's store keeps the
@@ -259,6 +262,14 @@ party; a character who leaves keeps their record, and leaves the party too. Code
 (`Character` zero), so leave spare records for characters a game adds later. **A locked character** (`Locked`, set
 in the map's defaults or by `IPartyStore.SetLocked`) stays where they are in party select — in the party in their own
 slot, so a locked leader keeps leading, or out of it — though scripts still move them.
+
+**Several parties**, for a game that splits its party and moves between the parts: give `Parties` a record for each. They
+are numbered from 0. The one being played is always in `Party`, so a menu, a battle or a script that reads the party needs
+no change; its own record in `Parties` is not read meanwhile. `IPartyStore.SetParty(1, …)` forms one, `PlayParty` exchanges
+the one being played with another, `GetPartyOf` says which a character is in, -1 for none, and `RejoinParties` ends the
+split. A character is in one party at most, and whoever has joined and is in none is the reserve every party shares.
+Somebody in another party is out of the menus' reach, while money, items and equipment are everyone's. Where each party
+stands is Field's, with the opcodes that do all this from a script.
 
 Read and write Persistent, Session and Settings variables through **`IMemoryService`**, by bank and address. Temp
 memory belongs to whatever runs a script, so each script has its own.

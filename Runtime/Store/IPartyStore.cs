@@ -7,6 +7,10 @@ namespace RPGFramework.Core.Store
     /// The party as the variables hold it: a record for every playable character in <see cref="CoreVariables.ROSTER" />,
     /// and who is in the party, in order, in <see cref="CoreVariables.PARTY" />, slot 0 the leader. A record's other
     /// fields are the game's, read by name from the record this gives.
+    /// <br /><br />
+    /// A game may have several parties, counted from 0. "The party", here and everywhere, is the one being played; the
+    /// others wait, each led by someone unless it is empty. A character is in one party at most, so putting them in one
+    /// takes them out of any other.
     /// </summary>
     public interface IPartyStore
     {
@@ -16,8 +20,23 @@ namespace RPGFramework.Core.Store
         /// <summary>How many records the roster has.</summary>
         int RosterSize { get; }
 
+        /// <summary>How many parties the game can have at once.</summary>
+        int PartyCount { get; }
+
+        /// <summary>The number of the party being played.</summary>
+        int ActiveParty { get; }
+
+        /// <summary>Whether the player may switch to another party, kept in <see cref="CoreVariables.PARTY_SWITCH_ENABLED" />.</summary>
+        bool IsSwitchEnabled { get; }
+
         /// <summary>The roster record in a party slot; -1 for an empty slot.</summary>
         int GetRecordInSlot(int slot);
+
+        /// <summary>The roster record in a slot of a party by number, the one being played included; -1 for an empty slot.</summary>
+        int GetRecordInSlot(int party, int slot);
+
+        /// <summary>The number of the party a roster record's character is in; -1 for one in none.</summary>
+        int GetPartyOf(int record);
 
         /// <summary>The character a roster record holds, as its name's hash; zero for a record no one wears.</summary>
         ulong GetCharacter(int record);
@@ -46,8 +65,26 @@ namespace RPGFramework.Core.Store
         /// <summary>Fills the party's slots in order with <paramref name="characters" />, each joining, and empties the rest.</summary>
         void SetParty(ulong[] characters);
 
-        /// <summary>Puts a roster record in a party slot, -1 emptying it, as party select writes the party it leaves.</summary>
-        void SetRecordInSlot(int slot, int record);
+        /// <summary>Sets a party by number, as the one being played is set.</summary>
+        void SetParty(int party, ulong[] characters);
+
+        /// <summary>
+        /// Makes another party the one being played, the one played until now waiting as it is. Nothing for the one being
+        /// played already, or one with nobody in it.
+        /// </summary>
+        void PlayParty(int party);
+
+        /// <summary>
+        /// Ends a split: the party being played is party 0, everyone else is out of any party, and the player may no longer
+        /// switch.
+        /// </summary>
+        void RejoinParties();
+
+        /// <summary>
+        /// Puts a roster record in a slot of a party by number, -1 emptying it, as party select writes the parties it leaves. It
+        /// takes nobody out of another: whatever calls it writes every slot they could be in.
+        /// </summary>
+        void SetRecordInSlot(int party, int slot, int record);
 
         /// <summary>
         /// A character joins, or leaves and so leaves the party too, their record kept either way. One no record names
@@ -63,11 +100,13 @@ namespace RPGFramework.Core.Store
     }
 
     /// <summary>
-    /// Kept in <see cref="CoreVariables.ROSTER" /> and <see cref="CoreVariables.PARTY" />, so a save holds the party and a
-    /// new game starts from the map's defaults.
+    /// Kept in <see cref="CoreVariables.ROSTER" />, <see cref="CoreVariables.PARTY" /> and, for those waiting,
+    /// <see cref="CoreVariables.PARTIES" />, so a save holds every party and a new game starts from the map's defaults.
     /// </summary>
     internal sealed class PartyStore : IPartyStore
     {
+        private const int NO_PARTY = -1;
+
         private readonly IMemoryService m_MemoryService;
         private readonly int            m_PartyOffset;
         private readonly int            m_PartySize;
@@ -77,11 +116,19 @@ namespace RPGFramework.Core.Store
         private readonly int            m_CharacterOffset;
         private readonly int            m_JoinedOffset;
         private readonly int            m_LockedOffset;
+        private readonly int            m_PartiesOffset;
+        private readonly int            m_PartyCount;
+        private readonly int            m_PartyRecordSize;
+        private readonly ushort         m_ActivePartyOffset;
+        private readonly ushort         m_SwitchEnabledOffset;
 
         public PartyStore(IMemoryService memoryService, IVariableMap variableMap)
         {
-            variableMap.TryGetVariable(CoreVariables.PARTY,  out VariableDefinition party);
-            variableMap.TryGetVariable(CoreVariables.ROSTER, out VariableDefinition roster);
+            variableMap.TryGetVariable(CoreVariables.PARTY,                out VariableDefinition party);
+            variableMap.TryGetVariable(CoreVariables.ROSTER,               out VariableDefinition roster);
+            variableMap.TryGetVariable(CoreVariables.PARTIES,              out VariableDefinition parties);
+            variableMap.TryGetVariable(CoreVariables.ACTIVE_PARTY,         out VariableDefinition activeParty);
+            variableMap.TryGetVariable(CoreVariables.PARTY_SWITCH_ENABLED, out VariableDefinition switchEnabled);
 
             m_MemoryService   = memoryService;
             m_PartyOffset     = party.Offset;
@@ -92,13 +139,40 @@ namespace RPGFramework.Core.Store
             m_CharacterOffset = roster.GetFieldOffset(CoreVariables.ROSTER_CHARACTER);
             m_JoinedOffset    = roster.GetFieldOffset(CoreVariables.ROSTER_JOINED);
             m_LockedOffset    = roster.GetFieldOffset(CoreVariables.ROSTER_LOCKED);
+
+            m_PartiesOffset       = parties.Offset + parties.GetFieldOffset(CoreVariables.PARTY_MEMBERS);
+            m_PartyCount          = parties.Count;
+            m_PartyRecordSize     = parties.ElementSize;
+            m_ActivePartyOffset   = (ushort)activeParty.Offset;
+            m_SwitchEnabledOffset = (ushort)switchEnabled.Offset;
         }
 
         int IPartyStore.PartySize => m_PartySize;
 
         int IPartyStore.RosterSize => m_RosterSize;
 
+        int IPartyStore.PartyCount => m_PartyCount;
+
+        int IPartyStore.ActiveParty => ActiveParty();
+
+        bool IPartyStore.IsSwitchEnabled => m_MemoryService.ReadBool(MemoryBank.Persistent, m_SwitchEnabledOffset);
+
         int IPartyStore.GetRecordInSlot(int slot) => RecordInSlot(slot);
+
+        int IPartyStore.GetRecordInSlot(int party, int slot) => RecordInSlot(party, slot);
+
+        int IPartyStore.GetPartyOf(int record)
+        {
+            for (int party = 0; party < m_PartyCount; party++)
+            {
+                if (SlotOf(party, record) >= 0)
+                {
+                    return party;
+                }
+            }
+
+            return -1;
+        }
 
         ulong IPartyStore.GetCharacter(int record) => CharacterOf(record);
 
@@ -128,6 +202,7 @@ namespace RPGFramework.Core.Store
 
             if (empty >= 0)
             {
+                LeaveOtherParties(record, ActiveParty());
                 WriteSlot(empty, record);
             }
         }
@@ -139,15 +214,41 @@ namespace RPGFramework.Core.Store
             LeaveParty(record);
         }
 
-        void IPartyStore.SetParty(ulong[] characters)
+        void IPartyStore.SetParty(ulong[] characters) => SetParty(ActiveParty(), characters);
+
+        void IPartyStore.SetParty(int party, ulong[] characters) => SetParty(party, characters);
+
+        void IPartyStore.PlayParty(int party)
         {
-            for (int slot = 0; slot < m_PartySize; slot++)
+            int active = ActiveParty();
+
+            if (party == active || RecordInSlot(party, 0) < 0)
             {
-                WriteSlot(slot, slot < characters.Length ? Join(characters[slot]) : -1);
+                return;
             }
+
+            CopySlots(PartyAt(active), m_PartyOffset);
+            LeadWaitingParty(active);
+            CopySlots(m_PartyOffset, PartyAt(party));
+
+            m_MemoryService.WriteByte(MemoryBank.Persistent, m_ActivePartyOffset, (byte)party);
         }
 
-        void IPartyStore.SetRecordInSlot(int slot, int record) => WriteSlot(slot, record);
+        void IPartyStore.RejoinParties()
+        {
+            for (int party = 0; party < m_PartyCount; party++)
+            {
+                for (int slot = 0; slot < m_PartySize; slot++)
+                {
+                    WriteRecord(PartyAt(party) + slot, -1);
+                }
+            }
+
+            m_MemoryService.WriteByte(MemoryBank.Persistent, m_ActivePartyOffset, 0);
+            m_MemoryService.WriteBool(MemoryBank.Persistent, m_SwitchEnabledOffset, false);
+        }
+
+        void IPartyStore.SetRecordInSlot(int party, int slot, int record) => WriteRecord(SlotsOf(party) + slot, record);
 
         void IPartyStore.SetJoined(ulong character, bool joined)
         {
@@ -166,7 +267,7 @@ namespace RPGFramework.Core.Store
 
             m_MemoryService.WriteBool(MemoryBank.Persistent, (ushort)(RecordAt(record) + m_JoinedOffset), false);
 
-            LeaveParty(record);
+            LeaveOtherParties(record, NO_PARTY);
         }
 
         void IPartyStore.SetLocked(ulong character, bool locked)
@@ -218,12 +319,85 @@ namespace RPGFramework.Core.Store
             }
         }
 
-        // The first slot holding the record, -1 matching an empty slot.
-        private int SlotOf(int record)
+        private void SetParty(int party, ulong[] characters)
+        {
+            int slots = SlotsOf(party);
+
+            for (int slot = 0; slot < m_PartySize; slot++)
+            {
+                int record = slot < characters.Length ? Join(characters[slot]) : -1;
+
+                LeaveOtherParties(record, party);
+                WriteRecord(slots + slot, record);
+            }
+
+            if (party != ActiveParty())
+            {
+                LeadWaitingParty(party);
+            }
+        }
+
+        private void LeaveOtherParties(int record, int kept)
+        {
+            int active = ActiveParty();
+
+            for (int party = 0; party < m_PartyCount && record >= 0; party++)
+            {
+                if (party == kept)
+                {
+                    continue;
+                }
+
+                if (party == active)
+                {
+                    LeaveParty(record);
+                }
+                else
+                {
+                    LeaveWaitingParty(party, record);
+                }
+            }
+        }
+
+        private void LeaveWaitingParty(int party, int record)
+        {
+            int slot = SlotOf(party, record);
+
+            if (slot >= 0)
+            {
+                WriteRecord(PartyAt(party) + slot, -1);
+                LeadWaitingParty(party);
+            }
+        }
+
+        // The next member leads a waiting party left without a leader, as nobody sees an empty first slot there.
+        private void LeadWaitingParty(int party)
+        {
+            int slots = PartyAt(party);
+
+            for (int slot = 1; slot < m_PartySize && RecordAtSlot(slots) < 0; slot++)
+            {
+                WriteRecord(slots,        RecordAtSlot(slots + slot));
+                WriteRecord(slots + slot, -1);
+            }
+        }
+
+        private void CopySlots(int to, int from)
         {
             for (int slot = 0; slot < m_PartySize; slot++)
             {
-                if (RecordInSlot(slot) == record)
+                WriteRecord(to + slot, RecordAtSlot(from + slot));
+            }
+        }
+
+        // The first slot holding the record, -1 matching an empty slot.
+        private int SlotOf(int record) => SlotOf(ActiveParty(), record);
+
+        private int SlotOf(int party, int record)
+        {
+            for (int slot = 0; slot < m_PartySize; slot++)
+            {
+                if (RecordInSlot(party, slot) == record)
                 {
                     return slot;
                 }
@@ -232,14 +406,27 @@ namespace RPGFramework.Core.Store
             return -1;
         }
 
-        private void WriteSlot(int slot, int record)
+        private int ActiveParty() => m_MemoryService.ReadByte(MemoryBank.Persistent, m_ActivePartyOffset);
+
+        // Where a waiting party's slots are, and so where the one being played is put away.
+        private int PartyAt(int party) => m_PartiesOffset + party * m_PartyRecordSize;
+
+        private int SlotsOf(int party) => party == ActiveParty() ? m_PartyOffset : PartyAt(party);
+
+        private void WriteSlot(int slot, int record) => WriteRecord(m_PartyOffset + slot, record);
+
+        private int RecordInSlot(int slot) => RecordAtSlot(m_PartyOffset + slot);
+
+        private int RecordInSlot(int party, int slot) => RecordAtSlot(SlotsOf(party) + slot);
+
+        private void WriteRecord(int offset, int record)
         {
-            m_MemoryService.WriteByte(MemoryBank.Persistent, (ushort)(m_PartyOffset + slot), record < 0 ? CoreVariables.EMPTY_PARTY_SLOT : (byte)record);
+            m_MemoryService.WriteByte(MemoryBank.Persistent, (ushort)offset, record < 0 ? CoreVariables.EMPTY_PARTY_SLOT : (byte)record);
         }
 
-        private int RecordInSlot(int slot)
+        private int RecordAtSlot(int offset)
         {
-            byte record = m_MemoryService.ReadByte(MemoryBank.Persistent, (ushort)(m_PartyOffset + slot));
+            byte record = m_MemoryService.ReadByte(MemoryBank.Persistent, (ushort)offset);
 
             return record == CoreVariables.EMPTY_PARTY_SLOT ? -1 : record;
         }

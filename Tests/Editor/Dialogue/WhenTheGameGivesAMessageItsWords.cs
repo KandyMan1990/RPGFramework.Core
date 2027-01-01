@@ -36,7 +36,8 @@ namespace RPGFramework.Core.Tests.Dialogue
 
             TestVariableMap map = new TestVariableMap().Add(CoreVariables.PARTY, MemoryBank.Persistent, VariableWidth.Byte, 0, 255, 2)
                                                        .AddRecord(CoreVariables.ROSTER,       MemoryBank.Persistent, 8,  1, person)
-                                                       .AddRecord(CoreVariables.CHOSEN_NAMES, MemoryBank.Persistent, 20, 1, chosen);
+                                                       .AddRecord(CoreVariables.CHOSEN_NAMES, MemoryBank.Persistent, 20, 1, chosen)
+                                                       .AddParties(40, 1, 2);
 
             IMemoryService   memory = TestMemory.Make(64);
             IPartyStore      party  = new PartyStore(memory, map);
