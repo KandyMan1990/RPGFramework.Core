@@ -35,7 +35,7 @@ namespace RPGFramework.Core.Tests.Store
                                                        .AddRecord(CoreVariables.ROSTER, MemoryBank.Persistent, ROSTER, 4, fields)
                                                        .AddParties(48, 1, 3);
 
-            IMemoryService memory = TestMemory.Make(64);
+            IMemoryService memory = TestMemory.Make(72);
 
             Record(memory, 0, FIRST,  true);
             Record(memory, 1, SECOND, true);

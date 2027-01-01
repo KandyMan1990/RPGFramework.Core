@@ -14,7 +14,7 @@ namespace RPGFramework.Core.Dialogue
         /// <returns>False where the game has no such character.</returns>
         bool TryGetCharacter(string character, out string name);
 
-        /// <param name="slot">A place in the party, 0 the leader.</param>
+        /// <param name="slot">A place in the party counted from whoever leads it, 0 the leader.</param>
         /// <param name="name">The name of whoever is there, empty for no one; null where this returns false.</param>
         /// <returns>False where the party has no such place.</returns>
         bool TryGetMember(int slot, out string name);

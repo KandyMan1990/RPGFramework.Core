@@ -1,12 +1,16 @@
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
+using Unity.Mathematics;
 
 namespace RPGFramework.Core.Store
 {
     /// <summary>
     /// The party as the variables hold it: a record for every playable character in <see cref="CoreVariables.ROSTER" />,
-    /// and who is in the party, in order, in <see cref="CoreVariables.PARTY" />, slot 0 the leader. A record's other
-    /// fields are the game's, read by name from the record this gives.
+    /// and who is in the party, in order, in <see cref="CoreVariables.PARTY" />. A record's other fields are the game's,
+    /// read by name from the record this gives.
+    /// <br /><br />
+    /// Who leads is apart from the order: whoever <see cref="CoreVariables.LEADER" /> names, in whatever slot they are, or
+    /// whoever is in the first slot where it names nobody, or somebody in another party or none.
     /// <br /><br />
     /// A game may have several parties, counted from 0. "The party", here and everywhere, is the one being played; the
     /// others wait, each led by someone unless it is empty. A character is in one party at most, so putting them in one
@@ -35,6 +39,12 @@ namespace RPGFramework.Core.Store
         /// <summary>The roster record in a slot of a party by number, the one being played included; -1 for an empty slot.</summary>
         int GetRecordInSlot(int party, int slot);
 
+        /// <summary>
+        /// The roster record at a place of a party by number counted from whoever leads it, 0 the leader and then the other
+        /// slots in order; -1 for an empty one.
+        /// </summary>
+        int GetRecordInLine(int party, int place);
+
         /// <summary>The number of the party a roster record's character is in; -1 for one in none.</summary>
         int GetPartyOf(int record);
 
@@ -44,7 +54,7 @@ namespace RPGFramework.Core.Store
         /// <summary>Whether a roster record's character has joined, and so may be put in the party.</summary>
         bool HasJoined(int record);
 
-        /// <summary>Whether party select keeps a roster record's character where they are, in the party or out of it.</summary>
+        /// <summary>Whether the player is kept from taking a roster record's character out of the party they are in, or putting them in one.</summary>
         bool IsLocked(int record);
 
         /// <summary>The roster record a character holds; -1 for a character no record names.</summary>
@@ -93,10 +103,13 @@ namespace RPGFramework.Core.Store
         void SetJoined(ulong character, bool joined);
 
         /// <summary>
-        /// Has party select keep a character where they are, or no longer; one no record names changes nothing. Scripts
-        /// still move them.
+        /// Keeps the player from taking a character out of the party they are in, or putting them in one, or no longer; one
+        /// no record names changes nothing. Scripts still move them.
         /// </summary>
         void SetLocked(ulong character, bool locked);
+
+        /// <summary>Names who leads whichever party they are in, or nobody, zero, for whoever is first to lead.</summary>
+        void SetLeader(ulong character);
     }
 
     /// <summary>
@@ -121,6 +134,7 @@ namespace RPGFramework.Core.Store
         private readonly int            m_PartyRecordSize;
         private readonly ushort         m_ActivePartyOffset;
         private readonly ushort         m_SwitchEnabledOffset;
+        private readonly ushort         m_LeaderOffset;
 
         public PartyStore(IMemoryService memoryService, IVariableMap variableMap)
         {
@@ -129,6 +143,7 @@ namespace RPGFramework.Core.Store
             variableMap.TryGetVariable(CoreVariables.PARTIES,              out VariableDefinition parties);
             variableMap.TryGetVariable(CoreVariables.ACTIVE_PARTY,         out VariableDefinition activeParty);
             variableMap.TryGetVariable(CoreVariables.PARTY_SWITCH_ENABLED, out VariableDefinition switchEnabled);
+            variableMap.TryGetVariable(CoreVariables.LEADER,               out VariableDefinition leader);
 
             m_MemoryService   = memoryService;
             m_PartyOffset     = party.Offset;
@@ -145,6 +160,7 @@ namespace RPGFramework.Core.Store
             m_PartyRecordSize     = parties.ElementSize;
             m_ActivePartyOffset   = (ushort)activeParty.Offset;
             m_SwitchEnabledOffset = (ushort)switchEnabled.Offset;
+            m_LeaderOffset        = (ushort)leader.Offset;
         }
 
         int IPartyStore.PartySize => m_PartySize;
@@ -160,6 +176,14 @@ namespace RPGFramework.Core.Store
         int IPartyStore.GetRecordInSlot(int slot) => RecordInSlot(slot);
 
         int IPartyStore.GetRecordInSlot(int party, int slot) => RecordInSlot(party, slot);
+
+        int IPartyStore.GetRecordInLine(int party, int place)
+        {
+            int leading = LeadingSlot(party);
+            int slot    = place == 0 ? leading : place <= leading ? place - 1 : place;
+
+            return RecordInSlot(party, slot);
+        }
 
         int IPartyStore.GetPartyOf(int record)
         {
@@ -280,6 +304,16 @@ namespace RPGFramework.Core.Store
             }
         }
 
+        void IPartyStore.SetLeader(ulong character) => m_MemoryService.WriteUlong(MemoryBank.Persistent, m_LeaderOffset, character);
+
+        private int LeadingSlot(int party)
+        {
+            ulong named  = m_MemoryService.ReadUlong(MemoryBank.Persistent, m_LeaderOffset);
+            int   record = FindRecord(named);
+
+            return record < 0 ? 0 : math.max(SlotOf(party, record), 0);
+        }
+
         // The record a character joins with, taking the first no one wears when none names them; -1 when none is free.
         private int Join(ulong character)
         {
@@ -370,7 +404,7 @@ namespace RPGFramework.Core.Store
             }
         }
 
-        // The next member leads a waiting party left without a leader, as nobody sees an empty first slot there.
+        // The next member goes first in a waiting party whose first slot is emptied, as nobody sees it empty there.
         private void LeadWaitingParty(int party)
         {
             int slots = PartyAt(party);

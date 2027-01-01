@@ -15,7 +15,7 @@ namespace RPGFramework.Core.Dialogue
     /// </code>
     /// <list type="bullet">
     /// <item><c>{Character c}</c> — character c's name, such as <c>{Character Knight}</c>: the player's choice, or their own.</item>
-    /// <item><c>{Member n}</c> — the name of whoever is in the party's place n, 0 the leader.</item>
+    /// <item><c>{Member n}</c> — the name of whoever is at place n of the party, counted from whoever leads it, 0 the leader.</item>
     /// <item><c>{Text k}</c> — the text of key k, such as <c>{Text Items/Potion}</c>.</item>
     /// <item><c>{Var n}</c> — message variable n, 0 to <see cref="MESSAGE_VARIABLE_COUNT" /> - 1, its thousands grouped as
     /// the language groups them; <c>{Var n plain}</c> its digits alone and <c>{Var n hex}</c> in hexadecimal.</item>

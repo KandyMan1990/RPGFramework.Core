@@ -225,7 +225,8 @@ Core requires these:
 | `EquipmentInventory` | Persistent | the party's equipment not worn, a record a slot, as `Inventory`: `Item`, a piece's name hash, zero for an empty slot, and `Count`; your own fields beside them, and as many slots as your game has, 100 in a new map; its defaults are a new game's equipment |
 | `ItemCountMaximum` | Session | the most of one item, or of one piece of equipment, a slot holds; only its default is used, 100 in a new map, zero for no limit but the count's 65,535 |
 | `Roster` | Persistent | a record for every playable character: `Character`, its name's hash, zero for a record no one wears, `Joined`, whether they are with the party now, `Locked`, whether party select keeps them where they are, `Hp` and `MaxHp`, `UInt`s, a member at 0 HP knocked out, and `Equipment`, a `ULong` per equipment slot, the piece worn's name hash, zero for nothing, as many as your game's slots, 3 in a new map, and `Statuses`, a `ULong` for each status they can have at once, its name's hash, zero for none, 8 in a new map, and `Experience`, a `UInt`, and `Level`, a `UShort`, which a game without levels leaves alone; your own fields beside them, and as many records as your game has |
-| `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot, slot 0 the leader; as many slots as your party has, its defaults a new game's party |
+| `Party` | Persistent | who is in the party, in order: each a `Roster` record's index, 255 for an empty slot; as many slots as your party has, its defaults a new game's party |
+| `Leader` | Persistent | who leads, as their name's hash, whatever place in the party they are in; zero for nobody, and whoever is first then leads. Its default is a new game's |
 | `Parties` | Persistent | the parties beside the one being played, a record a party: `Members`, as `Party` holds them, as many as `Party` has slots. **How many records there are is how many parties your game has**, 1 in a new map |
 | `ActiveParty` | Persistent | the number of the party being played, 0 in a game with one |
 | `ChosenNames` | Persistent | the names the player chose, a record each: `Character`, whose, as their name's hash, zero for a free record, and `Name`, UTF-8 text; a character with none goes by their own key. As many records as your game has characters to name, 8 in a new map, and `Name` as many bytes as a name can take, 27 in a new map: nine letters of three bytes, the size of most Japanese and Chinese ones |
@@ -260,8 +261,14 @@ record for every playable character in the map's defaults, mark who has joined, 
 party; a character who leaves keeps their record, and leaves the party too. Code reads and changes it through
 `IPartyStore`, as Field's party opcodes do. A character no record names, joining, takes the first record no one wears
 (`Character` zero), so leave spare records for characters a game adds later. **A locked character** (`Locked`, set
-in the map's defaults or by `IPartyStore.SetLocked`) stays where they are in party select — in the party in their own
-slot, so a locked leader keeps leading, or out of it — though scripts still move them.
+in the map's defaults or by `IPartyStore.SetLocked`) stays in the party or out of it in party select, though they may
+change places within it, and scripts still move them.
+
+**The leader** is who the player walks as in the field, and need not be the first in the party. Name one in `Leader`, by its
+default or with `IPartyStore.SetLeader`, and they lead from whatever place they are in, so the order is only the menus' and
+a battle's. Name nobody, and whoever is first leads, so changing the order changes the leader; so it is too for a party
+without the one named. One name serves every party of a game with several. `IPartyStore.GetRecordInSlot` counts the
+order, and `GetRecordInLine` counts from the leader: 0 is the leader, and the rest follow in the party's order.
 
 **Several parties**, for a game that splits its party and moves between the parts: give `Parties` a record for each. They
 are numbered from 0. The one being played is always in `Party`, so a menu, a battle or a script that reads the party needs
@@ -1142,7 +1149,7 @@ You found a {KeyItem}sword{/KeyItem}!{Wait 1} You have {Var 0} gold.
 | `{Colour c}…{/Colour}` | a colour directly, `#RRGGBB` or a name such as `yellow` |
 | `{Blink}…{/Blink}` | flashing text |
 | `{Character c}` | a character's name: the one the player chose, or else their own from your Character Database |
-| `{Member n}` | the name of whoever is in that place in the party, 0 the leader; nothing for an empty place |
+| `{Member n}` | the name of whoever is in that place in the party, counted from the leader, 0; nothing for an empty place |
 | `{Text k}` | the text of any key, such as `{Text Items/Potion}` |
 | `{Var n}` | message variable n, 0 to 7, set by the module showing the window, its thousands grouped as the language groups them: `1,234`. `{Var n plain}` is its digits alone, and `{Var n hex}` hexadecimal |
 | `{Var name}` | a whole number of your Variable Map's, by the name the map lists it by: `{Var Money}`, `{Var Roster[0].Level}`, with `plain` and `hex` as above |

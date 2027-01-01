@@ -43,7 +43,7 @@ namespace RPGFramework.Core.Tests.Store
                                                        .AddRecord(CoreVariables.ROSTER, MemoryBank.Persistent, ROSTER, 4, fields)
                                                        .AddParties(WAITING, count, SIZE);
 
-            memory = TestMemory.Make(64);
+            memory = TestMemory.Make(80);
 
             Record(memory, 0, FIRST,  true);
             Record(memory, 1, SECOND, true);

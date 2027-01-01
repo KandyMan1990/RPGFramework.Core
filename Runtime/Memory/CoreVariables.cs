@@ -161,8 +161,8 @@ namespace RPGFramework.Core.Memory
         public const string ROSTER_LEVEL = "Level";
 
         /// <summary>
-        /// Who is in the party, in order: each element a <see cref="ROSTER" /> record's index, 255 for an empty slot, and
-        /// slot 0 the leader. Its count is the game's party size.
+        /// Who is in the party, in order: each element a <see cref="ROSTER" /> record's index, 255 for an empty slot. Its
+        /// count is the game's party size.
         /// </summary>
         public const string PARTY = "Party";
 
@@ -183,6 +183,12 @@ namespace RPGFramework.Core.Memory
 
         /// <summary>The number of the party being played.</summary>
         public const string ACTIVE_PARTY = "ActiveParty";
+
+        /// <summary>
+        /// Who leads, as their name's hash, whatever place they are in, in whichever party has them. Zero for nobody: whoever
+        /// is first then leads, as in a party without the one named.
+        /// </summary>
+        public const string LEADER = "Leader";
 
         /// <summary>
         /// Whether the player may switch to another party with a button, in a game that maps one. A script allows it as the
@@ -346,7 +352,7 @@ namespace RPGFramework.Core.Memory
             new RequiredVariable(SONG_VOLUME,           MemoryBank.Persistent, VariableWidth.Float, "The volume the songs play at, 0 to 1, as the scripts last set it, under the player's music volume. Its default is a new game's", VariableDefaults.FromFloat(1f)),
             new RequiredVariable(MONEY,                 MemoryBank.Persistent, VariableWidth.UInt,  "The party's money. Its default is what a new game starts with"),
             new RequiredVariable(MONEY_MAXIMUM,         MemoryBank.Session,    VariableWidth.UInt,  "The most money the party can hold. Only its default is used: the game's own limit, zero for none"),
-            new RequiredVariable(PARTY,                 MemoryBank.Persistent, VariableWidth.Byte,  PARTY_COUNT, "Who is in the party, in order: each a Roster record's index, 255 for an empty slot, slot 0 the leader. Its count is the game's party size, and its defaults a new game's party", EMPTY_PARTY_SLOT),
+            new RequiredVariable(PARTY,                 MemoryBank.Persistent, VariableWidth.Byte,  PARTY_COUNT, "Who is in the party, in order: each a Roster record's index, 255 for an empty slot. The first leads unless Leader names somebody in it. Its count is the game's party size, and its defaults a new game's party", EMPTY_PARTY_SLOT),
             new RequiredVariable(PARTIES, MemoryBank.Persistent, new[]
                                                                  {
                                                                      new VariableRecordField(PARTY_MEMBERS, VariableWidth.Byte, PARTY_COUNT, EMPTY_PARTY_SLOT)
@@ -356,6 +362,7 @@ namespace RPGFramework.Core.Memory
                                  true,
                                  "The parties the game can have at once, a record each by number from 0, each holding who is in it as Party does. Its count is how many, 1 for a game with one party, and its members' count is Party's. The party being played is in Party, and its record here is not read"),
             new RequiredVariable(ACTIVE_PARTY,          MemoryBank.Persistent, VariableWidth.Byte,  "The number of the party being played, 0 for a game with one. Set by scripts and the player switching; leave its default at 0"),
+            new RequiredVariable(LEADER,                MemoryBank.Persistent, VariableWidth.ULong, "Who leads, as their name's hash: the one the player walks as in the field, whatever place in the party they are in. None, and whoever is first leads, as they do in a party without the one named. Set by scripts; its default is a new game's"),
             new RequiredVariable(PARTY_SWITCH_ENABLED,  MemoryBank.Persistent, VariableWidth.Bool,  "Whether the player may switch to another party with the button a game maps for it. Set by scripts as the party splits, and cleared as the parties join again"),
             new RequiredVariable(ROSTER, MemoryBank.Persistent, new[]
                                                                 {

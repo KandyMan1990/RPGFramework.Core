@@ -17,6 +17,7 @@ namespace RPGFramework.Core.Tests.Dialogue
 
         private Characters     m_Characters;
         private IDialogueWords m_Words;
+        private IPartyStore    m_Party;
 
         [SetUp]
         public void SetUp()
@@ -35,13 +36,14 @@ namespace RPGFramework.Core.Tests.Dialogue
             };
 
             TestVariableMap map = new TestVariableMap().Add(CoreVariables.PARTY, MemoryBank.Persistent, VariableWidth.Byte, 0, 255, 2)
-                                                       .AddRecord(CoreVariables.ROSTER,       MemoryBank.Persistent, 8,  1, person)
-                                                       .AddRecord(CoreVariables.CHOSEN_NAMES, MemoryBank.Persistent, 20, 1, chosen)
-                                                       .AddParties(40, 1, 2);
+                                                       .AddRecord(CoreVariables.ROSTER,       MemoryBank.Persistent, 8,  2, person)
+                                                       .AddRecord(CoreVariables.CHOSEN_NAMES, MemoryBank.Persistent, 28, 1, chosen)
+                                                       .AddParties(48, 1, 2);
 
             IMemoryService   memory = TestMemory.Make(64);
-            IPartyStore      party  = new PartyStore(memory, map);
             IChosenNameStore names  = new ChosenNameStore(memory, map);
+
+            m_Party = new PartyStore(memory, map);
 
             memory.WriteByte(MemoryBank.Persistent, 0, 0);
             memory.WriteByte(MemoryBank.Persistent, 1, CoreVariables.EMPTY_PARTY_SLOT);
@@ -50,7 +52,7 @@ namespace RPGFramework.Core.Tests.Dialogue
             names.SetName(Fnv1a64.Hash(Characters.KNIGHT), CHOSEN);
 
             m_Characters = new Characters();
-            m_Words      = new DialogueWords(m_Characters.Database, party, names, new FakeLocalisation(Characters.KNIGHTS_KEY, Characters.MAGES_KEY), new FakeDialogueCommands("Weather"), map, memory);
+            m_Words      = new DialogueWords(m_Characters.Database, m_Party, names, new FakeLocalisation(Characters.KNIGHTS_KEY, Characters.MAGES_KEY), new FakeDialogueCommands("Weather"), map, memory);
         }
 
         [TearDown]
@@ -79,6 +81,18 @@ namespace RPGFramework.Core.Tests.Dialogue
         public void ThenAPlaceInThePartyIsWhoeverIsThere(int slot, string shown)
         {
             Assert.IsTrue(m_Words.TryGetMember(slot, out string name));
+            Assert.AreEqual(shown, name);
+        }
+
+        [TestCase(0, "<" + Characters.MAGES_KEY + ">")]
+        [TestCase(1, CHOSEN)]
+        public void ThenPlacesAreCountedFromWhoeverLeads(int slot, string shown)
+        {
+            m_Party.AddToParty(Fnv1a64.Hash(Characters.MAGE));
+            m_Party.SetLeader(Fnv1a64.Hash(Characters.MAGE));
+
+            m_Words.TryGetMember(slot, out string name);
+
             Assert.AreEqual(shown, name);
         }
 

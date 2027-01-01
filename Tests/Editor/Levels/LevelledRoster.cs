@@ -28,7 +28,7 @@ namespace RPGFramework.Core.Tests.Levels
                                          .AddRecord(CoreVariables.ROSTER, MemoryBank.Persistent, ROSTER, 3, fields)
                                          .AddParties(56, 1, 3);
 
-            m_Memory = TestMemory.Make(64);
+            m_Memory = TestMemory.Make(72);
             m_Store  = new LevelStore(m_Memory, m_Map);
         }
 

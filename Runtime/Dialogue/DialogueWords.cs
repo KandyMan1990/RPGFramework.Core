@@ -53,7 +53,7 @@ namespace RPGFramework.Core.Dialogue
                 return false;
             }
 
-            int record = m_Party.GetRecordInSlot(slot);
+            int record = m_Party.GetRecordInLine(m_Party.ActiveParty, slot);
 
             if (record < 0 || !TryGetName(m_Party.GetCharacter(record), out name))
             {

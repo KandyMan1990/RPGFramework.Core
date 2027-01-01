@@ -26,6 +26,8 @@ namespace RPGFramework.Core.Tests.Statuses
 
         int IPartyStore.GetRecordInSlot(int party, int slot) => m_Records[slot];
 
+        int IPartyStore.GetRecordInLine(int party, int place) => m_Records[place];
+
         int IPartyStore.GetPartyOf(int record) => System.Array.IndexOf(m_Records, record) < 0 ? -1 : 0;
 
         ulong IPartyStore.GetCharacter(int record) => (ulong)record + 1;
@@ -72,6 +74,10 @@ namespace RPGFramework.Core.Tests.Statuses
         }
 
         void IPartyStore.SetLocked(ulong character, bool locked)
+        {
+        }
+
+        void IPartyStore.SetLeader(ulong character)
         {
         }
     }
